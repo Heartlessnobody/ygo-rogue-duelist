@@ -68,7 +68,7 @@ export class TagSession {
   }
   return room;
  }
- async host(){return this.open(await this.peer.host())}
+ async host(listing={}){return this.open(await this.peer.host(listing))}
  async join(code){return this.open(await this.peer.join(code))}
  send(payload){this.peer.send(encode(payload))}
  // Partner traffic waits in the link while they are away; before a first link there is nobody to tell.
@@ -341,6 +341,7 @@ export class TagSession {
    }
   }catch(error){result={...result,ok:false,error:error.message}}
   this.peer.adminReport?.({result,state:this.adminState()});
+  return result; // the host's cheat mode panel (cheat-mode.js) shows errors from this
  }
  adminState(){
   const v=this.view,run=v?.run||{},name=id=>this.content?.characters?.[id]?.name??id,e=this.engine;

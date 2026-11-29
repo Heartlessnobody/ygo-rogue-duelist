@@ -3228,12 +3228,52 @@ def _one_unused(rng,group,used,fallback):
   free=[x for x in group if x['id'] not in used] or group or fallback;c=rng.choice(free)
  used.add(c['id']);return c
 
+# Names no randomized card may take (Discord Nov 28, dev: "a randomized card with the name of one of the exodia pieces"
+# breaks Exodia): the pieces of an alternate win. The game counts them by name in places (Legendary Shackles stocks the
+# pieces your pool lacks, the CPU keeps "Forbidden One" cards in hand), and a player who holds five "Forbidden One"
+# names expects the win. Their art may still be used.
+WIN_PIECE_NAMES=frozenset({'Exodia the Forbidden One','Right Arm of the Forbidden One','Left Arm of the Forbidden One',
+ 'Right Leg of the Forbidden One','Left Leg of the Forbidden One','Destiny Board','Spirit Message "I"','Spirit Message "N"',
+ 'Spirit Message "A"','Spirit Message "L"'})
+def _safe_name(c,group,used):
+ """The name card c, or another card of the group when c is a win piece. The other card is picked with its own
+ random generator and is not marked used, so the run's generator and used set (and every card a seed makes after this
+ one) stay as they were."""
+ if c['name'] not in WIN_PIECE_NAMES:return c
+ local=random.Random(c['id']*7919+len(used))
+ options=[x for x in group if x['name'] not in WIN_PIECE_NAMES and x['id'] not in used] or [x for x in group if x['name'] not in WIN_PIECE_NAMES]
+ return local.choice(options)
+
 def _name_art(rng,group,used,fallback=None):
  # Name from one card, art from a different card, both of the same kind (monster/Spell/Trap) and, for monsters, the
  # same Type. Unused cards first; then any card of the group; then the fallback (all monsters).
  free=[c for c in group if c['id'] not in used]
  if len(free)<2:free=group if len(group)>=2 else [c for c in fallback if c['id'] not in used] or fallback
- name,art=rng.sample(free,2);used.update((name['id'],art['id']));return name,art
+ name,art=rng.sample(free,2);used.update((name['id'],art['id']));return _safe_name(name,group,used),art
+
+def rename_win_pieces(cards):
+ """Randomized cards saved before WIN_PIECE_NAMES (a run made on v0.2.47 or earlier) keep their effect but lose the name
+ of a win piece: each gets a stable other name of its kind, and every text of the run that quotes it follows."""
+ swap={}
+ for c in cards:
+  if c.get('name') in WIN_PIECE_NAMES:
+   group=MONSTERS if c.get('kind')=='monster' else SPELLS if c.get('kind')=='spell' else TRAPS
+   if c['name'] not in swap:
+    new=_safe_name({'id':int(c['id']),'name':c['name']},group,{x.get('name_from') for x in cards});swap[c['name']]=(new['name'],new['id'])
+   c['name'],c['name_from']=swap[c['name']]
+ if not swap:return False
+ swap={o:n for o,(n,_) in swap.items()}
+ rx=re.compile('"('+'|'.join(re.escape(o) for o in sorted(swap,key=len,reverse=True))+')"')
+ plain={'name','names','board_name','payoff_name'}   # piece fields that hold a card name without quotes
+ def fix(v,key=None):
+  if isinstance(v,str):return swap.get(v,v) if key in plain else rx.sub(lambda m:'"'+swap[m.group(1)]+'"',v)
+  if isinstance(v,list):return [fix(x,key) for x in v]
+  if isinstance(v,dict):return {k:fix(x,k) for k,x in v.items()}
+  return v
+ for c in cards:
+  for k in ('desc','parts','effects','strings','materials'):
+   if k in c:c[k]=fix(c[k])
+ return True
 
 def _engine_data(card):
  data={'code':card['id'],'alias':0,'setcodes':list(card.get('setcodes',[])),'type':card['data_type'],'level':card.get('level',0),'attribute':ATTRIBUTES.get(card.get('attribute'),0),
@@ -3399,6 +3439,7 @@ def _rolled_ok(cards):
   keys={p['k'] for c in CATEGORIES for p in parts.get(c,[])}
   if keys&(DEAL_OFF|ROLL_OFF):return False
   if parts.get('acts') and all(_drawback_only(p) for p in parts['acts']):return False
+  if not card.get('flavor') and len(text_genres(card.get('desc')))>GENRE_CAP:return False   # Nov 28: few effect categories
   if card.get('kind')=='monster' and (card.get('level') or 0)<_level_needed([parts]):return False
   own=next((OWN_ATTRIBUTE[k] for k in keys if k in OWN_ATTRIBUTE),None)
   if own and card.get('attribute')!=own:return False
@@ -3437,7 +3478,7 @@ def _roll_card(rng,next_id,used,kind=None,frame=None,sub=None,log=None):
   # Art from a real monster of this Type, so the picture fits; the name from any monster (user, Nov 17: names stay
   # completely random).
   art=_one_unused(rng,MONSTERS_BY_RACE[race],used,MONSTERS)
-  name=_one_unused(rng,MONSTERS,used,MONSTERS)   # the art card is already used, so it is not picked again
+  name=_safe_name(_one_unused(rng,MONSTERS,used,MONSTERS),MONSTERS,used)   # the art card is already used, so it is not picked again
   card.update(name=name['name'],name_from=name['id'],art_from=art['id'])
   _stat_budget(rng,card,log)
   extra=_make_set(rng,next_id,used,card)
@@ -3765,6 +3806,60 @@ def _event_need(acts):
   if allowed:need=allowed if need is None else need&allowed
  return need
 
+# Effect categories (Discord Nov 27, dev: "i need to make the randomized effects stop relying on so many different
+# types", about a card with 5 category icons). The icons are android/web/card-search.js genres(): these are its text
+# patterns (android/web/card-genres.js GENRES; tools/test_randomizer_nov28.mjs checks they match). A randomized card's
+# text may show at most GENRE_CAP of them. Icons that only say what kind of card it is (Spirit, Union, Toon, Equip,
+# Fusion, Ritual, Flip) do not count. The effects a dealt card keeps whole from its real card are never cut: what is
+# added to them may bring no new category once the card is at the cap.
+GENRE_CAP=3
+GENRE_RX={k:re.compile(v,re.I) for k,v in {
+ 'destroy-monster':r'destroy[^.;\n]*(?:monster|all cards|every card)','destroy-spell-trap':r'destroy[^.;\n]*(?:spell|trap|all cards|every card)',
+ 'cancel-out-effect':r'negate[^.;\n]*(?:effect|activation|spell|trap)','cannot-be-destroyed':r'cannot be destroyed|would be destroyed[^.;\n]*instead',
+ 'change-card-position':r'(?:change|switch|flip)[^.;\n]*(?:position|face-down|face-up)','deck-destruction':r'(?:send|discard)[^.;\n]*(?:top|deck)[^.;\n]*(?:graveyard|gy)',
+ 'direct-attack':r'(?:can |may )?attack (?:your opponent )?directly','gamble':r'toss[^.;\n]*coin|roll[^.;\n]*(?:die|dice)',
+ 'get-control':r'(?:take|gain|switch|exchange) control','hand-destruction':r'discard|send[^.;\n]*hand[^.;\n]*(?:graveyard|gy)',
+ 'increase-decrease-atk-def':r'(?:gain|lose|increase|decrease|becomes?|double|halve)[^.;\n]*(?:atk|def)|(?:atk|def)[^.;\n]*(?:gain|lose|increase|decrease|becomes?|double|halve)',
+ 'increase-draw':r'\bdraw (?:\d+|one|two|three|a|the same number of) cards?',
+ 'multiple-attack':r'attack[^.;\n]*(?:twice|second|additional|each|all monsters)|(?:second|additional) attack',
+ 'pierce':r'piercing battle damage|difference[^.;\n]*battle damage','recover-cards-from-graveyard':r'(?:add|return|special summon|target)[^.;\n]*(?:graveyard|gy)',
+ 'recover-life-points':r'(?:gain|increase|recover)[^.;\n]*(?:\bLP\b|life points)','reduce-life-points':r'inflict[^.;\n]*damage|(?:lose|pay)[^.;\n]*(?:\bLP\b|life points)',
+ 'remove-card-from-play':r'\bbanish(?:ed)?\b|remove[^.;\n]*from play','restrict-attack':r'cannot (?:declare an |an? )?attack|negate[^.;\n]*attack|skip[^.;\n]*battle phase',
+ 'return-card':r'return[^.;\n]*(?:hand|deck)','search-deck':r'add[^.;\n]*deck[^.;\n]*hand','special-summon':r'\bspecial summon',
+ 'spell-counter':r'spell counters?','token':r'\btokens?\b','attribute':r'(?:becomes?|treated as|change)[^.;\n]*(?:attribute|LIGHT|DARK|WATER|FIRE|EARTH|WIND)',
+ 'type':r'(?:becomes?|treated as|change)[^.;\n]*-Type','send-to-gy':r'(?:send|sent)[^.;\n]*(?:graveyard|gy)',
+ 'level':r'(?:increase|reduce|decrease|downgrade|gain|lose|change)[^.;\n]*levels?|levels?[^.;\n]*(?:becomes?|increase|reduce|decrease)',
+ 'reveal':r'\breveal|look at|pick it up|upside down',
+ 'damage-protection':r'(?:no|0|halve|double|instead|becomes|take)[^.;\n]*battle damage|battle damage[^.;\n]*(?:0|instead|becomes|take|halved|doubled)',
+ 'effect-protection':r'unaffected|cannot be targeted|cannot (?:select|target)[^.;\n]*(?:card|monster)',
+ 'restrictions':r'cannot (?:activate|play|set|normal summon|special summon)|neither player can|must set','win':r'win the duel'}.items()}
+# words a text must hold before a pattern is tried (a cheap first pass: the patterns are the slow part)
+GENRE_WORDS={'destroy-monster':('destroy',),'destroy-spell-trap':('destroy',),'cancel-out-effect':('negate',),'cannot-be-destroyed':('destroyed',),
+ 'change-card-position':('chang','switch','flip'),'deck-destruction':('send','discard'),'direct-attack':('directly',),'gamble':('toss','roll'),
+ 'get-control':('control',),'hand-destruction':('discard','hand'),'increase-decrease-atk-def':('atk','def'),'increase-draw':('draw',),
+ 'multiple-attack':('attack',),'pierce':('battle damage',),'recover-cards-from-graveyard':('graveyard','gy'),'recover-life-points':('lp','life points'),
+ 'reduce-life-points':('damage','lp','life points'),'remove-card-from-play':('banish','remove'),'restrict-attack':('attack','battle phase'),
+ 'return-card':('return',),'search-deck':('add',),'special-summon':('special summon',),'spell-counter':('spell counter',),'token':('token',),
+ 'attribute':('becom','treated as','chang'),'type':('-type',),'send-to-gy':('send','sent'),'level':('level',),
+ 'reveal':('reveal','look at','pick it up','upside down'),'damage-protection':('battle damage',),'effect-protection':('unaffected','cannot'),
+ 'restrictions':('cannot','neither player','must set'),'win':('win the duel',)}
+def text_genres(text):
+ """The effect categories (card icons) a card text shows, without the ones for the kind of card."""
+ text=text or '';low=text.lower()
+ return {k for k,rx in GENRE_RX.items() if any(w in low for w in GENRE_WORDS[k]) and rx.search(text)}
+def _effect_genres(e,slot):
+ """The categories of one effect, from its pieces' own texts: a cheap stand-in for its full text (effect_text costs
+ three times as much, and cards are made in Pyodide on phones). The card's whole text is checked once at the end."""
+ bits=[]
+ for c in CATEGORIES:
+  for p in e.get(c,[]):
+   try:bits.append(_move_select_text(p) if p['k']=='move_select' else _piece_text(c,p,slot))
+   except Exception:pass
+ return text_genres('. '.join(bits))
+def _genres_fit(have,new):
+ """new categories may join have: the card stays at GENRE_CAP or less, or adds nothing to a real card already over it."""
+ return len(have|new)<=GENRE_CAP or new<=have
+
 def _deal_ok(parts,slot,kind):
  acts=parts['acts']
  if not acts:return False
@@ -3800,7 +3895,7 @@ def _gy_back(p,slot):
  if p['k'] in RECOVERS or ('gy' in zone and (p['k'].startswith('ss_') or p.get('to')=='hand')):return True
  t=_piece_text('acts',p,slot)
  return bool(GY_SOURCE.search(t) and GY_BACK_VERB.search(t))
-def _deal_effect(d,slot,sk,card_id,no_self_ss=False,used_sigs=()):
+def _deal_effect(d,slot,sk,card_id,no_self_ss=False,used_sigs=(),genres=None):
  kind,n=sk['kind'],sk['n'];budget=STRUCTURE.get(slot,{}).get('budget')
  last=None
  for attempt in range(12):
@@ -3885,9 +3980,11 @@ def _deal_effect(d,slot,sk,card_id,no_self_ss=False,used_sigs=()):
   if not _deal_ok(clean,slot,kind):undo();DEAL_WHY['rules']+=1;continue
   # as strong as the real effect in this place may be, or the slot's real 90th percentile (3% may break it)
   if budget is not None and power_score(clean,slot)>max(budget,sk.get('p',0)*1.1) and d.rng.random()>=CRAZY:undo();DEAL_WHY['too strong']+=1;continue
+  # no more effect categories than the card may show (GENRE_CAP, Nov 28)
+  if genres is not None and not _genres_fit(genres,_effect_genres(clean,slot)):undo();DEAL_WHY['too many effect categories']+=1;continue
   ar=[x for q in pieces for x in q.get('_ar',[])]
   chance=WHIMSY_COPY if effect_sig(clean) in REAL_SIGS else WHIMSY
-  if d.rng.random()<chance:clean=_whimsy(d,slot,kind,clean,card_id,used_sigs,budget,sk,act_ok,with_)
+  if d.rng.random()<chance:clean=_whimsy(d,slot,kind,clean,card_id,used_sigs,budget,sk,act_ok,with_,genres)
   return dict(kind=kind,**clean,**({'arch':ar} if ar else {}))
  DEAL_FAILED[(slot,kind)]+=1
  return None
@@ -3905,7 +4002,7 @@ def _fair_twist(q,twist,parts,slot):
  if twist=='cond' and ev and q['k']=='kills' and re.search(r'(?i)destroys',CONDS.get(ev,{}).get('text','')):return False
  if (q.get('n') or 0)>=4000 or re.search(r'Spell Counters?|WIND, WATER, FIRE, and EARTH|\b(?:[7-9]|\d\d) or more\b|at least [7-9]\b',t):return False
  return True
-def _whimsy(d,slot,kind,clean,card_id,used_sigs,budget,sk,act_ok,with_):
+def _whimsy(d,slot,kind,clean,card_id,used_sigs,budget,sk,act_ok,with_,genres=None):
  """One twist on a dealt effect, kept only when the effect still passes every check (rules, text, strength).
  Twists: another action after it ("..., then draw 1 card"), an extra cost, an extra condition, one condition less,
  or no timing (a trigger becomes a once-per-turn effect you use, when its action does not need that timing)."""
@@ -3945,7 +4042,8 @@ def _whimsy(d,slot,kind,clean,card_id,used_sigs,budget,sk,act_ok,with_):
    new['limits'].append({'k':'hopt'})
   sig=[json.dumps(p,sort_keys=True) for c in CATEGORIES for p in new[c]]
   ok=len(sig)==len(set(sig)) and json.dumps(new['acts'],sort_keys=True) not in used_sigs and _deal_ok(new,slot,kind) \
-     and (budget is None or power_score(new,slot)<=max(budget,sk.get('p',0)*1.1)*1.15)
+     and (budget is None or power_score(new,slot)<=max(budget,sk.get('p',0)*1.1)*1.15) \
+     and (genres is None or _genres_fit(genres,_effect_genres(new,slot)))
   if ok:WHIMSY_STATS['kept '+twist]+=1;return new
   if took is not None:d.give_back(key,took)
  return clean
@@ -4117,9 +4215,12 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
  if dropped:effects=[e for e in effects if e not in dropped];log.append('dropped an effect that is only a drawback')
  # "Cannot be Special Summoned" (a summoning rule or a Spirit) and "Special Summon this card" cannot share a card
  no_ss=any(p['k'] in ('cannot_ss','spirit_return') for e in effects for c in CATEGORIES for p in e.get(c,[])) or 'spirit' in sh['t']
+ # the effect categories of its real card's whole effects; dealt effects add to them up to GENRE_CAP (Nov 28)
+ real_genres=text_genres(_deal_text({'slot':slot,'name':'X','effects':effects})) if effects and sh['sk'] and slot!='m_none' else set();have=set(real_genres)
+ added=False
  for sk in sh['sk']:
-  e=_deal_effect(d,slot,sk,card['id'],no_ss,{json.dumps(x['acts'],sort_keys=True) for x in effects})   # no effect twice
-  if e:effects.append(_hand_summon_requirement(d,e,slot,log,card['id']))
+  e=_deal_effect(d,slot,sk,card['id'],no_ss,{json.dumps(x['acts'],sort_keys=True) for x in effects},have)   # no effect twice
+  if e:e=_hand_summon_requirement(d,e,slot,log,card['id']);effects.append(e);have|=_effect_genres(e,slot);added=True
  # "Cannot be Special Summoned." dealt in one effect beside another that Special Summons this card (Nov 25, "Terra the
  # Terrible": "Cannot be Special Summoned. ... Special Summon this card from your GY"): the restriction goes
  def ss_self(e,rx):
@@ -4155,8 +4256,8 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
  if not effects and slot!='m_none' and 'union' not in sh['t']:
   for _ in range(6):
    other=d.rng.choice(_SKELETONS.get(slot) or [None])
-   e=other and _deal_effect(d,slot,other,card['id'],no_ss)
-   if e:effects.append(e);log.append('took the layout of another real card');break
+   e=other and _deal_effect(d,slot,other,card['id'],no_ss,(),have)
+   if e:added=True;effects.append(e);log.append('took the layout of another real card');break
  if slot[0]=='m':
   fr={'m_none':'normal','m_main':'effect','m_fusion':'fusion','m_ritual':'ritual'}[slot]
   if fr=='effect' and not effects and 'union' not in sh['t']:fr='normal';slot=card['slot']='m_none';log.append('no effect could be dealt: Normal Monster')
@@ -4179,7 +4280,7 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
    else:ra=[ra[0],own]
    log.append(f'{own} for its own effect')
   race=ra[0] if ra[0] in RACES else pick(rng,RACE_WEIGHTS);attr=ra[1] if ra[1] in ATTRIBUTES else pick(rng,ATTR_WEIGHTS)
-  art=_one_unused(rng,MONSTERS_BY_RACE[race],used,MONSTERS);name=_one_unused(rng,MONSTERS,used,MONSTERS)
+  art=_one_unused(rng,MONSTERS_BY_RACE[race],used,MONSTERS);name=_safe_name(_one_unused(rng,MONSTERS,used,MONSTERS),MONSTERS,used)
   card.update(kind='monster',frame=fr,level=level,race=race,attribute=attr,atk=atk,defense=dfn,name=name['name'],name_from=name['id'],
    art_from=art['id'],atk_from=name['id'],def_from=name['id'],effects=effects)
   _archetype_name(card,log)
@@ -4220,7 +4321,7 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
  else:
   kd='spell' if slot[0]=='s' else 'trap';sb=_SUB_OF[slot]
   group=SPELLS if kd=='spell' else TRAPS
-  name=_one_unused(rng,group,used,group);art=_one_unused(rng,group,used,group)
+  name=_safe_name(_one_unused(rng,group,used,group),group,used);art=_one_unused(rng,group,used,group)
   if not effects:return None   # a Spell/Trap with nothing dealt: the next shell
   card.update(kind=kd,sub=sb,name=name['name'],name_from=name['id'],art_from=art['id'],level=0,effects=effects)
   _archetype_name(card,log)
@@ -4230,6 +4331,10 @@ def _deal_card(d,rng,next_id,used,kind=None,frame=None,sub=None,log=None):
   card['type_line']=f"[{'Spell' if kd=='spell' else 'Trap'} Card{'' if sb=='Normal' else ' / '+sb}]"
   card['desc']=_deal_text(card)
   out=[card]
+ # the whole text (hand-summon requirements, rules) may show no more categories than GENRE_CAP, past the real card's own
+ # (Nov 28); make_card deals another card
+ if added and not card.get('flavor') and not _genres_fit(real_genres,text_genres(card.get('desc'))):
+  DEAL_WHY['card over the effect category cap']+=1;return None
  for c in out:c['strings']=_strings(c)
  d.made+=[c for c in out]
  return out

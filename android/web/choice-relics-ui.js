@@ -2,6 +2,7 @@
 // The run holds the pending choice (choice_relics.py); these only draw it. Lists stay short so typing stays smooth.
 import {safe} from './experience-ui.js';
 import {fusionHint} from './relic-inspect.js';
+import {cardMatchesQuery,localCardText,foldSearch} from './i18n.js';
 // Randomized cards (Random Pack) are not real cards: the Card Picker never offers them (Discord, 2026-11-17).
 import {isRandomId} from './collector-rules.js';
 
@@ -27,9 +28,10 @@ export function cardPickMarkup(btn){
 }
 export function cardPickResults(content,{cardButton}){
  const words=cardPick.q.toLowerCase().split(/\s+/).filter(Boolean);
- const list=content.cards.filter(c=>c.id!==ANCIENT_TREASURE&&!isRandomId(c.id)&&(cardPick.type==='all'||typeOf(c)===cardPick.type)&&(!words.length||words.every(w=>(c.name+' '+c.desc).toLowerCase().includes(w))));
+ const list=content.cards.filter(c=>c.id!==ANCIENT_TREASURE&&!isRandomId(c.id)&&(cardPick.type==='all'||typeOf(c)===cardPick.type)&&(!words.length||cardMatchesQuery(c,cardPick.q)));
  // Name matches first, then alphabetical.
- const q=cardPick.q.toLowerCase();list.sort((a,b)=>(b.name.toLowerCase().includes(q)-a.name.toLowerCase().includes(q))||a.name.localeCompare(b.name));
+ // Names in the player's language count too (Teq, Discord 2026-11-27: German names found nothing).
+ const q=foldSearch(cardPick.q),named=c=>foldSearch(c.name).includes(q)||foldSearch(localCardText(c)?.name||'').includes(q);list.sort((a,b)=>(named(b)-named(a))||a.name.localeCompare(b.name));
  const shown=list.slice(0,RESULTS);
  return `${shown.length?`<div class="cardgrid">${shown.map(c=>cardButton(c.id,`data-do="card-pick-select" data-code="${c.id}"`,c.id===cardPick.selected)).join('')}</div>`:'<p class="pick-empty">No card matches.</p>'}${list.length>RESULTS?`<p class="pick-more">Showing ${RESULTS} of ${list.length}. Type to narrow the list.</p>`:''}`;
 }

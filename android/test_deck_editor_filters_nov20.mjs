@@ -37,7 +37,8 @@ assert.ok(STAT_CURSES.includes('relic_seal'));
 
 const mobile=readFileSync(new URL('./web/mobile.js',import.meta.url),'utf8');
 assert.match(mobile,/Drag to scroll<\/p>\$\{bossCurseNote\(r,curseIconFile\)\}/,'solo editor shows the note under the deck count');
-assert.match(mobile,/cardMarkVersion\(r\),bossStatCurses\(r\)\.join\(\)\]\)/,'ATK/DEF sorts refresh when the boss curses change (a boss reroll)');
+// Since 2026-11-27 the key is deckStatsKey(r), which holds bossStatCurses (test_stats_sort_nov27.mjs checks it changes).
+assert.match(mobile,/deckStatsKey\(r\),cardMarkVersion\(r\)\]\)/,'ATK/DEF sorts refresh when the boss curses change (a boss reroll)');
 const terms=readFileSync(new URL('../tools/i18n/add_nov20_deck_editor_terms.py',import.meta.url),'utf8');
 assert.ok(terms.includes(`"Card stats include the next boss's curses."`),'the note is translated');
 

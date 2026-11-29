@@ -24,5 +24,7 @@ export function mountDeckRewards(root,{getRun,reroll,volume,reduced=false,view})
   const button=el.querySelector('.reward-card');button.setAttribute('aria-pressed',String(selected===i));
   if(button.dataset.rewardSelect!==undefined)button.setAttribute('aria-label','Select deck '+(i+1));
  });}
- mark();return {get selected(){return selected},destroy:()=>controller.destroy()};
+ // refresh: every Tag view update refreshes the open reward window (mobile.js onView). Without it a Dueling Engine's
+ // deck choice threw there, so the Tag screen stopped updating after the pick until a reconnect (IceRain, 2026-11-28).
+ mark();return {get selected(){return selected},refresh(){if(getRun()?.reward_slots?.choices)controller.refresh();mark()},destroy:()=>controller.destroy()};
 }

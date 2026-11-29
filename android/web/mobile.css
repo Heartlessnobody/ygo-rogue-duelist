@@ -1715,6 +1715,8 @@ button:disabled{cursor:not-allowed;filter:saturate(.35);opacity:.55}
 
 /* LP transforms animate independently of text and the rest of the board. */
 .life.has-life-meter:before{display:none}.life>.life-meter{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#568ee5,#1b3d7c);transform-origin:left;will-change:transform}.life.enemy>.life-meter{background:linear-gradient(#bc4f65,#60112d);transform-origin:right}.life strong{font-variant-numeric:tabular-nums}
+/* LP above 8,000 (Ace39, Discord 2026-11-28): a gold bar over the normal one; presentation-polish.js scales it. */
+.life>.life-meter-over{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#ffe08a,#b8862a);opacity:.85;transform:scaleX(0);transform-origin:left;will-change:transform}.life.enemy>.life-meter-over{background:linear-gradient(#ffd27a,#a8641c);transform-origin:right}
 
 .reward-slot.spinning .reward-card>img{animation:none;filter:none}.reward-reel-strip{position:absolute;inset:0;display:block;pointer-events:none;will-change:transform}.reward-slot.spinning .reward-card .reward-reel-strip img{position:absolute;top:0;width:100%;height:100%;max-width:none;object-fit:contain;animation:none;filter:none;transform:none}
 
@@ -1984,6 +1986,8 @@ button.navigation-icon-button>.navigation-icon{display:block;width:25px;height:2
 .deck-preview-overlay{position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:92vw;max-width:850px;height:90vh;height:90dvh;max-height:900px;z-index:20;display:flex;flex-direction:column;gap:10px;padding:12px;min-height:0;border:2px solid #8fb7c8;border-radius:12px;background:#102b36;box-shadow:0 0 0 100vmax #0008;overflow:hidden}
 .deck-preview-overlay>.modal-head{flex:none}.deck-preview-overlay>.cardgrid,.deck-preview-overlay>.deck-inspect{overflow:auto;min-height:0}
 .deck-preview-overlay .cardgrid{align-content:start;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
+/* Collection rows keep the tiles' own height on a tall window (Discord 2026-11-28: a maximized PC window stretched them). */
+.collection-nav~.cardgrid{align-content:start}
 .deck-preview-overlay>.deck-inspect{display:grid;grid-template-columns:minmax(80px,28%) minmax(0,1fr);flex:1 1 auto;gap:12px;align-items:start}
 .deck-preview-overlay>.deck-inspect>img{width:100%;max-height:65dvh;object-fit:contain}
 .deck-preview-overlay>.deck-inspect>div{min-width:0;overflow-wrap:anywhere}
@@ -2620,6 +2624,10 @@ body{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable]{
  .page:not(.boss) .routes:not(.tag-routes) .opponent>.encounter-pack{grid-column:3!important;height:auto!important;padding:4px 12px!important}
  .page:not(.boss) .routes:not(.tag-routes) .opponent>.encounter-pack img{height:clamp(36px,11.5dvh,136px)!important;width:auto!important;flex:none}
  .page:not(.boss) .routes:not(.tag-routes) .opponent>.opponent-curses{grid-column:2;grid-row:2;min-width:0;margin:0}
+ /* Challenge LV route rows (Discord 2026-11-28): the relic preview follows the SHOP BOOST text instead of floating at the
+    column's far edge, and the route curses line up under the boost icon. */
+ .page:not(.boss) .routes:not(.tag-routes) .opponent>.reward .route-relic-chip{margin-left:2px!important}
+ .page:not(.boss) .routes:not(.tag-routes) .opponent>.opponent-curses{justify-content:flex-start}
  .page:not(.boss) .routes:not(.tag-routes) .opponent>button:not(.primary):not(.reward):not(.encounter-hero){grid-column:3;grid-row:1;justify-self:end;margin:0 10px 0 0;padding:6px 12px;z-index:1}
  .page:not(.boss) .routes:not(.tag-routes) .opponent>button.primary{grid-column:4!important;grid-row:1/3!important;width:100%!important;height:100%!important;min-height:0!important;align-self:stretch;display:grid!important;place-items:center;padding:0!important;margin:0!important;position:static!important;background:#7a2b5ccc!important;border:2px solid #dd71a4!important;border-radius:16px!important;color:#fff;box-shadow:inset 0 0 0 1px #ffffff14!important}
  .page:not(.boss) .routes:not(.tag-routes) .opponent>button.primary .ui-icon,.page:not(.boss) .routes:not(.tag-routes) .opponent>button.primary .start-label{display:none!important}
@@ -4189,6 +4197,9 @@ html.performance-mode .shop-product.shop-deck::before,html.compatibility-mode .s
 @media(max-width:650px){.route-page>header .route-stats{flex-direction:column;align-items:flex-end;gap:1px;line-height:1.1}.route-page>header .route-stats>:is(.route-lp,.route-coins){font-size:15px;gap:3px}}
 @media(orientation:landscape) and (max-height:500px){.route-page>header .route-stats{gap:8px}.route-page>header .route-lp{font-size:17px;gap:3px}}
 @media(max-width:340px){.route-page>header .route-stats>:is(.route-lp,.route-coins){font-size:13px}}
+/* Current LP in the deck editor's header (Septarium, Discord 2026-11-28). */
+.route-lp.deck-lp{font-size:19px;margin-right:6px}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){.route-lp.deck-lp{font-size:14px;gap:3px;margin-right:2px}}
 /* Tag trade requests (Nemu, user 2026-11-20): Your cards / Teammate's cards tabs and the gold Requested label. */
 .tag-trade .trade-sides{display:flex;gap:6px;flex:none;padding:0 15px 4px}.tag-trade .trade-sides button{flex:1;font-weight:bold}
 .tag-trade .cardbtn small.trade-requested{display:block;margin:2px auto 0;width:max-content;padding:0 6px;border-radius:4px;background:#ffd86e;color:#2a1600;font-weight:bold}
@@ -4245,6 +4256,7 @@ html.performance-mode .shop-product.shop-deck::before,html.compatibility-mode .s
 /* Deck editor Monster/Spell/Trap counts with card-frame icons (deck-counts.js, user 2026-11-22). */
 .deck-kinds{display:inline-flex;gap:9px;margin:0 2px;vertical-align:-2px}
 .deck-kind{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.deck-extra-count{gap:4px;align-items:center;white-space:nowrap}
 .deck-kind b{color:#ffe08a;font-variant-numeric:tabular-nums}
 .deck-frame-icon{display:inline-block;position:relative;flex:none;width:10px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px #0007}
 .deck-frame-icon::after{content:"";position:absolute;left:2px;right:2px;top:3px;height:5px;border-radius:1px;background:#0a1c24bb}
@@ -4518,9 +4530,9 @@ dialog.sandbox-relic-picker{width:min(760px,96vw)}
 
 /* Guaranteed shop relic chip on the SHOP BOOST row (user, 2026-11-26): the relic art only, no border, glow or label. */
 .reward .route-relic-chip{margin-left:auto!important;flex:none;display:flex;align-items:center;justify-content:center;padding:2px!important;min-height:0!important;width:auto!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:6px}
-.reward .route-relic-chip .route-relic-art{display:block;width:34px;height:34px;border-radius:5px;background-size:cover;background-position:center}
-@media(orientation:landscape) and (max-height:500px){.reward .route-relic-chip .route-relic-art{width:24px;height:24px}}
-@media(orientation:portrait) and (max-width:639px){.reward .route-relic-chip .route-relic-art{width:26px;height:26px}}
+.reward .route-relic-chip .route-relic-art{display:block;width:46px;height:46px;border-radius:5px;background-size:cover;background-position:center}
+@media(orientation:landscape) and (max-height:500px){.reward .route-relic-chip .route-relic-art{width:34px;height:34px}}
+@media(orientation:portrait) and (max-width:639px){.reward .route-relic-chip .route-relic-art{width:36px;height:36px}}
 .route-relic-detail{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .route-relic-detail .relic-artwork{width:min(150px,45vw);border-radius:8px}
 .route-relic-detail p{margin:0}
@@ -4537,3 +4549,138 @@ button.draft-slot{font:inherit;color:inherit;cursor:grab;touch-action:none;user-
 .draft-slot.dragging{opacity:.4}
 .draft-slot-ghost{cursor:grabbing;box-shadow:0 8px 24px #0009}
 .draft-team-hint{margin:2px 0 6px;text-align:center;opacity:.85}
+
+/* Room list (room-list.js, 2026-11-27): "Show in room list" + name next to Host, and open rooms on every Join screen. */
+.room-listing{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;font-size:12px}
+.room-listing label{display:inline-flex;align-items:center;gap:6px}
+.room-listing .room-name-input{width:min(200px,100%);min-height:30px;padding:4px 8px;font-size:14px;letter-spacing:0;text-transform:none;text-align:left;box-sizing:border-box}
+.collector-listing{display:flex;justify-content:center;margin:8px 0}
+.room-list{display:flex;flex-direction:column;gap:6px;text-align:left}
+.room-list header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.room-list h3{margin:0;font-size:15px}
+.tag-join-screen .room-list button{flex:none}
+.room-list header button{min-height:32px;padding:4px 12px;font-size:13px}
+.tag-join-screen:has(.room-list li){width:min(620px,94%)}
+.room-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.room-list li button{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:6px 6px 8px;min-height:96px;box-sizing:border-box}
+.room-list li img{width:44px;height:44px;object-fit:cover;object-position:top;border-radius:6px;flex:none}
+.room-list li strong{max-width:100%;overflow:hidden;font-size:13px;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.room-list li small{opacity:.8;font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.room-signal{position:absolute;top:5px;right:6px;display:flex;align-items:flex-end;gap:2px;height:12px}
+.room-signal i{display:block;width:3px;border-radius:1px;background:#ffffff33}
+.room-signal i:nth-child(1){height:5px}.room-signal i:nth-child(2){height:8px}.room-signal i:nth-child(3){height:12px}
+.room-signal-3 i.on{background:#4cd964}.room-signal-2 i.on{background:#ffcc33}.room-signal-1 i.on{background:#ff4d4d}
+.room-pages{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px}
+.tag-join-screen .room-pages button,.room-pages button{flex:none;min-height:32px;min-width:44px;padding:2px 10px;font-size:18px}
+.room-list-note{margin:0;font-size:13px;opacity:.85}
+
+/* Tag character select: the status banner runs under the top-right tools (absolute header), which hid long messages
+   such as the Chinese connection advice (Discord 2026-11-27). Keep its text clear of them. */
+.character-select-page:not(.draft-character-select):not(.cpu-setup)>header~.tag-status{padding-right:calc(max(260px,(100% - 26px)/3) + 16px)}
+@media(orientation:portrait) and (max-width:650px){.character-select-page:not(.draft-character-select):not(.cpu-setup)>header~.tag-status{padding-right:110px}}
+
+/* Booster scouting (2026-11-27): ★ cards in the pack window, and how many the pack holds. */
+.pack-star-count{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:#efca79;font-size:13px}
+[data-pack-inspection] .cardbtn{position:relative}
+[data-pack-inspection] .pack-star{pointer-events:none}
+/* Saved decks (deck-slots.js, user 2026-11-27): the floppy icon's window on the deck screen. */
+.deck-slots{display:grid;gap:6px;width:min(360px,100%)}
+.deck-slots-help{margin:0 0 2px;font-size:.85em;opacity:.8}
+.deck-slot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;padding:6px;border:1px solid #2f5260;border-radius:7px;background:#102f3c}
+.deck-slot.current{border-color:#f2cf83;background:#1d3540}
+.deck-slot-thumb{width:38px;aspect-ratio:59/86;flex:none;border-radius:3px;overflow:hidden}
+.deck-slot.empty .deck-slot-thumb{border:1px dashed #537e8b}
+.deck-slot-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.deck-slot-text{flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:.9em;line-height:1.25}
+.deck-slot-counts{white-space:nowrap}
+.deck-slot-tag{align-self:flex-start;font-size:.8em;color:#f2cf83;border:1px solid #f2cf83;border-radius:9px;padding:0 6px}
+.deck-slot-buttons{display:flex;gap:5px;flex:none;margin-left:auto}
+.deck-slot-buttons button{min-width:0;margin:0}
+.deck-slots-confirm{display:flex;justify-content:flex-end;gap:6px}
+/* The floppy is a 4th header icon: on narrow phones a long title (French) takes two lines instead of an ellipsis. */
+@media (max-width:480px){.page.has-deck-slots>header h2{white-space:normal;line-height:1.1;overflow:visible;text-overflow:clip}}
+/* Landscape phones: smaller covers so the 3 slots fit without scrolling. */
+@media (max-height:460px){.deck-slots{gap:4px}.deck-slot{padding:4px 6px}.deck-slot-thumb{width:28px}.deck-slots-help{margin:0}}
+
+/* Difficulty dialog: the Normal button's level badge opens the level list; picking one starts the run (2026-11-27). */
+.difficulty-level{display:inline-flex;border-radius:10px;cursor:pointer;outline:2px solid transparent;transition:outline-color .15s}
+.difficulty-level:hover,.difficulty-level:focus-visible{outline-color:#efca79}
+
+/* A known fused relic in a fusion hint is a button that opens its card (2026-11-27). */
+button.fusion-hint{width:100%;text-align:left;font:inherit;font-size:13px;color:inherit;background:none;border:0;border-top:1px solid #ffffff2a;border-radius:0;padding:7px 0 0;min-height:0;cursor:pointer}
+button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:underline}
+
+/* Endless shops: Buy all (2026-11-27). */
+
+/* Music per Opponent: two selects that wrap under the label on narrow screens (2026-11-27). */
+.set-row.opponent-music{flex-wrap:wrap}
+.set-row.opponent-music select{max-width:min(100%,260px)}
+
+/* Duel music menus (2026-11-27): a scrollable roster of every opponent, then a track list with preview buttons. */
+.music-roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:min(62dvh,560px);overflow:auto;padding:2px}
+.music-opponent{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 8px;min-height:0;font-size:12px;line-height:1.15}
+.music-opponent img{width:56px;height:56px;object-fit:cover;object-position:top;border-radius:8px}
+.music-opponent span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.music-opponent.has-pick{outline:2px solid #efca79;outline-offset:-2px}
+.music-pick-mark{position:absolute;top:4px;right:6px;color:#efca79;font-size:14px}
+.music-list{display:flex;flex-direction:column;gap:6px;max-height:min(62dvh,560px);overflow:auto;padding:2px}
+.music-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #53798466;border-radius:10px;background:#0d222b}
+.music-row.chosen{border-color:#efca79;background:#2a2412}
+.music-row-text{flex:1;display:flex;flex-direction:column;min-width:0}
+.music-row-text b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-row-text small{opacity:.75;font-size:12px}
+.music-row button{flex:none;min-height:32px;padding:4px 10px;font-size:13px}
+.music-play,.music-play-gap{width:36px;min-width:36px;flex:none}
+.music-play.playing{background:#efca79;color:#111}
+.music-menu-actions{display:flex;justify-content:flex-end;gap:8px;margin:8px 0}
+.char-music-now{color:#efca79}
+
+/* Cheat mode (user 2026-11-28): bold C square next to Settings, and its panel. */
+.cheat-button{width:36px;min-width:36px;height:36px;padding:0;display:inline-grid;place-items:center;border:2px solid #f0c24a;border-radius:6px;background:#3a2a08;color:#ffd75e;font:900 20px/1 system-ui,sans-serif;box-shadow:0 0 0 1px #0006 inset}
+.cheat-button b{font-weight:900}
+.cheat-button:hover,.cheat-button:focus-visible{background:#5a400c}
+.duel-tools-right .cheat-button{width:32px;min-width:32px;height:32px;font-size:18px}
+.modal.cheat-modal{width:min(760px,96vw)}
+.cheat-panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+.cheat-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.cheat-tabs button{flex:1 1 0;min-width:64px}
+.cheat-tabs button.active{background:#f0c24a;color:#1b1406;border-color:#f0c24a}
+.cheat-body{display:flex;flex-direction:column;gap:12px;max-height:62dvh;overflow:auto;padding-right:2px}
+.cheat-block h4,.cheat-side h4{margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cheat-now{color:#ffd75e;font-variant-numeric:tabular-nums}
+.cheat-stepper{display:flex;gap:4px;flex-wrap:wrap;align-items:stretch}
+.cheat-stepper button{min-width:52px;padding:6px 8px}
+.cheat-number{width:96px;min-width:0;padding:6px 8px;font:inherit;background:#0b1a1f;color:inherit;border:1px solid #ffffff33;border-radius:6px;text-align:center}
+.cheat-set{background:#f0c24a;color:#1b1406}
+.cheat-sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cheat-side{border:1px solid #ffffff22;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.cheat-side .cheat-number{width:100%}
+.cheat-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cheat-row>button{flex:1 1 auto}
+.cheat-select select{margin-left:4px}
+.cheat-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cheat-search{flex:1 1 180px;padding:6px 8px;background:#0b1a1f;color:inherit;border:1px solid #ffffff33;border-radius:6px}
+.cheat-chips{display:flex;gap:4px}
+.cheat-chips button.active,.cheat-copies button.active{background:#f0c24a;color:#1b1406}
+.cheat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.cheat-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border:1px solid #ffffff22;border-radius:8px;background:#0e2026;color:inherit;min-width:0}
+.cheat-tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;display:block}
+.cheat-curses .cheat-tile img{object-fit:contain;padding:8px;background:#ffffff0d}
+.cheat-tile span{font-size:11px;line-height:1.15;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:100%}
+.cheat-tile.owned{border-color:#f0c24a;box-shadow:0 0 0 1px #f0c24a inset}
+.cheat-mark{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#f0c24a;color:#1b1406;font-size:12px}
+.cheat-relics[data-filter="owned"] .cheat-tile:not(.owned){display:none}
+.cheat-relics{display:flex;flex-direction:column;gap:12px}
+.cheat-relic-group h4{margin:0 0 6px;display:flex;gap:8px;align-items:baseline}
+.cheat-curse-art{width:100%;height:auto;aspect-ratio:1;box-sizing:border-box;padding:8px}
+.cheat-curses .cheat-tile .cheat-curse-art img{padding:0;background:none;object-fit:contain}
+.cheat-card-picker{position:relative}
+.cheat-card-name{width:100%;box-sizing:border-box;padding:7px 9px;background:#0b1a1f;color:inherit;border:1px solid #ffffff33;border-radius:6px}
+.cheat-suggest{display:flex;flex-direction:column}
+.cheat-suggest:empty{display:none}
+.cheat-suggest button{text-align:left;border-radius:0;border-top:0;padding:6px 9px}
+.cheat-copies{display:flex;gap:4px}
+.cheat-copies button{min-width:46px}
+.cheat-empty{padding:18px 4px;text-align:center}
+.cheat-foot{margin:0;font-size:12px}
+@media (max-width:520px){.cheat-tabs{flex-wrap:nowrap}.cheat-tabs button{min-width:0;padding:6px 2px;font-size:12px}.cheat-sides{grid-template-columns:1fr}.cheat-grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}.cheat-stepper button{min-width:44px;padding:6px}}

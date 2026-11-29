@@ -38,7 +38,8 @@ FUSED=[
  ('endless_archive','Divine Archive','Draw 1 additional card for your normal draw during your Draw Phase. Your hand size limit is 8.','Graceful Charity',('cursed_starving_library','deep_pockets','inkwell')),
  ('giant_killers_cradle',"Giant-Killer's Cradle",'Level 3 or lower monsters you control gain 1,000 ATK and cannot be destroyed by battle with Level 5 or higher monsters.','Little-Winguard',('cursed_ashen_nursery','small','protect_the_weak')),
  ('titans_covenant',"Titan's Covenant",'Level 5 or higher monsters you control gain 1,200 ATK. Level 7 or higher monsters you Tribute Summon require 1 less Tribute.','Mobius the Frost Monarch',('cursed_giants_oath','tribute','tribute_free')),
- ('commoners_crown',"Commoner's Crown","Normal Monsters you control gain 1,000 ATK/DEF and cannot be destroyed by your opponent's card effects.",'La Jinn the Mystical Genie of the Lamp',('cursed_commoners_chain','normal','epitaph')),
+ ('commoners_crown',"Commoner's Crown","Normal Monsters you control gain 1,000 ATK/DEF and cannot be destroyed by your opponent's card effects.",'La Jinn the Mystical Genie of the Lamp',('cursed_commoners_chain','normal','epitaph','normal_barrier')),
+ # Normal Barrier joined the set (Destiny Hero - DELICIOUS on itch.io, user 2026-11-27): harder to make, and a reason to buy it.
  ('undying_legion','Undying Legion','Zombie monsters you control gain 1,200 ATK. Once per turn, at the start of your Standby Phase, if you have a free Monster Zone, Special Summon 1 random Zombie monster from your GY in Attack Position. Once per turn, if a Zombie monster you control is destroyed by battle, Special Summon it from your GY at the end of the Battle Phase. All LP you gain are halved.','Book of Life',('cursed_zombies_bargain','bone','restless_dead')),
  ('grand_ritual_altar','Grand Ritual Altar','Monsters you control gain 200 ATK for each time you Ritual Summon a monster during this run, across all Duels. Each time you Ritual Summon, draw 1 card.',"Shinato's Ark",('cursed_ritual_scar','ritual_incense','ritual_vestment')),
  ('tyrants_throne',"Tyrant's Throne","While you control exactly 1 monster, it gains 1,200 ATK, can make a second attack during each Battle Phase, and is unaffected by your opponent's Spell Cards.",'Dark Master - Zorc',('cursed_solitary_tyrant','solo','sword')),
@@ -66,7 +67,7 @@ FUSED=[
  # The user's design (2026-11-23): all three Sphinx relics. Its Summon replaces Bond of Egypt's search.
  ('chimera_sphinx','Chimera Sphinx','At the start of each Duel, place 1 "Pyramid of Light" face-up in your Spell & Trap Zone. "Pyramid of Light" you control cannot be destroyed by card effects. If you Normal or Tribute Summon a "Sphinx" monster: Special Summon 1 "Sphinx" monster, or 1 monster that mentions "Sphinx" in its text, from your Deck, ignoring its Summoning conditions. "Sphinx" monsters in your hand become Level 4.','Theinen the Great Sphinx',('pyramid_of_lightning','bond_of_egypt','shadow_of_anubis')),
  # The user's design (2026-11-24, after CITYDRIVER on Discord): both Destiny Board relics.
- ('final_message','Final Message','At the start of each Duel, place 1 "Destiny Board" from your Deck face-up in your Spell & Trap Zone. "Destiny Board" and "Spirit Message" cards you control cannot be targeted or destroyed by card effects.','Spirit Message "L"',('destiny_hourglass','sealed_fate')),
+ ('final_message','Final Message','At the start of each Duel, add 1 "Destiny Board" from your Deck to your hand. "Destiny Board" and "Spirit Message" cards you control cannot be targeted by card effects.','Spirit Message "L"',('destiny_hourglass','sealed_fate')),
  # The user's design (2026-11-23): the three Insect relics. Perfectly Ultimate Great Moth art is mine.
  ('insect_swarm','Insect Swarm','Insect monsters you control gain 800 ATK/DEF. Once per turn, during your Standby Phase, if you control a face-up Insect monster: Special Summon 1 "Moth Token" whose ATK/DEF are equal to the combined ATK/DEF of all face-up Insect monsters you control.','Perfectly Ultimate Great Moth',('hive','chitin_carapace','moth_brood')),
  # The user's design (2026-11-24, Discord thread "Plant support"): the three Plant relics. Tytannial art is mine.
@@ -303,8 +304,11 @@ end'''
   return '\n'.join((base('starting_toon_world',0,''),keep,stat('EFFECT_UPDATE_ATTACK',500,'c:IsType(TYPE_TOON)'),fresh))
  if key=='final_message':
   from artifact_effects import effect as base
-  keep='''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_INDESTRUCTABLE_EFFECT) e:SetProperty(EFFECT_FLAG_SET_AVAILABLE) e:SetTargetRange(LOCATION_SZONE,0) e:SetTarget(function(e,c) return c:IsCode(94212438,31893528,67287533,94772232,30170981) end) e:SetValue(1) Duel.RegisterEffect(e,0) end'''
-  return chr(10).join((base('starting_destiny_board',0,''),base('destiny_untargetable',0,''),keep))
+  # Reworked (dev on Discord, 2026-11-28): Destiny Board goes from the Deck to the hand instead of the field, and the
+  # pieces only cannot be targeted, so Heavy Storm and Harpie's Feather Duster destroy them again. No Dark Sanctuary.
+  search='''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
+e:SetOperation(function(e) e:Reset() local tc=Duel.GetFirstMatchingCard(function(c) return c:IsCode(94212438) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil) if tc then Duel.SendtoHand(tc,0,REASON_RULE) end end) Duel.RegisterEffect(e,0) end'''
+  return chr(10).join((search,base('destiny_untargetable',0,'')))
  if key=='chimera_sphinx':
   # Pyramid of Lightning's Pyramid, kept from every card effect (yours too; bouncing or banishing it still works); Shadow of
   # Anubis' Level 4 without its condition; and on a Normal or Tribute Summon of a "Sphinx", 1 Sphinx monster (or Exxod) from

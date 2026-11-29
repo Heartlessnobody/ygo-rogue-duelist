@@ -185,6 +185,9 @@ def install(g):
    if r.get('reward_rules')!=5 and r['stage']!='duel':
     r['route_rewards']=shop_rewards.route_rewards(r['routes'],random,storage.profile(),r)
     r['reward_rules']=5;save(r)
+   # Every opponent shows a guaranteed shop relic (v0.2.47): an encounter screen saved without some (Nori, Discord
+   # 2026-11-27: two rows showed none) gets them now.
+   if r['stage']!='duel' and shop_rewards.fill_route_relics(r,random):save(r)
    if r['stage']=='shop' and (not r['shop'] or any(not item['sold'] and ((item['kind']=='single' and not unlocks.card_allowed(g.BY_ID[item['id']])) or (item['kind']=='pack' and not unlocks.available('pack',item['id']))) for item in r['shop'])):restock(r)
    if r['stage']=='shop' and ensure_shop_packs(r):save(r)
    if bounty_reward_migrated:save(r)
@@ -445,7 +448,11 @@ def install(g):
    run['charmed_curse']=random.Random(f"{run.get('started_at')}:{run.get('loop',0)}:{run['round']}").choice(run['curses']);run['curses'].remove(run['charmed_curse'])
   else:run.pop('charmed_curse',None)
   run['duel_curses']=list(run['curses'])
-  lp=challenge_levels.drained_lp(run,run['lp'])
+  # Withering Soul is applied last (Discord, 2026-11-27): Wounded Merchant's 1000 LP used to come off after the curse's
+  # floor, so stacked copies plus the Merchant started the duel at 1 LP. Under the curse the other starting-LP losses are
+  # taken first and the floor (2000, or 1000 from LVL 2) still holds; Ankh's copy and a mirrored Loaded Purse add after.
+  # Without the curse the order is unchanged.
+  lp=run['lp'];heal=0
   if 'magic_mirror' in run.get('artifacts',[]):
    # Run-level deck rules and choice relics have nothing to copy for one duel.
    others=[a for a in run['artifacts'] if a not in ('magic_mirror','blank_relic','deck_thinning','cursed_singleton_pact',*ar.CHOICE_RELICS)]
@@ -453,12 +460,13 @@ def install(g):
   else:run['mirror_copy']=None
   duel_run=ar.duel_run(run)
   run['mirrored_relics']=passives.mirror_relics(run);mirror=ar.mirror_view(run)
-  if duel_run.get('mirror_copy')=='ankh' and ar.can_heal(duel_run,between=True):lp=lp+2000
-  if owns(duel_run,'glass_shard'):lp=challenge_levels.drained_lp(run,ART_INFO['glass_shard']['amount'])
+  if duel_run.get('mirror_copy')=='ankh' and ar.can_heal(duel_run,between=True):heal=2000
+  if owns(duel_run,'glass_shard'):lp,heal=ART_INFO['glass_shard']['amount'],0
   run['golden_hits']=0
   run['first_player']=ar.first(duel_run,0 if rng.random()<0.5 else 1)
-  lp=max(1,lp-1000*ar.copies(duel_run,'cursed_wounded_merchant'))
-  lp=max(1,lp-amount(mirror,'enemy_lp')+4000*ar.copies(mirror,'cursed_loaded_purse'))
+  merchant,seal,purse=1000*ar.copies(duel_run,'cursed_wounded_merchant'),amount(mirror,'enemy_lp'),4000*ar.copies(mirror,'cursed_loaded_purse')
+  if 'drain' in run.get('curses',[]):lp=challenge_levels.drained_lp(run,max(1,lp-merchant-seal))+heal+purse
+  else:lp=max(1,max(1,lp+heal-merchant)-seal+purse)
   request=dict(protocol=1,id=uuid.uuid4().hex,lp=lp,round=run['round'],opponent=run['opponent'])
   char=CHARACTERS[run['opponent']];enemy_lp=(8000 if run.get('encore_active') or run.get('challenge_level',0)>=1 else encounters.LP[run['round']])+run.get('loop',0)*endless.LOOP['lp']-amount(duel_run,'enemy_lp')
   enemy_lp=max(1,enemy_lp+4000*ar.copies(duel_run,'cursed_loaded_purse'))
@@ -633,6 +641,9 @@ def install(g):
    if value>=target:unlocked.add(i)
   run['unlocks_earned']=sorted(set(run.get('unlocks_earned',[]))|(unlocked-set(p['unlocked'])))
   p['unlocked']=sorted(unlocked);unlocks.award(p,run,run.get('opponent') if won else None)
+  # Losing an Opening Duel unlocks Shadow Betting once (user, 2026-11-29); the end screen lists it with this run's unlocks.
+  if not p.get('shadow_betting_unlocked') and achievement_model.opening_duel_loss(run,won):
+   p['shadow_betting_unlocked']=True;run.setdefault('content_unlocks_earned',[]).append(achievement_model.SHADOW_BETTING)
   notices=[dict(id=x['id'],name=x['name'],reward=x['reward']) for x in achievement_model.entries(p) if x['done'] and x['id'] not in previous and not x['id'].startswith('sleeve:')]
   p.setdefault('achievement_notices',[]).extend(notices)
   storage.write(storage.ROOT/'profile.json',p)
@@ -939,7 +950,8 @@ def install(g):
   guaranteed=[] if general_stock else [a for a in dict.fromkeys(r.get('relic') for r in beaten) if a and a in available and a not in kept][:max(0,count-len(kept))]
   kept=kept+guaranteed
   prices={a:ar.price(run,'artifact',max(1,round(ARTIFACTS[a][1]*modifier))) for a in available}
-  chosen=kept+archetype_relics.shop_sample([a for a in available if a not in kept],count-len(kept),run,rng,favored,shop_rewards.CATEGORY_RELIC_BOOST,prices)
+  # The guaranteed relics fill weighted slots, not the random one (archetype_relics.shop_sample weighted_taken).
+  chosen=kept+archetype_relics.shop_sample([a for a in available if a not in kept],count-len(kept),run,rng,favored,shop_rewards.CATEGORY_RELIC_BOOST,prices,weighted_taken=len(guaranteed))
   items += [dict(kind='artifact',id=a,price=ARTIFACTS[a][1],sold=False) for a in chosen]
   for item in items:
    item['price']=max(1,round(item['price']*modifier))
@@ -968,6 +980,7 @@ def install(g):
   if key not in banished:banished.append(key)
   if key in (run.get('relic_locks') or []):run['relic_locks'].remove(key)
   shop[index]=dict(shop[index],sold=True,banished=True)
+  shop_rewards.refresh_route_relics(run,rng)
   return {'banished':key,'replacement':None,'price':price}
  def reroll_price(run):
   if ar.free_use(run,'dice_jar','shop') or ar.restock_free_left(run)>0:return 0
@@ -981,6 +994,8 @@ def install(g):
   locks=run.setdefault('relic_locks',[]);key=shop[index]['id']
   if key in locks:locks.remove(key)
   else:locks.append(key)
+  # The encounter screen never previews a locked relic (Nori, Discord 2026-11-28).
+  shop_rewards.refresh_route_relics(run,random)
   return {'locked':key in locks}
  def reroll_shop(run,rng=random):
   cursed_relics.require_choice(run)
@@ -1122,6 +1137,8 @@ def install(g):
   run['pool']+=obtained;run['purchased']+=len(obtained);payment.pay(run,item['price'],'this item');item['sold']=True
   if ar.has(run,'cursed_cursed_restock') and not item.get('greed'):run['restock_bought']=True
   if item.get('greed'):run['greed_relic_taken']=ar.encounter_key(run)
+  # A bought relic is no longer an opponent's guaranteed shop relic (Nori, Discord 2026-11-28: Earth Orb bought, then previewed).
+  if item['kind']=='artifact':shop_rewards.refresh_route_relics(run,rng)
   if item['kind']=='pack' and (amount(run,'pack_refund') or ar.has(run,'cursed_cursed_refund')):
    refund=min(item['price']-1,amount(run,'pack_refund')+20*ar.copies(run,'cursed_cursed_refund'));run['gold']+=refund;stats=run.setdefault('stats',{});stats['coins_earned']=stats.get('coins_earned',0)+refund
   update_profile(run);save(run);return obtained
@@ -1143,7 +1160,7 @@ def install(g):
    _out.append(dict(kind=run['shop'][i]['kind'],id=run['shop'][i]['id'],cards=_cards))
   run['last_misprints']=_all_mis
   return _out
- for name in ['acquire_relic','load_run','save','open_pack','new_run','copy_deck','engine_deck','routes','prepare_duel','opponent_deck','rewards','finish_duel','restock','reroll_price','reroll_shop','lock_relic','banish_relic','shop_relic_pool','sell_relic','buy','buy_many','roll_misprints','unlock_text','unlock_rule','update_profile']:
+ for name in ['acquire_relic','load_run','save','open_pack','new_run','copy_deck','engine_deck','routes','prepare_duel','opponent_deck','rewards','finish_duel','restock','reroll_price','reroll_shop','lock_relic','banish_relic','shop_relic_pool','sell_relic','buy','buy_many','roll_misprints','unlock_text','unlock_rule','update_profile','route_choices','boss_curse_block']:
   setattr(g,name,locals()[name])
  g.banish_price=banish_price
  g.bounty_complete=bounty_complete

@@ -13,11 +13,13 @@ from content import BOSS_EVERY,CURSES,RUN_LENGTH,eligible_opponents
 
 def boss_round(rd):return rd-rd%BOSS_EVERY+BOSS_EVERY-1
 
-def active(run):return run.get('history_mode')!='tag' and not run.get('encore_active') and not run.get('secret_challenge')
+# Tag runs plan too (Teq, Discord 2026-11-27): each seat's run keeps its own next boss, like its own boss route.
+def active(run):return not run.get('encore_active') and not run.get('secret_challenge')
 
 def curse_count(run,rd):
  # Easy mode (2026-11-24): bosses have no curses.
- if run.get('easy') and run.get('history_mode')!='tag':return 0
+ # Tag Easy too, like campaign_expansion's routes (count=0 for every easy run).
+ if run.get('easy'):return 0
  return 1 if run.get('challenge_level',0)>=6 else min(3,(rd+1)//BOSS_EVERY)+3*run.get('loop',0)
 
 def planned(run):

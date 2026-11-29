@@ -56,6 +56,9 @@ e:SetValue({RACE_VALUES[run['monster_type']]}) Duel.RegisterEffect(e,0) end'''
 def opponent_relic(run):
  if run.get('challenge_level',0)<5:return None
  if run.get('opponent_relic') and 'opponent_cards' not in run:return run['opponent_relic']
+ # No opponent chosen yet (a Tag room being created, the opponent screen): there is no relic to show. CHARACTERS[None]
+ # below raised "list indices must be integers or slices, not NoneType" for Tag rooms at LVL 5+ (Tobias, 2026-11-27).
+ if run.get('opponent') is None and not run.get('encore_active') and 'opponent_cards' not in run:return None
  from content import CHARACTERS,ART_INFO
  import campaign as g
  from collections import Counter

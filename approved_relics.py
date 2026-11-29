@@ -51,7 +51,8 @@ REGULAR=[
 # Deds's "Disturbed Sleep" as the user reworded it, and the user's three Gadget relics in place of Prunk44's Gadget Pack
 # (Discord review, 2026-11-13). Gadget Call's art is mine; none was given. Gadget Gadget is their fusion (relic_fusions).
 ('disturbed_sleep','Disturbed Sleep',80,"During each player's End Phase, flip all face-down Defense Position monsters to face-up Attack Position.",'Shifting Shadows'),
-('gadget_call','Gadget Call',90,"Whenever a \"Gadget\" monster's effect would add another \"Gadget\" monster to your hand, Special Summon it instead, if you can.",'Yellow Gadget'),
+# Once per turn since 2026-11-27 (Discord: the Gadgets chained into 5 summons in one go).
+('gadget_call','Gadget Call',90,"Once per turn, when a \"Gadget\" monster's effect would add another \"Gadget\" monster to your hand, Special Summon it instead, if you can.",'Yellow Gadget'),
 ('gadget_stronghold','Gadget Stronghold',70,'Add 1 "Stronghold the Moving Fortress" to your starting hand.','Stronghold the Moving Fortress'),
 # TRUANT's suggestions (Discord, 2026-11-13) with the user's prices; Spiritual Retribution became once per Duel.
 # Cardian's art picks are not in the card pool: their crops are custom art (data/relic-custom-art.json).

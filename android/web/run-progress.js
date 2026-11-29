@@ -31,10 +31,10 @@ export function mountRunProgress(page,r,deps,{shop=false}={}){
 }
 
 // Next boss preview (Kzulu on Discord, 2026-11-15): tapping the strip shows the boss of the current stretch and its
-// curses, rolled when the stretch began (boss_preview.py keeps it in run.next_boss). Solo only: Tag passes no dialog.
+// curses, rolled when the stretch began (boss_preview.py keeps it in run.next_boss). Tag passes its own dialog too (Teq, Discord 2026-11-27: the strip could not be tapped in Tag).
 export function nextBoss(r){
  const plan=r?.next_boss,round=r?.round||0;
- if(!plan||r.history_mode==='tag'||r.encore_active||round>=9||plan.loop!==(r.loop||0)||plan.round!==round-round%3+2)return null;
+ if(!plan||r.encore_active||round>=9||plan.loop!==(r.loop||0)||plan.round!==round-round%3+2)return null;
  // LVL 6: the first boss's curse depends on the curse taken in Duel 1, so it follows the chosen opponent's.
  const pending=plan.curses==null,curses=pending?plan.variants?.[(r.route_curses?.[r.opponent]||[]).join(',')]:plan.curses;
  return Array.isArray(curses)?{opponent:plan.opponent,duel:plan.round+1,curses,pending}:null;

@@ -26,7 +26,7 @@ Seed 1: player 0 (data/decks/bonz-tier-1.ydk) wins
 Turns: 7, decisions: 122, LP: 8000 / 0
 ```
 
-The AI plays both sides. Any `.ydk` deck works if all its cards are in `data/cards.json`. [tools/dueling_ai_demo.mjs](../tools/dueling_ai_demo.mjs) is about 50 lines and is the best starting point to copy from. Use any Node.js new enough to run it: it was tested on Node 24, and Node 14 can't load it.
+The AI plays both sides. Any `.ydk` deck works if all its cards are in `data/era-cards.json`. [tools/dueling_ai_demo.mjs](../tools/dueling_ai_demo.mjs) is about 50 lines and is the best starting point to copy from. Use any Node.js new enough to run it: it was tested on Node 24, and Node 14 can't load it.
 
 ## Files to copy into your project
 
@@ -54,7 +54,7 @@ Everything lives in [`android/web/`](../android/web/). Copy these into one folde
 | `engine-data.json` | Engine stats for about 14,700 cards. |
 | `scripts.json` | The Lua effect script for each card (about 13,500). |
 
-You also need card details: names, text and stats. This project keeps them in [`data/cards.json`](../data/cards.json).
+You also need card details: names, text and stats. This project keeps them in [`data/era-cards.json`](../data/era-cards.json), the card pool the game itself is built from. Don't use the older `data/cards.json`: it stopped being updated at 0.1.61 and lacks 142 cards, Monster Reborn (83764718) among them, which the AI then can't recognise.
 
 `system-strings.js` isn't in Git. Running `python/python.exe -B tools/build_android.py --sync-only` creates it from `runtime/config/strings.conf`. If you don't need the engine's prompt text, a file containing only `export const systemStrings={};` works too.
 
@@ -168,7 +168,7 @@ const response = ai.decide(messagesSinceLastDecision, zones);  // byte array for
 ← {"response":[...bytes]}
 ```
 
-Errors come back as `{"error":"..."}` and the bridge keeps running. It loads `data/cards.json` and `android/web/engine-data.json` by default; use `--cards` and `--engine-data` to point it at your own files.
+Errors come back as `{"error":"..."}` and the bridge keeps running. It loads `data/era-cards.json` and `android/web/engine-data.json` by default, and its `start` reply lists any deck card missing from the card file as `"unknown"`; use `--cards` and `--engine-data` to point it at your own files.
 
 This is the C++ side, using ocgcore's C API and [nlohmann/json](https://github.com/nlohmann/json). It's adapted from the hook in Rogue Duelist's retired desktop build, which ran this AI inside EDOPro. `AskBridge` sends one line to the bridge's stdin and returns one line from its stdout. How you start and talk to a child process depends on your project (reproc, Boost.Process, QProcess and so on), so that part is left to you.
 
@@ -297,7 +297,7 @@ Other useful methods and fields:
 
 ### Card details
 
-The `cards` list passed to `new MobileDuel(cards)` needs an entry for every card in either deck. Entries look like this (taken from `data/cards.json`):
+The `cards` list passed to `new MobileDuel(cards)` needs an entry for every card in either deck. Entries look like this (taken from `data/era-cards.json`):
 
 ```json
 {

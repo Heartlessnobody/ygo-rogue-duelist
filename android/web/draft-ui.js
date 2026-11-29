@@ -15,6 +15,7 @@ import {deckReadyFeedback} from './selection-feedback.js';
 import {saveDeckScroll,restoreDeckScroll} from './card-search.js';
 import {RANDOM_PACK} from './random-cards.js';
 import {alternateUnlocked} from './difficulty-preference.js';
+import {listingBody,RoomBrowser} from './room-list.js';
 // The deck editor works like solo and Tag (Discord 2026-11-13): same sorts, Deck status, split view and ATK/DEF.
 const DRAFT_DECK_SORTS=['Newest','Default','Name','Type','Attribute','ATK','DEF','Level','Oldest'],DECK_SEARCH='online-draft-deck';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -219,8 +220,8 @@ export class DraftUI extends CollectorUI {
    if(draftBlocked(this.content.characters[character],this.variantFor(character)))throw Error('This loadout is not available in Draft Duels.');
    this.duelist={id:crypto.randomUUID(),token:crypto.randomUUID()+crypto.randomUUID(),character,variant:this.variantFor(character),name:this.content.characters[character].name,pool:[],deck:{main:[],side:[],extra:[]}};this.save();
    await this.sync(await this.api('register',{duelist:this.duelist}));
-   if(action==='draft-join'){this.mode='join';this.render();return;}
-   await this.accept(await this.api('host',{...(this.noRelics?{noRelics:true}:{}),...(this.teamRoom?{size:4}:{})}));this.schedule();return;
+   if(action==='draft-join'){this.mode='join';(this.roomBrowser??=new RoomBrowser()).reset();this.render();this.loadRooms();return;}
+   await this.accept(await this.api('host',{...(this.noRelics?{noRelics:true}:{}),...(this.teamRoom?{size:4}:{}),...listingBody(this.duelist.name)}));this.schedule();return;
   }
   if(action==='join-room'){await this.accept(await this.api('join',{code:document.getElementById('collector-code').value}));this.schedule();return;}
   if(action==='packs'){const key=this.packsKey(),packs=(this.duelist.packs||[]).map((cards,i)=>({id:this.duelist.packIds[i],cards}));this.closePacks?.();this.closePacks=this.packCloser(this.openPacks(packs,()=>{this.closePacks=null;if(!this.alive||this.room?.phase!=='drafting')return;this.duelist.packsFinishedRoom=key;this.save();this.enqueue(()=>this.action('edit'));},ownedBefore(this.duelist.pool,packs)));return;}

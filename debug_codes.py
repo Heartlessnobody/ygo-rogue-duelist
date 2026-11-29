@@ -70,6 +70,52 @@ def give_relic(run, wanted):
     return dict(relic=content.ARTIFACTS[key][0], key=key)
 
 
+
+def cheat_run(run, action):
+    """Cheat mode (testing code "wieniehutjunior", user 2026-11-28): the room tool's run actions (room-admin.js kinds) on the
+    current solo run: coins, run LP, relics, curses and cards for the pool. The Tag host uses TagCampaign.admin instead."""
+    import content, approved_relics as ar
+    import campaign as game
+    if not run:
+        raise ValueError('Start a run first.')
+    kind = (action or {}).get('kind')
+    if kind == 'coins':
+        run['gold'] = max(0, int(run.get('gold', 0)) + int(action['amount']))
+    elif kind == 'run-lp':
+        run['lp'] = max(1, int(run.get('lp', 0)) + int(action['amount']))
+    elif kind == 'relic-add':
+        give_relic(run, action.get('key'))
+    elif kind == 'relic-remove':
+        key = action.get('key')
+        if key not in run.get('artifacts', []):
+            raise ValueError('The run does not have that relic.')
+        run['artifacts'].remove(key)
+        if key in run.get('cursed_artifacts', []):
+            run['cursed_artifacts'].remove(key)
+        ar.reconcile_turn_order(run)
+    elif kind in ('curse-add', 'curse-remove'):
+        key = action.get('key')
+        if key not in content.CURSES:
+            raise ValueError('Unknown curse.')
+        curses = run.setdefault('curses', [])
+        if kind == 'curse-add':
+            curses.append(key)
+        elif key in curses:
+            curses.remove(key)
+        else:
+            raise ValueError('The run does not have that curse.')
+    elif kind == 'pool':
+        cid, count = action.get('code'), action.get('count', 1)
+        if cid not in game.BY_ID:
+            raise ValueError('Unknown card.')
+        if type(count) != int or not 1 <= count <= 3:
+            raise ValueError('Copies must be 1-3.')
+        run.setdefault('pool', []).extend([cid] * count)
+    else:
+        raise ValueError('Unknown cheat action.')
+    return dict(coins=run.get('gold', 0), lp=run.get('lp'), relics=list(run.get('artifacts', [])), curses=list(run.get('curses', [])))
+
+
 if __name__ == '__main__':
     import content
     for character in content.PLAYABLE_IDS:

@@ -13,7 +13,8 @@ const SEAL=id('The Seal of Orichalcos'),RAIZA=id('Raiza the Storm Monarch'),CAIU
 const OX=id('Battle Ox'),REBD=id('Red-Eyes Black Dragon'),DARK=id('Summoned Skull'),FILLER=id('Blue-Eyes White Dragon');
 // Pack placement and rarity.
 const packs=Object.fromEntries(repo('data/packs.json').map(p=>[p.id,p]));
-for(const [pack,cid,rarity] of [['DRAFT-DARTZ',SEAL,'Rare'],['DRAFT-PARADOX-BROTHERS',RAIZA,'Rare'],['DRAFT-PARADOX-BROTHERS',CAIUS,'Rare'],
+// Rafael's pack has the Seal too since 2026-11-27 (Discord; the user meant to add it with Dartz's).
+for(const [pack,cid,rarity] of [['DRAFT-DARTZ',SEAL,'Rare'],['DRAFT-RAFAEL',SEAL,'Rare'],['DRAFT-PARADOX-BROTHERS',RAIZA,'Rare'],['DRAFT-PARADOX-BROTHERS',CAIUS,'Rare'],
  ['DRAFT-YAMI-MARIK',RAIZA,'Super Rare'],['DRAFT-YAMI-MARIK',CAIUS,'Super Rare'],['DRAFT-JOEY-WHEELER',WYVERN,'Rare'],
  ['CUSTOM-NIGHTMARE-LEGION',SEAL,'Rare'],['CUSTOM-NIGHTMARE-LEGION',CAIUS,'Rare'],['CUSTOM-HEAVENS-WRATH',RAIZA,'Rare'],['CUSTOM-HEAVENS-WRATH',WYVERN,'Rare']]){
  const p=packs[pack];assert.ok(p.rare.includes(cid)&&p.rare_display.includes(cid),`${cid} is in ${pack}'s rare slot`);
@@ -21,7 +22,7 @@ for(const [pack,cid,rarity] of [['DRAFT-DARTZ',SEAL,'Rare'],['DRAFT-PARADOX-BROT
 }
 const holders=cid=>Object.values(packs).filter(p=>String(cid) in p.rarities).map(p=>p.id).sort();
 // Character packs are draft-only, so each card also has a themed custom shop pack (user, 2026-11-25).
-assert.deepEqual(holders(SEAL),['CUSTOM-NIGHTMARE-LEGION','DRAFT-DARTZ']);assert.deepEqual(holders(WYVERN),['CUSTOM-HEAVENS-WRATH','DRAFT-JOEY-WHEELER']);
+assert.deepEqual(holders(SEAL),['CUSTOM-NIGHTMARE-LEGION','DRAFT-DARTZ','DRAFT-RAFAEL']);assert.deepEqual(holders(WYVERN),['CUSTOM-HEAVENS-WRATH','DRAFT-JOEY-WHEELER']);
 assert.deepEqual(holders(RAIZA),['CUSTOM-HEAVENS-WRATH','DRAFT-PARADOX-BROTHERS','DRAFT-YAMI-MARIK']);assert.deepEqual(holders(CAIUS),['CUSTOM-NIGHTMARE-LEGION','DRAFT-PARADOX-BROTHERS','DRAFT-YAMI-MARIK']);
 
 const engine=await new MobileDuel(cards).init([data,scripts]);

@@ -15,7 +15,8 @@ for(const tag of [false,true]){
  const html=curseIcons(content,['trap_jammer','tax','trap_jammer','trap_jammer'],tag);
  same(buttons(html),[{key:'trap_jammer',count:3,badge:'3'},{key:'tax',count:1,badge:undefined}],'grouped icons, tag='+tag);
  ok(html.includes(tag?'data-tag="curse-info"':'data-do="curse-info"'),'keeps the tap action, tag='+tag);
- ok(html.includes('title="Trap Jammer"')&&html.includes('aria-label="Trap Jammer"'),'hover title stays the plain name so it still translates');
+ // No native title: it overlapped the hover description (Voidmaster94 on itch.io, 2026-11-27); the label still translates.
+ ok(!html.includes('title=')&&html.includes('aria-label="Trap Jammer"'),'no native title tooltip, label kept');
 }
 same(curseCountBadge(1),'','single copy has no badge');
 

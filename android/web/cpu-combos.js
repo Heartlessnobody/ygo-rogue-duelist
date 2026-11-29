@@ -3,7 +3,8 @@
 // Nothing is remembered between prompts: each prompt finds the next step again, so a line that gets
 // interrupted simply stops being offered. Only the CPU's own hand, Deck and Extra Deck are read.
 import {ritualLevelsReady} from './cpu-card-plans.js';
-const HARPIES=new Set(['Harpie Lady','Harpie Lady 1','Cyber Harpie Lady']);
+// Every card treated as "Harpie Lady" (Harpie Lady 2 and 3 were missing, 2026-11-29).
+const HARPIES=new Set(['Harpie Lady','Harpie Lady 1','Harpie Lady 2','Harpie Lady 3','Cyber Harpie Lady']);
 const HEALS=new Set(['Dian Keto the Cure Master','Poison of the Old Man','Gift of The Mystical Elf','Numinous Healer','Soul of the Pure','Mooyan Curry',"Goblin's Secret Remedy",'Red Medicine','Blue Medicine']);
 const LOCKS=new Set(['Gravity Bind','Level Limit - Area B','Messenger of Peace','Swords of Revealing Light',"Nightmare's Steelcage"]);
 const LIGHT=0x10,WATER=0x2,DARK=0x20;
@@ -68,8 +69,9 @@ export function comboPlanner(x){
  }
  function egotistLine(){
   if(!spellsOk||!has(hand,'Elegant Egotist')||free<1)return [];
-  const target=bestOf(hand.concat(deck()).filter(c=>name(c)==='Harpie Lady Sisters'||name(c)==='Harpie Lady'))[0];if(!target)return [];
-  const harpie=own.some(c=>face(c)&&HARPIES.has(name(c)));
+  const target=bestOf(hand.concat(deck()).filter(c=>name(c)==='Harpie Lady Sisters'||HARPIES.has(name(c))))[0];if(!target)return [];
+  // The opponent's face-up Harpie Lady also opens it ("If 'Harpie Lady' is on the field").
+  const harpie=[...own,...enemy].some(c=>face(c)&&HARPIES.has(name(c)));
   if(harpie){const start=useStep('Elegant Egotist');return start?[{id:'egotist',start,payoff:[target],normal:false,lost:[]}]:[]}
   for(const n of HARPIES){const start=reveal(n);if(start)return [{id:'egotist',start,payoff:[target],kept:hand.filter(c=>name(c)===n).slice(0,1),normal:start.kind==='summon',lost:[]}]}
   return [];
@@ -145,6 +147,23 @@ export function comboPlanner(x){
   const start=spellsOk&&up('Blue-Eyes White Dragon')&&useStep('Burst Stream of Destruction');if(!start)return [];
   const attackers=own.filter(c=>face(c)&&(c.position&1)&&!(c.attack_count>0)).length;
   return enemy.length>Math.max(1,attackers)?[{id:'burst',start,payoff:[],normal:false,lost:[],bonus:enemy.reduce((sum,c)=>sum+targetValue(c),0)}]:[];
+ }
+ // Boar Soldier destroys itself when Normal Summoned, which turns on Last Will: Special Summon Second Goblin from the Deck
+ // and equip it to a face-up Giant Orc, so the Orc goes back to Attack after each attack (Kyky's Sergei Ivanoff deck,
+ // Discord 2026-11-28: the CPU only ever Set Boar Soldier). Only when nothing has gone to our GY this turn yet.
+ // Not an Orc held by Spellbinding Circle and the like: Second Goblin was equipped to one and lost with it (2026-11-29).
+ const bareOrc=()=>own.find(c=>face(c)&&name(c)==='Giant Orc'&&!e.attackLocks?.has(`${c.controller??p}:${c.sequence}`)&&!back.some(t=>name(t)==='Second Goblin'&&same(t.equipCard||t.equip_card,c)));
+ function boarWillLine(){
+  if(!spellsOk||!has(hand,'Last Will')||free<1||e.fieldToGraveTurn?.[p]===e.turn)return [];
+  const start=summonStep('Boar Soldier');if(!start)return [];
+  return bareOrc()&&deck().some(c=>name(c)==='Second Goblin')?[{id:'boar-will',start,payoff:[],normal:true,lost:[],bonus:1500}]:[];
+ }
+ // Second Goblin itself goes face-up (summoned, or a Set one flipped) to equip a bare Giant Orc: the deck's win condition.
+ // It was Set beside the Orc, or Jirai Gumo / Tiger Axe were summoned instead (same deck, sim review 2026-11-28).
+ function goblinEquipLine(){
+  if(!bareOrc())return [];
+  const start=reveal('Second Goblin');
+  return start?[{id:'goblin-equip',start,payoff:[],normal:start.kind==='summon',lost:[],bonus:1200}]:[];
  }
  // Legion the Fiend Jester allows an extra Tribute Summon of a Spellcaster and searches a Spellcaster Normal
  // Monster when it leaves the field: summon it face-up, then Tribute it. It was Set or skipped (deck trace, 2026-11-06).
@@ -418,6 +437,19 @@ export function comboPlanner(x){
  }
  const guard=t=>t.position&1?atk(t):(t.defense??data(t).defense??0);
  function battleLine(ready){
+  // Shrink (Paul McGregor deck review, 2026-11-28): a ready attacker hits their face-up Attack Position monster that beats
+  // or ties it when Shrink (in hand, or Set since an earlier turn) halving that monster's original ATK makes ours win, and
+  // no ready attacker beats it as it is. The most valuable such target; smart_policy activates Shrink on that attack.
+  if(!e.battleProtected?.[1-p]&&spellsOk&&[...hand,...back.filter(c=>!face(c)&&!(c.status&0x10))].some(c=>name(c)==='Shrink')){
+   let best=null;
+   for(const t of enemy){
+    if(!face(t)||!(t.position&1)||x.attackLocked?.(t)||ready.some(c=>(x.combatPower?.(c,t)??atk(c))>atk(t)))continue;
+    const cut=Math.ceil(Math.max(0,data(t).attack??0)/2);
+    for(const c of ready){const mine=x.combatPower?.(c,t)??atk(c);
+     if(atk(t)-cut<mine&&!x.resilient?.(t,c)&&!x.attackBackfires(c,t)&&(!best||targetValue(t)>targetValue(best.target)))best={card:c,target:t};}
+   }
+   if(best)return best;
+  }
   if(e.battleProtected?.[1-p]||!effectsEnabled(p))return null;
   const shown=t=>face(t)&&(t.position&1);
   const rocket=ready.find(c=>name(c)==='Rocket Warrior');
@@ -439,14 +471,14 @@ export function comboPlanner(x){
   if(cached)return cached;cached=[];
   if(!prompt||!Array.isArray(prompt.summons)||e.player!==p||!(e.phase===4||e.phase===256))return cached;
   const main=e.phase===4,spells=[waveMotionLine,metamorphosisLine,fluteLine,levelUpLine,egotistLine,arcanaLine,fusionLine,dimensionLine,burstLine,mirrorLine,mummyLine,oceanLine,soulExchangeLine,reviveTributeLine];
-  const monsters=effectsEnabled(p)?[kaibamanLine,ancientLampLine,contactLine,fodderLine,captainLine,kaiserLine,firePrincessLine,lavaGolemLine,gadgetLine,valkyrionLine,saturnLine,burnLine,legionLine,ritualSearchLine,...(main?[snipeLine,scientistSwapLine]:[])]:[contactLine];
+  const monsters=effectsEnabled(p)?[kaibamanLine,ancientLampLine,contactLine,fodderLine,captainLine,kaiserLine,firePrincessLine,lavaGolemLine,gadgetLine,valkyrionLine,saturnLine,burnLine,legionLine,boarWillLine,goblinEquipLine,ritualSearchLine,...(main?[snipeLine,scientistSwapLine]:[])]:[contactLine];
   for(const build of [...spells,...monsters,...(main?[spiritSwapLine]:[])])cached.push(...build());
   for(const line of cached){line.kept??=[];line.lost??=[];line.strikers??=[...line.payoff.map(power),...line.kept.map(power)].filter(v=>v>0);line.gain=line.strikers.reduce((a,b)=>a+b,0)-line.lost.reduce((a,c)=>a+Math.max(0,atk(c)),0)+(line.bonus||0)+(line.burn||0)}
   return cached;
  }
  // Lethal first, then the line ending on the biggest board. These lines are justified by what they do,
  // not by the size of the monster they leave behind.
- const selfJustified=new Set(['fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','snipe','scientist-swap']);
+ const selfJustified=new Set(['fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','snipe','scientist-swap','boar-will','goblin-equip']);
  function choose(useful){
   const direct=Math.max(0,...list('summons').filter(c=>tributes(c)===0).map(power));
   const candidates=lines().map(line=>({...line,lethal:(line.burn||0)>=e.lp[1-p]||line.strikers.length>0&&planDamage(line.strikers,line.removed||[],line.lost)>=e.lp[1-p]})).filter(line=>{

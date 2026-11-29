@@ -5,8 +5,14 @@
 // them all out (data-stack-clear). The small − takes out one copy. In the split view each pane stacks its own copies,
 // so a Deck-pane tap removes one and a Collection-pane tap adds one, as before.
 const ON_KEY='ygo-deck-stacks';
-export function stacksOn(){try{return localStorage.getItem(ON_KEY)==='1'}catch{return false}}
-export function setStacks(on){try{localStorage.setItem(ON_KEY,on?'1':'0')}catch{}}
+// Saved in settings.json since 2026-11-29 (Discord: it kept turning itself off after reloads on phones, where browser
+// storage can be cleared or tied to an address that changes). The old browser value is read until the setting exists,
+// and copied over the first time.
+let settingsOf=()=>null,saveSettings=()=>{};
+export function bindStackSettings(get,save){settingsOf=get;saveSettings=save}
+const browserValue=()=>{try{return localStorage.getItem(ON_KEY)==='1'}catch{return false}};
+export function stacksOn(){const s=settingsOf();if(typeof s?.deckStacks==='boolean')return s.deckStacks;const on=browserValue();if(s&&typeof s==='object'&&on){s.deckStacks=true;saveSettings()}return on}
+export function setStacks(on){try{localStorage.setItem(ON_KEY,on?'1':'0')}catch{}const s=settingsOf();if(s&&typeof s==='object'){s.deckStacks=!!on;saveSettings()}}
 
 const keyOf=(run,i)=>run.card_mods&&run.card_mods[i]!==undefined?`${run.pool[i]}#${i}`:String(run.pool[i]);
 

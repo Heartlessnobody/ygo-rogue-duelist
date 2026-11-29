@@ -116,6 +116,8 @@ export function smartContext(e,p,L,prompt=null){
  }
  function optionalMillSafe(){return myDeck>10;}
  const has=(arr,n)=>arr.some(c=>name(c)===n),types=(arr,t)=>arr.filter(c=>(data(c).type&t)!==0);
+ // "Harpie Lady" by name or by alias (Harpie Lady 1-3, Cyber Harpie Lady), as card text means it (2026-11-29).
+ const harpieLady=c=>c.code===76812113||data(c).alias===76812113;
  const LOCK=['Gravity Bind','Messenger of Peace','Swords of Revealing Light',"Nightmare's Steelcage",'Level Limit - Area B'];
  const lockUp=theirBack.some(x=>face(x)&&!x.is_disabled&&LOCK.includes(name(x)));
  // Viser Des destroys its target at our third Standby Phase only while it stays on the field: keep it as long as
@@ -173,6 +175,13 @@ export function smartContext(e,p,L,prompt=null){
   const legacy=monsterCost+(type&6?1600:0)+(n==='Raigeki'?5000:0)+(n==='Pot of Greed'&&!spellNegated?3000:0)+comboRetention;
   // Change established rankings only for a verified recovery plan.
   const benefit=['Night Assailant','Sinister Serpent'].includes(name(c))?discardBenefit(c):0;
+  // Pharaoh deck (Badaaron, 2026-11-28): The First Sarcophagus takes the Second, the Third and then Spirit of the Pharaoh
+  // from the hand or Deck, and Great Dezard takes Fushioh Richie from there: discarded, those lines are dead. While Spirit
+  // of the Pharaoh can still come, a Level 2 or lower Zombie Normal Monster in the GY is one it brings back: discard those first.
+  const pool=[...hand,...back,...q(p,L.DECK)];
+  if(['The Second Sarcophagus','The Third Sarcophagus','Spirit of the Pharaoh'].includes(n)&&has(pool,'The First Sarcophagus'))return 9000+legacy;
+  if(n==='Fushioh Richie'&&[...own,...hand,...q(p,L.DECK)].some(x=>name(x)==='Great Dezard'))return 9000+legacy;
+  if((type&0x4011)===0x11&&level<=2&&race(c)==='Zombie'&&has(pool,'Spirit of the Pharaoh')&&has(pool,'The First Sarcophagus'))return Math.min(legacy-benefit,200);
   return legacy-benefit;
  }
  function handLimitScore(c){
@@ -374,8 +383,25 @@ export function smartContext(e,p,L,prompt=null){
  const enabled=c=>face(c)&&!c.is_disabled&&(!(data(c).type&1)||effectsEnabled(c.controller??p));
  const trapNegated=[0,1].some(s=>relic(s,'traps_no_more'))||[...own,...enemy].some(c=>enabled(c)&&name(c)==='Jinzo')||[...back,...theirBack].some(c=>enabled(c)&&name(c)==='Royal Decree');
  const imperialUp=[...back,...theirBack].some(c=>enabled(c)&&name(c)==='Imperial Order');
- const spellNegated=[0,1].some(s=>relic(s,'spells_no_more'))||[...own,...enemy].some(c=>enabled(c)&&name(c)==='Spell Canceller')||imperialUp;
+ // Silent Swordsman LV7 negates every Spell on the field while face-up: a Messenger of Peace across from it locks nothing
+ // (outside network benchmark, 2026-11-28: answer 378 went to Main Phase 2 with LV7, LV5 and a 3500 Silent Magician).
+ const spellNegated=[0,1].some(s=>relic(s,'spells_no_more'))||[...own,...enemy].some(c=>enabled(c)&&['Spell Canceller','Silent Swordsman LV7'].includes(name(c)))||imperialUp;
  const activeLocks=[...back,...theirBack].filter(c=>enabled(c)&&!(data(c).type&4&&trapNegated)&&!(data(c).type&2&&spellNegated));
+  // "Once per turn, this card cannot be destroyed by card effects" (The Seal of Orichalcos): duel.js records the turn a
+  // destroy effect aimed at the card resolved without moving it, which spent the count.
+  const onceShieldText=/once per turn,? this card (?:cannot|can't) be destroyed by (?:battle (?:or|and) )?card effects|this card (?:cannot|can't) be destroyed by (?:battle (?:or|and) )?card effects,? once per turn/i;
+  function effectShieldSpent(c){return !!c&&e.effectShieldUsed?.get?.(`${c.controller}:${c.location}:${c.sequence}`)===e.turn;}
+  // A face-up Spell/Trap that a destroy effect cannot destroy now (flag ee24a4d9, 2026-11-27: Dust Tornado was spent on
+  // The Seal of Orichalcos, which survived on its count, while Negate Attack and Trap Hole were Set beside it).
+  function effectShielded(c){
+   c=[...back,...theirBack].find(x=>same(x,c))||c;
+   if(!c||c.location!==L.SZONE||!face(c))return false;
+   if(c.is_immune)return true;
+   if(!enabled(c))return false;
+   const text=e.cards.get(c.code)?.desc||'';
+   if(onceShieldText.test(text))return !effectShieldSpent(c);
+   return /this card (?:cannot|can't) be destroyed by (?:battle (?:or|and) )?(?:card effects|(?:your opponent's|your opponent’s) card effects)/i.test(text);
+  }
   function removalAffects(source,target,effectName=source?name(source):'',{destroy=destructionNames.has(effectName),targeting=targetedRemovalNames.has(effectName)}={}){
    if(!target||target.is_immune)return false;
    // Face-down monsters' text is not active or publicly knowable; rely on the
@@ -405,12 +431,19 @@ export function smartContext(e,p,L,prompt=null){
    if(targeting&&opponentSource&&/cannot be targeted by (?:your opponent's|your opponent’s) (?:card|spell|trap|monster)(?: card)? effects/i.test(text))return false;
    if(targeting&&/cannot be targeted by (?:card|spell|trap|monster)(?: card)? effects/i.test(text))return false;
    // Battle-only protection (Marshmallon, Spirit Reaper, Celtic Guard) does not stop destruction effects.
-   if(destroy&&/(?:cannot|can't) be destroyed by (?:battle (?:or|and) (?:by )?)?(?:card effects?|monster effects?|spell effects?|trap effects?|(?:your opponent's|your opponent’s) (?:card )?effects?)/i.test(text))return false;
+   // A once-per-turn count already spent this turn no longer protects it (effectShielded).
+   if(destroy&&/(?:cannot|can't) be destroyed by (?:battle (?:or|and) (?:by )?)?(?:card effects?|monster effects?|spell effects?|trap effects?|(?:your opponent's|your opponent’s) (?:card )?effects?)/i.test(text)&&!(onceShieldText.test(text)&&effectShieldSpent(target)))return false;
    // Randomized card texts (flag ebcd3888): "cannot be destroyed by non-targeting Spell/Trap effects", "battle or Spell/Trap effects".
    const spellTrapSafe=destroy&&(effectKind==='spell'||effectKind==='trap')&&/cannot be destroyed by (?:battle or )?(non-targeting )?(spell\/trap|spell|trap) effects/i.exec(text);
    if(spellTrapSafe&&!(spellTrapSafe[1]&&targeting)&&['spell/trap',effectKind].includes(spellTrapSafe[2].toLowerCase()))return false;
    // Ultimate Armory (relic): a monster carrying 3 or more Equip Spells cannot be destroyed by card effects.
    if(destroy&&target.location===L.MZONE&&relic(targetController,'ultimate_armory')&&equippedCount(target,0x40000)>=3)return false;
+   // Tenacity of the Weak (relic): Level 3 or lower Normal Monsters cannot be destroyed by card effects. Snipe Hunter was
+   // rolled 5 times at one (Badaaron, Discord 2026-11-28). Normal Barrier: Normal Monsters are unaffected by the other side's Spells.
+   if(target.location===L.MZONE&&normalMonster(target)){
+    if(destroy&&relic(targetController,'tenacity_of_the_weak')&&lvl(target)<=3)return false;
+    if(opponentSource&&effectKind==='spell'&&relic(targetController,'normal_barrier'))return false;
+   }
    return true;
   }
  const umi=activeLocks.some(c=>['Umi','A Legendary Ocean'].includes(name(c)));
@@ -419,6 +452,9 @@ export function smartContext(e,p,L,prompt=null){
   const n=name(lock),level=effectiveLevel(c,future),attack=c.location===L.MZONE?atk(c):projectedAttack(c);
   if(data(lock).type&2&&umi&&name(c)==='The Legendary Fisherman'&&!c.is_disabled)return false;
   if(n==='Level Limit - Area B'||n==='Gravity Bind')return level>=4;
+  // "Unaffected by your opponent's Spell effects" (Silent Swordsman LV5): their Messenger of Peace or Swords of Revealing
+  // Light does not stop it attacking (outside network benchmark, 2026-11-28: answers 407 and 442 skipped LV5's attack).
+  if(data(lock).type&2&&lock.controller!==side&&c.location===L.MZONE&&face(c)&&/unaffected/i.test(e.cards.get(c.code)?.desc||'')&&!removalAffects(lock,c,n,{destroy:false,targeting:false}))return false;
   if(n==='Messenger of Peace')return attack>=1500;
   if(n==='Swords of Revealing Light')return lock.controller!==side;
   if(n==="Nightmare's Steelcage")return true;
@@ -842,7 +878,8 @@ export function smartContext(e,p,L,prompt=null){
   return planLethal(freeSummon());
  }
  function backScore(c){
-  const n=name(c);let targets=[...theirBack,...back.filter(x=>friendlyRemovalValue(x)>=4000)].filter(x=>!reservedForRemoval(x));
+  // A card its own protection keeps on the field is no target: with nothing else to hit, the card is kept (flag ee24a4d9).
+  const n=name(c);let targets=[...theirBack,...back.filter(x=>friendlyRemovalValue(x)>=4000)].filter(x=>!reservedForRemoval(x)&&!effectShielded(x));
   if(n==='De-Spell')targets=targets.filter(x=>face(x)&&(data(x).type&2));
   if(n==='Remove Trap')targets=targets.filter(x=>face(x)&&(data(x).type&4));
   if(!targets.length)return -1;
@@ -854,7 +891,7 @@ export function smartContext(e,p,L,prompt=null){
   const cost=resourceCost(c);if(!Number.isFinite(cost))return -1;
   const best=Math.max(...targets.map(x=>x.controller===p?friendlyRemovalValue(x):backValue(x)));
   if(n==='Heavy Storm'||n==="Harpie's Feather Duster"){
-   targets=targets.filter(x=>x.controller!==p||n==='Heavy Storm'&&lockValue(x)>=4000);const loss=n==='Heavy Storm'?back.filter(x=>!same(x,c)&&lockValue(x)<4000).reduce((v,x)=>v+ownBackLoss(x),0):0;
+   targets=targets.filter(x=>x.controller!==p||n==='Heavy Storm'&&lockValue(x)>=4000);const loss=n==='Heavy Storm'?back.filter(x=>!same(x,c)&&lockValue(x)<4000&&!effectShielded(x)).reduce((v,x)=>v+ownBackLoss(x),0):0;
    const gain=targets.reduce((v,x)=>v+backValue(x),0)-loss;
    // Two or more of their cards for none of ours is a free trade too (deck trace, 2026-11-06).
    const free=n==='Heavy Storm'&&loss===0&&targets.filter(x=>x.controller!==p).length>=2&&!back.some(x=>!same(x,c)&&x.sequence<5);
@@ -910,8 +947,15 @@ export function smartContext(e,p,L,prompt=null){
    const ownLoss=['Dark Hole','Torrential Tribute'].includes(n)?own.reduce((v,x)=>v+(upkeepDamage(x)?-2*upkeepDamage(x):targetValue(x)),0):0;
    const upkeep=['Dark Hole','Torrential Tribute'].includes(n)?own.reduce((v,x)=>v+upkeepDamage(x),0):0;
    if(upkeep&&upkeep*2>=e.lp[p])return 140;
-   const useful=valued.filter(x=>x.value>=1400).length;
-   const net=valued.reduce((v,x)=>v+Math.max(0,x.value),0)-ownLoss;
+   // Before the Battle Phase, a wipe of their monsters that lets our attacks deal 1000+ more damage than attacking into
+   // them is spent now: the monsters our attackers would beat count in full (the wipe takes their place in battle), and
+   // the damage it opens counts too (flag a6206a7d, 2026-11-27: XZ-Tank Cannon and Shining Angel attacked into 4 monsters,
+   // then Raigeki was cast in Main Phase 2; cast first, it opened 3800 direct damage). Without attackers nothing opens.
+   // A lone monster keeps the rule above: one weak monster our attacker beats anyway is not worth the wipe.
+   const opened=e.player===p&&e.phase===4&&prompt?.to_bp&&!(e.activeChain||[]).length&&targets.length>=2&&['Raigeki','Dark Hole'].includes(n)?Math.max(0,planDamage(freeSummon(),targets,n==='Dark Hole'?own:[])-planDamage(freeSummon())):0;
+   const pool=opened>=1000?targets.map(x=>({c:x,value:targetValue(x)})):valued;
+   const useful=pool.filter(x=>x.value>=1400).length+(opened>=1400?1:0);
+   const net=pool.reduce((v,x)=>v+Math.max(0,x.value),0)-ownLoss+(opened>=1000?opened:0);
    // Raigeki (or Dark Hole with nothing of ours to lose) on their only monster in our Main Phase 1, when that opens
    // 1000+ direct damage: players spend it like a Fissure (replay review 2026-11-18: 30 such turns, ~1600 more damage;
    // 83c83eaa240c@5 Raigeki on Summoned Skull, then Master Kyonshee hit for 1750; the CPU Set a monster instead).
@@ -939,7 +983,9 @@ export function smartContext(e,p,L,prompt=null){
   }
   const target=valued[0];
   const defender=own.find(x=>same(x,e.attackTarget));
-  if(same(target.c,e.attackCard)&&defender&&atk(target.c)>power(defender)&&targetValue(defender)>=2000)target.value+=1200;
+  // A 2000+ ATK defender counts by its ATK too: Giant Orc and Goblin Attack Force sit in Defense with 0 DEF after
+  // attacking, and Sakuretsu Armor let Axe Raider kill them (Sergei Ivanoff deck review, 2026-11-28).
+  if(same(target.c,e.attackCard)&&defender&&atk(target.c)>power(defender)&&Math.max(targetValue(defender),face(defender)?atk(defender):0)>=2000)target.value+=1200;
   // Hold reactive removal until an attack or a visible engine demands an answer.
   if(e.player!==p&&!e.attackCard&&!danger&&effectThreat(target.c)<2000&&!['Trap Hole','Bottomless Trap Hole'].includes(n))return -1;
   // Summon-only traps lose their opportunity now; do not save them as flexible removal.
@@ -1026,9 +1072,11 @@ export function smartContext(e,p,L,prompt=null){
  function equipCompatible(source,target){const n=name(source),requiredRace=equipRaces[n],requiredAttribute=equipAttributes[n];
   if(requiredRace&&!(BigInt(target.race??data(target).race??0)&BigInt(requiredRace)))return false;
   if(requiredAttribute&&!hasAttribute(target,requiredAttribute))return false;
+  // Ritual Weapon: "Equip only to a Level 6 or lower Ritual Monster" (Ethan Shark deck review, 2026-11-28).
+  if(n==='Ritual Weapon'&&!((data(target).type&0x80)&&(data(target).type&1)&&lvl(target)<=6))return false;
   return true;
  }
-  const equipAttackValues={'Axe of Despair':1000,'Beast Fangs':300,'Black Pendant':500,'Book of Secret Arts':300,'Cestus of Dagla':500,'Dark Energy':300,'Dragon Treasure':300,'Dragonic Attack':500,'Electro-Whip':300,'Follow Wind':300,'Horn of the Unicorn':700,'Insect Armor with Laser Cannon':700,'Laser Cannon Armor':300,'Legendary Sword':300,'Lightning Blade':800,'Machine Conversion Factory':300,'Malevolent Nuzzler':700,'Mystical Moon':300,'Power of Kaishin':300,'Raise Body Heat':300,'Shine Palace':700,'Silver Bow and Arrow':300,'Sword of Deep-Seated':500,"Sword of Dragon's Soul":700,'Sword of Dark Destruction':400,'Vile Germs':300,'Violet Crystal':300,'7 Completed':700};
+  const equipAttackValues={'Axe of Despair':1000,'Beast Fangs':300,'Black Pendant':500,'Book of Secret Arts':300,'Cestus of Dagla':500,'Dark Energy':300,'Dragon Treasure':300,'Dragonic Attack':500,'Electro-Whip':300,'Follow Wind':300,'Horn of the Unicorn':700,'Insect Armor with Laser Cannon':700,'Laser Cannon Armor':300,'Legendary Sword':300,'Lightning Blade':800,'Machine Conversion Factory':300,'Malevolent Nuzzler':700,'Mystical Moon':300,'Power of Kaishin':300,'Raise Body Heat':300,'Shine Palace':700,'Silver Bow and Arrow':300,'Sword of Deep-Seated':500,"Sword of Dragon's Soul":700,'Sword of Dark Destruction':400,'Vile Germs':300,'Violet Crystal':300,'7 Completed':700,'Ritual Weapon':1500};
   function handEquipBonus(monster){
    if(monster.location!==L.HAND||!(data(monster).type&1)||spellNegated||activeLocks.some(x=>name(x)==='Pole Position'))return 0;
    const slots=Math.max(0,(e.aiModifiers?.spellTrapZones??5)-back.filter(x=>x.sequence<5).length);if(!slots)return 0;
@@ -1262,7 +1310,12 @@ export function smartContext(e,p,L,prompt=null){
  function chargeLost(x){if((e.activeChain||[]).some(l=>!l.inactive&&l.player!==p&&/destroy|banish|return|control/i.test(e.cards.get(l.code)?.desc||'')&&(l.targets||[]).some(t=>same(t,x))))return true;
   const a=e.attackCard?.controller===1-p&&same(x,e.attackTarget)?enemy.find(y=>same(y,e.attackCard)):null;return !!a&&atk(a)>power(x);}
  function chargeCost(x){return chargeLost(x)?0:Math.max(expendable(x),x.position&1?0:def(x)*.5);}
- function chargeFodder(){return own.filter(x=>face(x)&&normalMonster(x)).sort((a,b)=>chargeCost(a)-chargeCost(b));}
+ // A monster one of our own unresolved chain links already targets (Order to Charge / Order to Smash Tribute it). Order to
+ // Charge and two Order to Smash all aimed at one Pharaonic Protector: the first to resolve Tributed it and the other two
+ // fizzled (Pharaoh deck trace, 2026-11-28).
+ function ownChainTarget(x){return (e.activeChain||[]).some(l=>!l.inactive&&l.player===p&&(l.targets||[]).some(t=>same(t,x)));}
+ function smashFodder(){return own.filter(x=>face(x)&&normalMonster(x)&&lvl(x)<=2&&!(data(x).type&0x4000)&&!ownChainTarget(x)).sort((a,b)=>expendable(a)-expendable(b));}
+ function chargeFodder(){return own.filter(x=>face(x)&&normalMonster(x)&&!ownChainTarget(x)).sort((a,b)=>chargeCost(a)-chargeCost(b));}
  // The monster it destroys, picked on resolution (no target, so a face-down one too): the most valuable one it can
  // destroy, or their attacker during their battle. Not that attacker when it attacks the Tributed monster and a
  // stronger one stands behind it: the attack is replayed anyway, and killing a 1600 Overdrive left a 2450 Pendulum
@@ -1376,8 +1429,10 @@ export function smartContext(e,p,L,prompt=null){
   }
   // Order to Smash: Tribute a Level 2 or lower Normal Monster of ours to destroy up to 2 of their Spells/Traps.
   if(n==='Order to Smash'){
-   const fodder=own.filter(x=>face(x)&&normalMonster(x)&&lvl(x)<=2).sort((a,b)=>expendable(a)-expendable(b))[0],rows=theirBack.filter(x=>x.location===L.SZONE).length;
-   return fodder&&rows&&(rows>=2||expendable(fodder)<800)?80:-1;
+   // An Order to Smash already in our chain destroys 2 of their Spells/Traps first: count only what it leaves.
+   const pending=(e.activeChain||[]).filter(l=>!l.inactive&&l.player===p&&e.name(l.code)==='Order to Smash').length;
+   const fodder=smashFodder()[0],rows=theirBack.filter(x=>x.location===L.SZONE).length-2*pending;
+   return fodder&&rows>0&&(rows>=2||expendable(fodder)<800)?80:-1;
   }
   // Summoner Monk: discard a Spell for a Level 4 monster from the Deck.
   if(n==='Summoner Monk'&&c.location===L.MZONE)return ownTurn&&own.length<5&&hand.some(x=>(data(x).type&2)&&handLoss(x)<1200)&&q(p,L.DECK).some(x=>(data(x).type&1)&&lvl(x)===4)?75:-1;
@@ -1508,9 +1563,11 @@ export function smartContext(e,p,L,prompt=null){
   const monsterRemovalEffect=isRemoval(n)||wipes.has(n)||n==='Lightning Vortex'||n==='Swords of Revealing Light';
   if(!spent&&monsterRemovalEffect&&enemy.length&&!enemy.some(x=>removalAffects(c,x,n)))return -1;
   if((d.type&2)&&[0,1].some(s=>relic(s,'spells_no_more'))||(d.type&4)&&trapNegated)return -1;
-  // Reserve one ordinary S/T slot for cards that leave after resolving.
+  // Reserve one ordinary S/T slot for cards that leave after resolving. Not for a +1500 Weapon, which is worth more
+  // than the open slot: Ethan Shark's Ritual Weapon sat in hand for 5 turns beside a bare Dokurorider facing a Defense
+  // wall with 4 Set or Continuous cards out (Ethan Shark deck trace, 2026-11-28).
   const lasting=!!(d.type&(0x20000|0x40000))||['Swords of Revealing Light',"Nightmare's Steelcage"].includes(n);
-  if(c.location===L.HAND&&(d.type&6)&&!(d.type&0x80000)&&lasting&&!(n==='Temple of the Kings'&&own.some(x=>name(x)==='Mystical Beast of Serket'))&&back.filter(x=>x.sequence<5).length>=(e.aiModifiers?.spellTrapZones??5)-1)return -1;
+  if(c.location===L.HAND&&(d.type&6)&&!(d.type&0x80000)&&lasting&&!(n==='Temple of the Kings'&&own.some(x=>name(x)==='Mystical Beast of Serket'))&&!['Ritual Weapon','Fusion Weapon'].includes(n)&&back.filter(x=>x.sequence<5).length>=(e.aiModifiers?.spellTrapZones??5)-1)return -1;
   if((d.type&6)&&attackOnly.has(n)&&!remainingAttackers().length)return -1;
   if(friendlyEquip(c)&&!own.some(x=>face(x)&&equipUseful(c,x)&&!doomed(x)&&!equipBreaker(x)))return -1;
   if(n==='The Cheerful Coffin'){
@@ -1564,7 +1621,9 @@ export function smartContext(e,p,L,prompt=null){
   }
   if(n==='Book of Moon'){
    if(moonRescue())return 115;
-   if(e.player!==p&&(e.battleProtected?.[p]||(e.activeChain||[]).some(link=>!link.inactive&&link.player===p&&attackStops.has(e.name(link.code)))))return -1;
+   // Our own Enemy Controller or Kunai with Chain already answers the attack: Book of Moon chained on our Enemy Controller
+   // turned the attacker face-down before Enemy Controller resolved on it (flag 14bf6880, 2026-11-28).
+   if(e.player!==p&&(e.battleProtected?.[p]||(e.activeChain||[]).some(link=>!link.inactive&&link.player===p&&(attackStops.has(e.name(link.code))||['Enemy Controller','Kunai with Chain'].includes(e.name(link.code))))))return -1;
    const attacker=enemy.find(x=>same(x,e.attackCard));
    if(e.player!==p)return attacker&&face(attacker)&&(attacker.position&1)&&!moonPending(attacker)&&attackAllowed(attacker,!own.length)&&!reservedForRemoval(attacker)?95:-1;
    return canBattle&&enemy.some(x=>!moonPending(x)&&face(x)&&(x.position&1)&&moonAttackers().some(a=>atk(a)>(x.defense??0)&&atk(a)<=atk(x)))?85:own.some(x=>!moonPending(x)&&resetValue(x)>=65)?70:-1;
@@ -1766,6 +1825,9 @@ export function smartContext(e,p,L,prompt=null){
     if(!damageStep||!e.attackTarget||e.battleProtected?.[1-p])return -1;
     const attacker=own.find(x=>same(x,e.attackCard)),target=enemy.find(x=>same(x,e.attackTarget));
     if(!attacker||!face(attacker)||!target||!face(target))return -1;
+    // A Blast Sphere attacked face-down equips itself to the attacker before damage calculation: no battle is left to win
+    // (nayeemhi, Discord 2026-11-28).
+    if(name(target)==='Blast Sphere'&&enabled(target)&&!(target.position&1))return -1;
     const current=atk(attacker),opposing=power(target),boosted=current+300+Math.floor(atk(target)/2);
     if(current<=opposing&&boosted>opposing)return 120;
     const dealt=x=>(target.position&1)||pierce(attacker)?battleDamage(Math.max(0,x-opposing)):0;
@@ -1880,6 +1942,13 @@ export function smartContext(e,p,L,prompt=null){
    if(e.phase===4&&prompt?.to_bp&&!openingTurn&&!attackBlocked(m,p)&&!(m.attack_count>0)&&(!enemy.length||enemy.some(t=>known(t)&&atk(m)>power(t))))return -1;
    return 70;
   }
+  // Chaosrider Gustaph banishes up to 2 Spells from our Graveyard for +300 ATK each until the end of their next turn.
+  // Only in Attack Position: the generic guess spent the Spells on a Defense Position Gustaph that gains nothing, when
+  // they could have powered a later attack (Ethan Shark deck trace, 2026-11-28).
+  if(n==='Chaosrider Gustaph'&&c.location===L.MZONE){
+   const m=own.find(x=>same(x,c))||c;
+   return !chain&&e.player===p&&face(m)&&(m.position&1)?70:-1;
+  }
   // Robbin' Zombie mills a card whenever our monster deals battle damage: turn it on while we have an attacker,
   // on our turn before the attacks or at the end of theirs (2026-11-06).
   if(n==="Robbin' Zombie"){
@@ -1916,6 +1985,13 @@ export function smartContext(e,p,L,prompt=null){
   if(!spent&&backRemoval.has(n)){
    return backScore(c);
   }
+  // A Set Shrink that makes our Attack Position monster destroy this attacker in the Damage Step does the job and also
+  // deals battle damage (White Magical Hat's discard): keep Sakuretsu Armor (Paul McGregor deck review, 2026-11-28).
+  if(n==='Sakuretsu Armor'&&chain&&e.player!==p&&!spellNegated&&e.attackCard?.controller===1-p){
+   const attacker=enemy.find(x=>same(x,e.attackCard)),defender=e.attackTarget&&own.find(x=>same(x,e.attackTarget));
+   const shrink=back.some(x=>!face(x)&&name(x)==='Shrink'&&!(x.status&0x10));
+   if(shrink&&attacker&&face(attacker)&&defender&&face(defender)&&(defender.position&1)&&!resilient(defender,attacker)&&combatPower(attacker,defender)>=atk(defender)&&combatPower(attacker,defender)-Math.ceil(Math.max(0,data(attacker).attack??0)/2)<atk(defender))return -1;
+  }
   if(!spent&&(resourceRemoval.has(n)||wipes.has(n)))return n==='Raigeki Break'?Math.max(removalScore(c),backScore(c)):removalScore(c);
   if(['Pot of Greed','Graceful Charity','Upstart Goblin','Jar of Greed'].includes(n))return optionalDrawSafe(n==='Pot of Greed'?2:n==='Graceful Charity'?3:1)?95:-1;
   if(n==='Reckless Greed')return optionalDrawSafe(2)?(chain&&hand.length<=1?75:65):-1;
@@ -1932,6 +2008,9 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Stamping Destruction')return dragonFace.length&&theirBack.length?105:-1;
   if(n==='Toon Table of Contents')return q(p,L.DECK).some(x=>name(x).includes('Toon'))?93:-1;
   if(n==='Amplifier')return has(own,'Jinzo')?60:-1;
+  // Poison Fangs (Continuous): 500 more each time a Beast deals battle damage. It had no rule and was never activated
+  // (MAGIKYLE, Discord 2026-11-28). In our Main Phase with a Beast on the field or in hand, while the burn still hurts.
+  if(n==='Poison Fangs')return !chain&&e.player===p&&[4,256].includes(e.phase)&&burnDamage(500)>0&&[...own.filter(face),...hand].some(x=>(data(x).type&1)&&race(x)==='Beast')?(e.phase===4?66:50):-1;
   if(n==='Insect Barrier')return enemy.some(x=>face(x)&&race(x)==='Insect')?70:-1;
   if(n==='Eradicating Aerosol')return enemy.filter(x=>face(x)&&race(x)==='Insect').length>own.filter(x=>face(x)&&race(x)==='Insect').length?110:-1;
   if(n==='DNA Surgery')return has(back,'Insect Barrier')?85:-1;
@@ -1948,6 +2027,14 @@ export function smartContext(e,p,L,prompt=null){
   // Its optional effect may destroy any Spell/Trap, so only use it on the opponent's.
   if(n==='Mobius the Frost Monarch')return theirBack.length?100:-1;
   if(n==='Levia-Dragon - Daedalus')return umiActive&&enemyPower+theirBack.length*800>ownPower-atk(c)+back.length*800?115:-1;
+  // Their once-per-turn turn face-down waits for Main Phase 2 while the monster has an attack to make, as Giant Axe Mummy's
+  // does: Swarm of Locusts went face-down in Main Phase 1 beside 4200 damage into 5100 LP, its own 1000 ATK direct attack
+  // the lethal one (flag 103f01b2, 2026-11-28).
+  // The engine offers it in the summon's chain window too; its description tells it from the Flip Summon trigger.
+  if(['Guardian Sphinx','Swarm of Scarabs','Swarm of Locusts'].includes(n)&&c.location===L.MZONE&&(!chain||/face-down/i.test(e.description?.(c.description)||''))){
+   const m=own.find(x=>same(x,c))||c;
+   if(face(m)&&(m.position&1)&&e.player===p&&e.phase===4&&prompt?.to_bp!==false&&!battleLocked&&!openingTurn&&!attackBlocked(m,p)&&!(m.attack_count>0)&&atk(m)>0&&(!enemy.length||enemy.some(x=>known(x)&&atk(m)>power(x))))return -1;
+  }
   if(n==='Guardian Sphinx')return enemy.length?110:-1;
   if(n==='Swarm of Scarabs')return enemy.length?100:-1;
   if(n==='Swarm of Locusts')return theirBack.length?100:-1;
@@ -1998,7 +2085,7 @@ export function smartContext(e,p,L,prompt=null){
   }
   if(n==='Spiritualism')return theirBack.length?90:-1;
   if(equipRaces[n]||equipAttributes[n])return own.some(x=>face(x)&&equipUseful(c,x))?65:-1;
-  if(n==='Cyber Shield')return own.some(x=>face(x)&&name(x)==='Harpie Lady')?65:-1;
+  if(n==='Cyber Shield')return own.some(x=>face(x)&&harpieLady(x))?65:-1;
   if(n==='Follow Wind')return own.some(x=>face(x)&&race(x)==='Winged Beast')?60:-1;
   if(n==='Time Machine'){
    const losses=e.battleLosses||[],lost=losses[0];
@@ -2087,9 +2174,14 @@ export function smartContext(e,p,L,prompt=null){
    const paid=n==='Premature Burial'||n==='Re-Fusion';
    const choices=n==='Monster Reborn'?[...grave,...q(1-p,L.GRAVE)]:n==='Re-Fusion'?grave.filter(x=>data(x).type&0x40):grave;
    const elig=choices.filter(x=>(data(x).type&1)&&!exodiaPieces.has(x.code)&&reviveKeeps(n,x)&&!diesWithout(x));const best=Math.max(0,...elig.map(atk));
+   // Call of the Haunted on their turn waits for their End Phase: revived in their Draw Phase, the monster stood in Attack
+   // Position through their Main and Battle Phases and was lost on their turn (Sergei Ivanoff review, 2026-11-28). It still
+   // goes up against lethal damage (next line) and in answer to removal aimed at it or sweeping the back row.
+   const hauntWait=n==='Call of the Haunted'&&e.player!==p&&e.phase!==512&&!setCardThreatened(c);
    // Facing lethal on the opponent's turn: any monster that stops it is worth reviving, however weak (2026-10-29).
    if(n!=='The Shallow Grave'&&e.player!==p&&own.length<5&&(!paid||e.lp[p]>800)&&incomingBattleDamage()>=e.lp[p]&&elig.some(x=>incomingBattleDamage(atk(x))<e.lp[p]))return 115;
    // One more attacker can be lethal even when it is weaker than their strongest monster.
+   if(hauntWait)return -1;
    if(n!=='The Shallow Grave'&&own.length<5&&(!paid||e.lp[p]>800)&&elig.some(x=>planLethal([...freeSummon(),atk(x)])))return 100;
    // An empty field facing attackers: revive a wall that stops at least one of them, even if it cannot beat
    // their best monster. Low-ATK decks otherwise hold Monster Reborn all duel (deck-sim, 2026-11-04).
@@ -2109,11 +2201,25 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Black Illusion Ritual'&&(!enemy.length||back.filter(x=>x.sequence<5).length>=(e.aiModifiers?.spellTrapZones??5)||!effectsEnabled(p)))return -1;
   if(n==='Black Illusion Ritual')return ritualGate(c,'Relinquished',threat>=1800||enemy.some(x=>face(x)&&atk(x)>=2000)?97:95);
   if(n==='Black Magic Ritual')return ritualGate(c,'Magician of Black Chaos',95);
+  // Revival of Dokurorider: a 1900 body (3400 with Ritual Weapon). When the hand cannot pay the 6 Levels, Tributes come
+  // off the field: two blockers became one 1850 DEF Dokurorider under a 2200 Ryu-Ran, lost the next turn (Ethan Shark
+  // deck trace, 2026-11-28). Then only when it beats every monster that can attack us; Defense walls such as Royal
+  // Magical Library do not take blockers, and Dokurorider is the body Ritual Weapon needs to break them.
+  if(n==='Revival of Dokurorider'){
+   const rider=hand.find(x=>name(x)==='Dokurorider');
+   if(!rider)return -1;
+   const handLevels=hand.filter(x=>(data(x).type&1)&&!same(x,rider)).reduce((sum,x)=>sum+lvl(x),0);
+   const attackers=Math.max(0,...enemy.filter(x=>face(x)&&(x.position&1)).map(atk));
+   return ritualGate(c,'Dokurorider',handLevels>=6||projectedAttack(rider)>attackers?95:-1);
+  }
   if(n==='Curse of the Masked Beast')return ritualGate(c,'The Masked Beast',ownPower<=enemyPower+2000?95:-1);
   if(n==="Shinato's Ark")return ritualGate(c,'Shinato, King of a Higher Plane',enemy.some(x=>!(x.position&1))?96:95);
   if(d.type&0x80&&spell)return ritualReady(c)?95:-1;
   if(n==='Toon World')return e.lp[p]>2000&&hand.some(x=>data(x).type&0x400000)?90:-1;
-  if(n==='Elegant Egotist')return has(own,'Harpie Lady')&&own.length<5?95:-1;
+  // Elegant Egotist needs a face-up "Harpie Lady" on either field, and Harpie Lady 1-3 and Cyber Harpie Lady count as one
+  // (their alias is Harpie Lady's code). Asking for a card named exactly "Harpie Lady" on our side kept it in hand beside a
+  // Harpie Lady 2, or with only the opponent's Harpie Lady 1 face-up (outside network benchmark, 2026-11-28: answers 190, 211, 236).
+  if(n==='Elegant Egotist')return [...own,...enemy].some(x=>face(x)&&harpieLady(x))&&own.length<5?95:-1;
   // Mirage of Nightmare refills the hand to 4 in their Standby Phase; our Mystical Space Typhoon then destroys it in
   // answer to the discard in our Standby Phase (mirageEscapeValue). With no rule it was never activated: 834 offers in
   // 100 duels (World Championship deck trace, 2026-11-22). Only with that escape, a near-empty hand and a free zone left for it.
@@ -2122,6 +2228,9 @@ export function smartContext(e,p,L,prompt=null){
    if(chain||e.player!==p||!fromHand&&face(c)||back.filter(x=>x.sequence<5).length+(fromHand?1:0)>=(e.aiModifiers?.spellTrapZones??5))return -1;
    return hand.length-(fromHand?1:0)<=2&&[...hand,...back].some(x=>name(x)==='Mystical Space Typhoon'&&!same(x,c))?82:-1;
   }
+  // Not in answer to a wipe: chained to the player's Torrential Tribute, its 4 Tokens were destroyed with the rest
+  // (nayeemhi, Discord 2026-11-28). Once the wipe has resolved the window comes again.
+  if(n==='Scapegoat'&&(e.activeChain||[]).some(l=>!l.inactive&&(['Torrential Tribute','Dark Hole','Black Rose Dragon'].includes(e.name(l.code))||l.player!==p&&['Raigeki','Lightning Vortex'].includes(e.name(l.code)))))return -1;
   if(n==='Scapegoat')return chain&&e.player!==p&&(own.length<=1&&danger||e.phase===512&&own.length<=1&&has(hand,'Metamorphosis')&&q(p,L.EXTRA).some(x=>lvl(x)===1))?90:-1;
   if(n==='Limiter Removal')return chain&&e.player===p&&own.some(x=>e.cards.get(x.code)?.race==='Machine')?95:-1;
   if(n==="Nightmare's Steelcage"&&back.some(x=>face(x)&&!same(x,c)&&["Nightmare's Steelcage",'Swords of Revealing Light'].includes(name(x))))return -1;
@@ -2143,6 +2252,9 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Fairy Box'){
    if(!chain||e.player===p||!e.attackCard||e.attackCard.controller!==1-p||e.lp[p]<=500)return -1;
    const attacker=enemy.find(x=>same(x,e.attackCard));if(!attacker)return -1;
+   // A trap offered beside it that destroys this attacker answers it for good, with no coin toss and no 500 LP upkeep
+   // (flag e12df582, 2026-11-28: Fairy Box went first and Sakuretsu Armor was chained on top).
+   if((prompt?.selects||[]).some(x=>!same(x,c)&&['Sakuretsu Armor','Mirror Force'].includes(name(x))&&removalAffects(x,attacker,name(x),{destroy:true,targeting:name(x)==='Sakuretsu Armor'})&&activation(x,true)>=0))return -1;
    const defender=e.attackTarget&&own.find(x=>same(x,e.attackTarget));
    const power=combatPower(attacker,defender),defenderPower=defender?((defender.position&1)?atk(defender):def(defender)):0;
    // Fairy Box sets the attacker's ATK to zero on heads; it does not halve it.
@@ -2173,10 +2285,59 @@ export function smartContext(e,p,L,prompt=null){
    const loses=!resilient(defender,attacker)&&(hit>guard||(defender.position&1)&&hit===guard&&hit>0);
    return loses&&e.lp[p]-battleDamage(combatPower(attacker),1-p)>=2000?90:-1;
   }
+  // Shrink (Paul McGregor deck review, 2026-11-28) halves a face-up monster's original ATK for the turn; with no rule it
+  // was never activated in 2455 chain windows. Our attack: their face-up Attack Position target that beats or ties our
+  // attacker, when the cut makes ours win (cpu-combos battleLine makes that attack). Their attack (in the Damage Step):
+  // when the cut saves our monster or stops lethal damage; 105 when our Attack Position monster then destroys the attacker,
+  // which also hands White Magical Hat or Great Phantom Thief their battle-damage effect.
+  if(n==='Shrink'){
+   if(!chain||!e.attackCard)return -1;
+   const pending=(e.activeChain||[]).filter(x=>!x.inactive&&x.player===p);
+   if(pending.some(x=>e.name(x.code)==='Shrink'||attackStops.has(e.name(x.code))))return -1;
+   const cut=x=>Math.ceil(Math.max(0,data(x).attack??0)/2);
+   if(e.player===p){
+    const ours=own.find(x=>same(x,e.attackCard)),target=e.attackTarget&&enemy.find(x=>same(x,e.attackTarget));
+    if(!ours||!target||!face(target)||!(target.position&1)||resilient(target,ours))return -1;
+    const mine=combatPower(ours,target);
+    return atk(target)>=mine&&atk(target)-cut(target)<mine?95:-1;
+   }
+   const attacker=e.attackCard.controller===1-p?enemy.find(x=>same(x,e.attackCard)):null;
+   if(!attacker||!face(attacker))return -1;
+   const defender=e.attackTarget?own.find(x=>same(x,e.attackTarget)):null;
+   if(e.attackTarget&&(!defender||!face(defender)))return -1;
+   // Their destroy effect already on the chain removes the defender whatever the ATK: Ninja Grandmaster Sasuke's Damage
+   // Step destruction took a Defense Position monster after a Shrink.
+   if(defender&&(e.activeChain||[]).some(x=>!x.inactive&&x.player===1-p&&/destroy/i.test(e.cards.get(x.code)?.desc||'')))return -1;
+   const masks=700*pending.filter(x=>e.name(x.code)==='Mask of Weakness').length;
+   const before=Math.max(0,combatPower(attacker,defender)-masks),after=Math.max(0,before-cut(attacker));
+   const taken=a=>!defender?battleDamage(a,1-p):(defender.position&1)?battleDamage(Math.max(0,a-atk(defender)),1-p):pierce(attacker,1-p)?battleDamage(Math.max(0,a-def(defender)),1-p):0;
+   const lost=a=>!!defender&&!resilient(defender,attacker)&&((defender.position&1)?a>=atk(defender):a>def(defender));
+   if(lost(before)&&defender&&(defender.position&1)&&after<atk(defender))return 105;
+   return lost(before)&&!lost(after)||taken(before)>=e.lp[p]&&taken(after)<e.lp[p]?88:-1;
+  }
+  // Drop Off (same review) is only offered for their normal draw and costs nothing; with no rule it always passed.
+  if(n==='Drop Off')return chain&&e.player!==p?90:-1;
+  // Mind Crush (same review): a miss discards a random card of ours, so only while we know a card in their hand: a public
+  // one, or one Great Phantom Thief or an earlier Mind Crush showed that cannot have left unseen (duel.js knownHand); 70
+  // while at least 2 seen cards, and 60% of them, must still be there (it then names the most dangerous of them).
+  if(n==='Mind Crush'){const known=e.knownHand?.(p,1-p);return known?.sure?.size?90:known&&known.kept>=2&&known.kept>=known.seen*.6?70:-1;}
+  // Rope of Life (same review) discards our whole hand to bring back a monster of ours just destroyed in battle, with 800
+  // more ATK: when the rest of the hand is at most 2 cards worth less than that monster.
+  if(n==='Rope of Life'){
+   if(!chain)return -1;
+   const rest=hand.filter(x=>!same(x,c)),lost=(e.battleLosses||[]).filter(x=>x.graveController===p).map(x=>grave.find(g=>g.code===x.code)).filter(Boolean);
+   if(!rest.length||rest.length>2||!lost.length)return -1;
+   const worth=Math.max(...lost.map(x=>Math.max(0,data(x).attack??0)+800+(effectsEnabled(p)&&/battle damage/i.test(e.cards.get(x.code)?.desc||'')?600:0)));
+   return rest.reduce((s,x)=>s+handLoss(x),0)<worth?70:-1;
+  }
   // Mask of Weakness (-700 ATK) on an attack: only when the cut changes the battle (the defender survives or
   // wins) or stops lethal damage. Copies already on the chain count; a lost cause keeps the card.
   if(n==='Mask of Weakness'){
-   if(!chain||e.player===p||!danger)return -1;
+   // Without danger too when our Attack Position monster then destroys the attacker: a White Magical Hat kept in Attack
+   // Position for it died to a 1550 Skull Red Bird with Mask Set (Paul McGregor deck review, 2026-11-28).
+   if(!chain||e.player===p)return -1;
+   // Our Shrink on the chain already settles the battle (Paul McGregor deck review, 2026-11-28).
+   if((e.activeChain||[]).some(x=>!x.inactive&&x.player===p&&e.name(x.code)==='Shrink'))return -1;
    const attacker=e.attackCard?.controller===1-p?enemy.find(x=>same(x,e.attackCard)):null;
    if(!attacker)return -1;
    const defender=e.attackTarget?own.find(x=>same(x,e.attackTarget)):null;
@@ -2186,7 +2347,7 @@ export function smartContext(e,p,L,prompt=null){
    const taken=a=>!defender?battleDamage(a,1-p):(defender.position&1)?battleDamage(Math.max(0,a-atk(defender)),1-p):pierce(attacker,1-p)?battleDamage(Math.max(0,a-def(defender)),1-p):0;
    const lost=a=>!!defender&&!resilient(defender,attacker)&&((defender.position&1)?a>=atk(defender):a>def(defender));
    const savesBody=lost(before)&&!lost(after),stopsLethal=taken(before)>=e.lp[p]&&taken(after)<e.lp[p];
-   return !defender||savesBody||stopsLethal?90:-1;
+   return danger&&(!defender||savesBody||stopsLethal)||savesBody&&!!(defender.position&1)?90:-1;
   }
   if(n==='Magic Cylinder'){
    if(!chain||e.player!==1-p||!e.attackCard||e.attackCard.controller!==1-p)return -1;
@@ -2222,6 +2383,16 @@ export function smartContext(e,p,L,prompt=null){
    }
    return e.lp[p]>1500?100:-1;
   }
+  // Tutan Mask negates and destroys a Spell/Trap that targets exactly 1 face-up Zombie (the core only offers it then).
+  // With no rule it passed on Trap Hole and Change of Heart aimed at our Zombies (Ethan Shark deck trace, 2026-11-28).
+  // Their card on their own Zombie is a boost for them; our own cards are never negated.
+  if(n==='Tutan Mask'){
+   if(!chain||e.effect?.player!==1-p)return -1;
+   const link=(e.activeChain||[]).findLast(x=>!x.inactive&&x.player===1-p&&x.code===e.effect.code);
+   const target=link?.targets?.[0];
+   if(!link||!(data(link).type&6)||!target)return -1;
+   return target.controller===p?110:90;
+  }
   if(n==='Spell Shield Type-8'){
    if(!chain||e.effect?.player!==1-p)return -1;
    const link=(e.activeChain||[]).findLast(x=>!x.inactive&&x.player===1-p&&x.code===e.effect.code);
@@ -2248,6 +2419,10 @@ export function smartContext(e,p,L,prompt=null){
   // Post-errata Ring: an opponent's face-up monster with ATK at most their LP, during their turn; it wins at exactly their LP.
   if(n==='Ring of Destruction')return enemy.some(x=>face(x)&&atk(x)<=e.lp[1-p]&&atk(x)<e.lp[p])?100:-1;
   if(n==='Reckless Greed')return chain&&hand.length<=1&&q(p,L.DECK).length>2?65:-1;
+  // Burn that heals them: Reversed Remedy (either side's shadow relic) or the Effect Reverser curse turns effect damage into
+  // healing, and Des Wombat or Prime Material Dragon stops it; burnDamage knows all of these. Ookazi healed the player 800
+  // under Effect Reverser (flag 362c3306, 2026-11-28; jerichoholic, Discord the same day).
+  if(['Ookazi','Hinotama','Sparks','Tremendous Fire','Goblin Thief','Ceasefire','Just Desserts','Secret Barrel','Poison of the Old Man'].includes(n)&&burnDamage(1000)<=0)return -1;
   // Ceasefire had no activation rule at all: 500 damage per face-up monster.
   if(n==='Ceasefire'){const burn=500*[...own,...enemy].filter(x=>face(x)).length;return burn>=e.lp[1-p]?120:(chain||e.phase===4)&&burn>=1000?80:-1;}
   if(n==='Just Desserts')return enemy.length>=2||enemy.length*500>=e.lp[1-p]?80:-1;
@@ -2421,7 +2596,13 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Tornado Wall')return has(back,'Umi')||has(back,'A Legendary Ocean')?70:-1;
   // Solemn Wishes and Life Absorbing Machine only gain LP (2026-11-23: not under Simochi or Nurse Reficule).
   if(['Solemn Wishes','Life Absorbing Machine'].includes(n)&&!healingAllowed(p))return -1;
-  if(['Solemn Wishes','Life Absorbing Machine','Gravekeeper\'s Servant','Robbin\' Goblin','Magical Thorn','Aqua Chorus'].includes(n))return 40;
+  // Aqua Chorus boosts each face-up monster sharing its name with another face-up one, on both sides: only when more of
+  // ours gain. It was flipped in their Battle Phase beside their two X-Head Cannons with no monster of ours (flag b715d560).
+  if(n==='Aqua Chorus'){
+   const up=[...own,...enemy].filter(face),twins=side=>side.filter(x=>face(x)&&up.some(y=>!same(x,y)&&name(y)===name(x))).length;
+   return twins(own)>twins(enemy)?40:-1;
+  }
+  if(['Solemn Wishes','Life Absorbing Machine','Gravekeeper\'s Servant','Robbin\' Goblin','Magical Thorn'].includes(n))return 40;
   // --- Enemy-deck expansion: equip spells (before generic equip fallback) ---
   if(n==='7 Completed')return machineFace.length?((machineFace.some(f=>atk(f)<=threat&&atk(f)+700>threat)||machineFace.some(f=>lethalAfter(atk(f)+700-e.lp[1-p])))?78:50):-1;
   if(n==='Axe of Despair')return equipScore(c,1000)>=75?78:equipScore(c,1000);
@@ -2612,7 +2793,7 @@ export function smartContext(e,p,L,prompt=null){
    result=Math.max(0,result-400*Math.max(0,hand.length-(inHand?1:0)));
   }
   result+=relicDefense(c,p)+curseStat(p,'defense')+fieldSpellBonus(c,'defense')+(effectsEnabled(p)?selfStat(c,'defense'):0);
-  const equipDefense={'Horn of Light':800};
+  const equipDefense={'Horn of Light':800,'Ritual Weapon':1500};
   if(equips&&c.location===L.HAND&&!spellNegated){
    const slots=Math.max(0,(e.aiModifiers?.spellTrapZones??5)-back.filter(x=>x.sequence<5).length);
    if(slots){const future={...c,controller:p,location:L.MZONE,sequence:5,position:1};
@@ -2887,6 +3068,15 @@ function preferSet(c){const n=name(c);if(wanghuDestroys(c))return true;if(sleepF
  function holdHandForBattle(){
   return remainingAttackers().some(a=>enabled(a)&&['Muka Muka','Enraged Muka Muka','Slifer the Sky Dragon'].includes(name(a))&&attackAllowed(a,!enemy.length)&&(!enemy.length||enemy.some(t=>atk(a)>power(t))));
  }
+ // What the attack in progress costs us when `c` is that attacker: its damage and the monster of ours it destroys. A
+ // removal target score without it let a 2400 Slate Warrior's attack through: Compulsory Evacuation Device bounced a
+ // fresh Bistro Butcher instead (Paul McGregor deck review, 2026-11-28).
+ function attackStake(c){
+  if(e.player===p||!e.attackCard||!same(c,e.attackCard)||!face(c))return 0;
+  const defender=e.attackTarget&&own.find(x=>same(x,e.attackTarget)),hit=combatPower(c,defender);
+  const lost=!!defender&&!resilient(defender,c)&&((defender.position&1)?hit>=atk(defender):hit>def(defender));
+  return (e.battleProtected?.[p]?0:attackDamageToUs(c,defender))+(lost?targetValue(defender):0);
+ }
  function attackDamageToUs(attacker,defender){
   const attack=atk(attacker);
   return !defender?battleDamage(attack,1-p):defender.position&1?battleDamage(Math.max(0,attack-atk(defender)),1-p):pierce(attacker,1-p)?battleDamage(Math.max(0,attack-def(defender)),1-p):0;
@@ -2980,7 +3170,7 @@ function preferSet(c){const n=name(c);if(wanghuDestroys(c))return true;if(sleepF
   const strongest=Math.max(0,...enemy.filter(x=>face(x)&&(x.position&1)&&!attackBlocked(x,1-p,true)).map(atk));
   return strongest>projectedAttack(c)&&!(prompt?.summons||[]).some(x=>projectedAttack(x)>=strongest);
  }
-  function summonUtility(c){if(replayRule('efficient_sacrifice')&&name(c)==='Dark Dust Spirit')return summonScore(c)>0;if(exodiaPieces.has(c.code))return false;const n=name(c);if(egyptianGods.has(n))return true;/* Ishizu's free Special Summon: always take it (user, 2026-11-04). */if(n==='Soul of Purity and Light')return true;/* Gigantes and The Rock Spirit come from the hand for a Graveyard EARTH monster: a free blocker on an empty field against their attackers; only attackers were Special Summoned, so Gigantes stayed in hand under a 2700 + 1900 attack (deck trace, 2026-11-17). */if((n==='Gigantes'||n==='The Rock Spirit')&&c.location===L.HAND&&!own.length&&enemy.some(x=>face(x)&&(x.position&1)&&atk(x)>0))return true;if(deck.contactFusionUseful(c))return true;if(!effectsEnabled(p))return false;if(ojamaComboSummon(c))return true;if(swordsWomanShield(c))return true;/* Toon Mermaid comes from the hand for free beside Toon World and attacks directly from next turn while they have no Toon. With only 1400 ATK it never passed the attacker check and sat in hand on empty fields, a Toon Summoned Skull and a Blue-Eyes Toon Dragon waiting for a Tribute beside it (deck trace, 2026-11-17). */if(n==='Toon Mermaid'&&c.location===L.HAND&&toonWorld&&own.length<5&&!attackBlocked(c,p,true)&&!enemy.some(x=>face(x)&&(data(x).type&0x400000)))return true;if(ritualSearcherUseful(n))return true;if(exodiaPlan&&handSearch.has(n)&&q(p,L.DECK).some(missingPiece))return true;if(monarchHasTarget(n))return true;return (n==='Rescue Cat'&&rescueCatReady())||(n==='Magical Scientist'&&scientistUseful())||(n==='Kaibaman'&&hand.some(x=>name(x)==='Blue-Eyes White Dragon'))||(n==='The Agent of Force - Mars'&&projectedAttack(c)>=1400)||(n==='Command Knight'&&[...own,...hand].some(x=>!same(x,c)&&race(x)==='Warrior'))||(n==='Mokey Mokey'&&has([...hand,...back],'Mokey Mokey Smackdown'))||(n==='Viser Des'&&enemy.length&&e.lp[p]>Math.max(0,...enemy.filter(x=>face(x)&&(x.position&1)).map(x=>atk(x)-projectedAttack(c))))||(n==='Relinquished'&&enemy.some(face))||(n==='Cyber-Stein'&&e.lp[p]>6000&&q(p,L.EXTRA).some(t=>atk(t)>=3000))||(n==='The Winged Dragon of Ra'&&summonScore(c)>=0)||(n==='Megarock Dragon'&&projectedAttack(c)>=1400&&own.length<5)||n==='Breaker the Magical Warrior'&&theirBack.length>0||n==='Tribe-Infecting Virus'&&virusSweep(c)||n==='Orca Mega-Fortress of Darkness'&&orcaReady(c)||n==='Dark Jeroid'&&enemy.some(x=>face(x)&&atk(x)>0&&((!openingTurn&&prompt?.to_bp!==false&&!battleLocked&&(x.position&1)&&atk(x)-800<Math.max(projectedAttack(c),...own.filter(a=>face(a)&&(a.position&1)&&!attackBlocked(a,p)).map(atk)))||own.some(a=>face(a)&&atk(x)>power(a)&&atk(x)-800<=power(a))))||n==='Exiled Force'&&enemy.some(x=>targetValue(x)>=2400)||['Fire Princess','Bowganian'].includes(n)||(n==='Cure Mermaid'&&firePrincess)||(n==='Inaba White Rabbit'&&e.turn>1&&prompt?.to_bp===true&&!battleLocked&&!attackBlocked(c,p,true));}
+  function summonUtility(c){if(replayRule('efficient_sacrifice')&&name(c)==='Dark Dust Spirit')return summonScore(c)>0;if(exodiaPieces.has(c.code))return false;const n=name(c);if(raiderSummon(c))return true;if(egyptianGods.has(n))return true;/* Ishizu's free Special Summon: always take it (user, 2026-11-04). */if(n==='Soul of Purity and Light')return true;/* Gigantes and The Rock Spirit come from the hand for a Graveyard EARTH monster: a free blocker on an empty field against their attackers; only attackers were Special Summoned, so Gigantes stayed in hand under a 2700 + 1900 attack (deck trace, 2026-11-17). */if((n==='Gigantes'||n==='The Rock Spirit')&&c.location===L.HAND&&!own.length&&enemy.some(x=>face(x)&&(x.position&1)&&atk(x)>0))return true;if(deck.contactFusionUseful(c))return true;if(!effectsEnabled(p))return false;if(ojamaComboSummon(c))return true;if(swordsWomanShield(c))return true;/* Toon Mermaid comes from the hand for free beside Toon World and attacks directly from next turn while they have no Toon. With only 1400 ATK it never passed the attacker check and sat in hand on empty fields, a Toon Summoned Skull and a Blue-Eyes Toon Dragon waiting for a Tribute beside it (deck trace, 2026-11-17). */if(n==='Toon Mermaid'&&c.location===L.HAND&&toonWorld&&own.length<5&&!attackBlocked(c,p,true)&&!enemy.some(x=>face(x)&&(data(x).type&0x400000)))return true;if(ritualSearcherUseful(n))return true;if(exodiaPlan&&handSearch.has(n)&&q(p,L.DECK).some(missingPiece))return true;if(monarchHasTarget(n))return true;return (n==='Rescue Cat'&&rescueCatReady())||(n==='Magical Scientist'&&scientistUseful())||(n==='Kaibaman'&&hand.some(x=>name(x)==='Blue-Eyes White Dragon'))||(n==='The Agent of Force - Mars'&&projectedAttack(c)>=1400)||(n==='Command Knight'&&[...own,...hand].some(x=>!same(x,c)&&race(x)==='Warrior'))||(n==='Mokey Mokey'&&has([...hand,...back],'Mokey Mokey Smackdown'))||(n==='Viser Des'&&enemy.length&&e.lp[p]>Math.max(0,...enemy.filter(x=>face(x)&&(x.position&1)).map(x=>atk(x)-projectedAttack(c))))||(n==='Relinquished'&&enemy.some(face))||(n==='Cyber-Stein'&&e.lp[p]>6000&&q(p,L.EXTRA).some(t=>atk(t)>=3000))||(n==='The Winged Dragon of Ra'&&summonScore(c)>=0)||(n==='Megarock Dragon'&&projectedAttack(c)>=1400&&own.length<5)||n==='Breaker the Magical Warrior'&&theirBack.length>0||n==='Tribe-Infecting Virus'&&virusSweep(c)||n==='Orca Mega-Fortress of Darkness'&&orcaReady(c)||n==='Dark Jeroid'&&enemy.some(x=>face(x)&&atk(x)>0&&((!openingTurn&&prompt?.to_bp!==false&&!battleLocked&&(x.position&1)&&atk(x)-800<Math.max(projectedAttack(c),...own.filter(a=>face(a)&&(a.position&1)&&!attackBlocked(a,p)).map(atk)))||own.some(a=>face(a)&&atk(x)>power(a)&&atk(x)-800<=power(a))))||n==='Exiled Force'&&enemy.some(x=>targetValue(x)>=2400)||['Fire Princess','Bowganian'].includes(n)||(n==='Cure Mermaid'&&firePrincess)||(n==='Inaba White Rabbit'&&e.turn>1&&prompt?.to_bp===true&&!battleLocked&&!attackBlocked(c,p,true));}
   // King Tiger Wanghu destroys each monster with 1400 or less ATK that is Normal or Special Summoned, ours too (Discord
   // 2026-11-24: Sinister Serpent was Normal Summoned into their Wanghu and destroyed). Such a monster is Set instead,
   // unless its own summon or leaving the field still pays (Sangan, Witch of the Black Forest).
@@ -3251,6 +3441,30 @@ if(!effectsEnabled(p))return 0;
   const held=c.position&1?atk(c):def(c);
   return !enemy.some(x=>face(x)&&!attackBlocked(x,1-p,true)&&atk(x)>held);
  }
+ // White Magical Hat and the other small monsters whose effect needs battle damage (Paul McGregor deck review, 2026-11-28;
+ // Kyky on Discord: the CPU always Set them or turned them to Defense instead of guarding them with its back row). True
+ // while each visible monster that would beat or tie it in Attack Position meets its own Set answer of ours: Shrink or
+ // Mask of Weakness when the cut makes that attacker lose, or a trap that stops or removes it. Their DEF (700, 1000) saves
+ // nothing anyway, and in Attack Position a won battle deals the damage their effect needs.
+ const RAIDERS=new Set(['White Magical Hat','Great Phantom Thief','Don Zaloog','Masked Sorcerer']);
+ function guardedRaider(c){
+  if(!c||!RAIDERS.has(name(c))||!effectsEnabled(p))return false;
+  const mine=c.location===L.MZONE?atk(c):projectedAttack(c);
+  const attackers=enemy.filter(x=>face(x)&&(x.position&1)&&!attackBlocked(x,1-p,true)&&atk(x)>=mine).sort((a,b)=>atk(b)-atk(a));
+  if(!attackers.length)return false;
+  const answers=back.filter(x=>!face(x)&&x.sequence<5&&(data(x).type&4?!trapNegated:!spellNegated)).map(name);
+  for(const a of attackers){
+   const fits=n=>n==='Shrink'?atk(a)-Math.ceil(Math.max(0,data(a).attack??0)/2)<mine:n==='Mask of Weakness'?atk(a)-700<mine:attackStops.has(n)||n==='Compulsory Evacuation Device';
+   const i=answers.findIndex(fits);if(i<0)return false;answers.splice(i,1);
+  }
+  return true;
+ }
+ // A raider summoned now: it attacks directly this turn, or our back row guards it in Attack Position (guardedRaider).
+ function raiderSummon(c){
+  if(!RAIDERS.has(name(c))||c.location!==L.HAND||!effectsEnabled(p)||e.player!==p)return false;
+  if(!enemy.length)return e.phase===4&&prompt?.to_bp===true&&!openingTurn&&!battleLocked&&!attackBlocked(c,p,true)&&attackAllowed(c,true)&&projectedAttack(c)>0;
+  return enemy.some(x=>face(x)&&(x.position&1))&&guardedRaider(c);
+ }
  // The position that fares better through the opponent's next turn: true for Attack, false for Defense,
  // null when it makes no difference. As in the manual switch (duel.js), a visible attacker that beats
  // this monster's ATK means Defense; saferPosition weighs piercing damage.
@@ -3261,6 +3475,7 @@ if(!effectsEnabled(p))return 0;
   const bash=relic(1-p,'cursed_shield_bash'),swing=x=>bash&&!(x.position&1)?def(x):atk(x);
   const attackers=enemy.filter(x=>face(x)&&!attackBlocked(x,1-p,true));
   const losesAttack=attackers.some(x=>swing(x)>projectedAttack(c)),losesDefense=attackers.some(x=>swing(x)>projectedDefense(c));
+  if(losesAttack&&guardedRaider(c))return true;
   if(losesAttack!==losesDefense)return losesDefense;
   // Lost in either position: in our Main Phase 1, Attack Position at least destroys something first (flag, 2026-11-05).
   if(losesAttack&&e.player===p&&e.phase===4&&!openingTurn&&!battleLocked&&!attackBlocked(c,p,true)&&attackAllowed(c,false)&&enemy.some(t=>face(t)&&!attackLocked(t)&&!resilient(t,c)&&!battleHazards.has(name(t))&&projectedAttack(c)>power(t)))return true;
@@ -3277,9 +3492,24 @@ if(!effectsEnabled(p))return 0;
   const targets=target?[target]:enemy;
   return targets.some(t=>face(t)&&power(t)>=base&&power(t)<base+1000)?base+1000:base;
  }
+ // Giant Orc, Goblin Attack Force and Spear Dragon go to Defense Position after attacking (0 DEF, locked): once one has
+ // attacked this turn it is the best Panther Warrior cost, whatever its ATK. Not a Giant Orc wearing Second Goblin, which
+ // turns it back to Attack next turn (Kyky's Sergei Ivanoff deck, Discord 2026-11-28: attack with the Orc, then Tribute it).
+ function spentSelfDefender(c){
+  if(!(c.attack_count>0)||!['Giant Orc','Goblin Attack Force','Spear Dragon'].includes(name(c)))return false;
+  return !back.some(t=>name(t)==='Second Goblin'&&same(t.equipCard||t.equip_card,c));
+ }
+ // Panther Warrior's cost, cheapest first: Sinister Serpent comes back next Standby Phase, then a spent Orc, then the
+ // usual expendable order. Second Goblin is kept while it has a Giant Orc to equip (same deck, 2026-11-28).
+ function pantherTributeCost(c){
+  if(name(c)==='Sinister Serpent'&&effectsEnabled(p))return -2;
+  if(spentSelfDefender(c))return -1;
+  const orc=name(c)==='Second Goblin'&&[...own,...hand].some(x=>name(x)==='Giant Orc');
+  return expendable(c)+(orc?1500:0);
+ }
  function pantherTributeAllowed(a,c,direct){
   if(same(a,c)||name(c)==='Relinquished')return false;
-  if(atk(c)<=atk(a))return true;
+  if(atk(c)<=atk(a)||spentSelfDefender(c))return true;
   // United We Stand loses one body when the attack cost is paid.
   const shrink=back.filter(t=>name(t)==='United We Stand'&&t.equipCard?.controller===p&&t.equipCard?.sequence===a.sequence).length*800;
   return direct&&!e.battleProtected?.[1-p]&&battleDamage(Math.max(0,atk(a)-shrink))>=e.lp[1-p];
@@ -3405,7 +3635,8 @@ if(!effectsEnabled(p))return 0;
   if(known&&name(known)==='Yomi Ship'&&enabled(t)&&effectsEnabled(1-p)&&!(dmg>0&&dmg>=e.lp[1-p])&&atk(a)>atk(known)&&!['Dark Balter the Terrible','Dark Ruler Ha Des'].includes(n))return -100000;
   if(known&&name(known)==='Relinquished'&&enabled(known)&&!relinquishedEquipped(known)&&
     (t.position&1)&&atk(a)>=atk(known))s+=16000;
-  if(n==='Panther Warrior'&&(prompt?.attacks||[]).some(c=>!same(c,a)&&name(c)!=='Panther Warrior'&&attackAllowed(c,false)&&enemy.some(t=>face(t)&&atk(c)>power(t))))s-=10000;
+  // Direct attackers swing first too: a Giant Orc that has attacked becomes Panther Warrior's cost (2026-11-28).
+  if(n==='Panther Warrior'&&(prompt?.attacks||[]).some(c=>!same(c,a)&&name(c)!=='Panther Warrior'&&(enemy.length?attackAllowed(c,false)&&enemy.some(t=>face(t)&&atk(c)>power(t)):attackAllowed(c,true)&&atk(c)>0)))s-=10000;
   if(n==='Airknight Parshath'&&dmg>0)s+=800;
   if(n==='Masked Sorcerer'&&dmg>0)s+=600;
   if(n==='White Magical Hat'&&dmg>0)s+=q(1-p,L.HAND).length>0?600:0;
@@ -3431,7 +3662,11 @@ if(!effectsEnabled(p))return 0;
   // A Magical Scientist Fusion leaves at the End Phase anyway, like a borrowed monster (2026-11-22).
   if(borrowedMonster(c)||e.returnsAtEnd?.(c))return 1000000;
   const subject=e.materialSubject&&{code:e.materialSubject,controller:p,location:L.HAND};
-  if(subject&&projectedAttack(subject)<atk(c)&&!(attackBlocked(c,p)&&!attackBlocked(subject,p,true)))return -100000000;
+  // A Tribute Set is judged by DEF, as tributeWorth does: by ATK a 0 ATK Labyrinth Wall was "weaker" than a 300 ATK Kuriboh
+  // or a Set Mystic Tomato, so the Wall already on the field became the only Tribute it would pay, for another Labyrinth
+  // Wall (user, Shadow Betting CPU duel, 2026-11-29).
+  const keepsTribute=subject&&(e.materialSet?Math.max(projectedAttack(subject),projectedDefense(subject))<Math.max(atk(c),def(c)):projectedAttack(subject)<atk(c));
+  if(keepsTribute&&!(attackBlocked(c,p)&&!attackBlocked(subject,p,true)))return -100000000;
   if(subject&&effectsEnabled(p)&&face(c)&&BATTLEGUARD_PARTNER[e.name(e.materialSubject)]===n)return -100000000;
 if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(c))-atk(c))-attackReadyValue(c);
   if(n==='Zolga')s-=firePrincess?1000:500;
@@ -3441,6 +3676,9 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   function targetScore(fxN,cand,info){if(fxN==='Ready for Intercepting')fxN='Book of Moon';const nm=name(cand),source=e.effect||[...hand,...back,...own].find(x=>name(x)===fxN)||null;
   // Gravekeeper's Assailant switches the monster it is attacking (its activation rule checks that target).
   if(fxN==="Gravekeeper's Assailant")return same(cand,e.attackTarget)?100000:-1000000000;
+  // Shrink (Paul McGregor deck review, 2026-11-28): their monster in this battle (the activation rule checked it), else
+  // their strongest; never ours.
+  if(fxN==='Shrink')return cand.controller===p?-1000000000:(same(cand,e.attackCard)||same(cand,e.attackTarget)?100000:1000+atk(cand));
   // Only a monster Soul Exchange affects: both copies went on a Silent Magician LV8 (unaffected by Spells), so the
   // Tribute Summon it was for never came (Fairy deck trace, 2026-11-21).
   if(fxN==='Soul Exchange'){if(cand.controller===p)return -100000;const live=enemy.find(x=>same(x,cand))||cand;return (removalAffects(source,live,fxN,{destroy:false,targeting:true})?30000:0)+targetValue(cand);}
@@ -3590,6 +3828,8 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   if(['Reinforcements','Rush Recklessly','Deal of Phantom'].includes(fxN))return cand.controller!==p?-1000000000:(same(cand,e.attackCard)||same(cand,e.attackTarget)?100000:1000+atk(cand));
   // Order to Charge Tributes our cheapest Normal Monster (the generic pick took our strongest) and destroys the monster
   // its rule judged; Silent Doom revives our best wall (deck trace, 2026-11-17).
+  // Order to Smash Tributes our cheapest Level 2 Normal Monster that no link of ours already targets (2026-11-28).
+  if(fxN==='Order to Smash'&&cand.location===L.MZONE&&cand.controller===p){const live=own.find(x=>same(x,cand))||cand;return smashFodder().some(x=>same(x,live))?50000-expendable(live):-1000000000;}
   if(fxN==='Order to Charge'&&cand.location===L.MZONE){
    if(cand.controller===p){const live=own.find(x=>same(x,cand))||cand;return chargeFodder().some(x=>same(x,live))?50000-chargeCost(live):-1000000000;}
    const live=enemy.find(x=>same(x,cand))||cand,prey=chargePrey(source||{code:cand.code,controller:p});
@@ -3686,9 +3926,11 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
    const defender=castleWallsDefender();
    return defender&&cand.controller===p&&cand.location===L.MZONE&&cand.sequence===defender.sequence?100000:-1000000000;
   }
+  // A Spell/Trap that cannot be destroyed now (an unused once-per-turn count) is the last pick (flag ee24a4d9, 2026-11-27).
+  if((backRemoval.has(fxN)||fxN==='Raigeki Break')&&cand.location===L.SZONE&&effectShielded(cand))return -900000000;
   if((backRemoval.has(fxN)||fxN==='Raigeki Break')&&cand.location===L.SZONE&&cand.controller===p&&friendlyRemovalValue(cand)>=4000)return 20000+friendlyRemovalValue(cand);
   if((backRemoval.has(fxN)||fxN==='Raigeki Break')&&cand.controller!==p&&cand.location===L.SZONE)return reservedForRemoval(cand)?-1000000000:20000+backValue(cand);
-  if(isRemoval(fxN)&&fxN!=='Ring of Destruction'&&cand.controller!==p&&cand.location===L.MZONE){const live=enemy.find(x=>same(x,cand))||cand;return !removalAffects(source,live,fxN)?-1000000000:reservedForRemoval(live)?-1000000000:20000+targetValue(live)+remainingBattleDamage(live)+(emergency(fxN,[live])?100000:0);}
+  if(isRemoval(fxN)&&fxN!=='Ring of Destruction'&&cand.controller!==p&&cand.location===L.MZONE){const live=enemy.find(x=>same(x,cand))||cand;return !removalAffects(source,live,fxN)?-1000000000:reservedForRemoval(live)?-1000000000:20000+targetValue(live)+remainingBattleDamage(live)+attackStake(live)+(emergency(fxN,[live])?100000:0);}
   if(['Mystical Space Typhoon','Dust Tornado','Breaker the Magical Warrior','De-Spell','Remove Trap'].includes(fxN)&&cand.controller!==p&&cand.location===L.SZONE&&LOCK.includes(nm))return 25000;
   if(fxN==='Spellbinding Circle'&&cand.location===L.MZONE&&cand.controller!==p){const live=enemy.find(x=>same(x,cand))||cand;return !removalAffects(source,live,fxN,{destroy:false,targeting:true})||reservedForRemoval(live)?-1000000000:20000+atk(live);}
    if(fxN==='Enemy Controller'&&cand.location===L.MZONE&&cand.controller===p)return null; // Its Tribute: the usual cheapest monster.
@@ -3734,5 +3976,5 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   return null;}
   function position(n,c){if(c&&attackLocked({...c,position:1},true))return true;if(c&&directLethalSummon(c))return true;if(n==='Relinquished'&&effectsEnabled(p)&&!openingTurn&&e.phase===4&&back.length<5&&!attackBlocked(c,p,true)){const target=enemy.filter(face).sort((a,b)=>atk(b)-atk(a))[0];if(target&&atk(target)>0&&atk(target)>Math.max(0,...enemy.filter(x=>!same(x,target)).map(power)))return true;}const safe=c&&saferPosition(c);if(safe!==null&&safe!==undefined)return safe;if(c&&(data(c).type&0x200000)&&atk(c)<1000)return false;if(n==='Spirit Reaper')return reaperDirectReady(c);if(n==='Reaper on the Nightmare'&&effectsEnabled(p))return directAttackNow(c);if(c&&attackBlocked(c,p,true)){const attackers=enemy.filter(x=>face(x)&&(x.position&1)).map(atk),attack=projectedAttack(c),defense=projectedDefense(c);return attack>=defense&&attackers.every(value=>value<=attack);}if(n==='Shining Angel')return true;if(n==="Queen's Double")return true;if(n==='Reflect Bounder')return true;return null;}
   const deckOutClock={myDeck,oppDeck,myExpectedDraws,oppExpectedDraws,myDeckOutTurns,oppDeckOutTurns,mode:deckOutMode};
-  return {directCapable,directLethalSummon,wanghuDestroys,wallPayment,necrossPlan:necross,necrossSetFirst,necrossPieceSet,swings,halfDamage,attacksAll,attackReadyValue,lethalClear,lpCost,lethalCost,lethalUpkeep,releaseUpkeep,coinRedo,ownLossPick,statSources,attackLocked,betterPosition,battleProof,holdHandForBattle,comboChoice:useful=>combos.choose(useful),burnPlan:combos.burnPlan,battleLine:ready=>combos.battleLine(ready),readyAttackers:()=>activeAttackers(p).filter(c=>!c.attack_disabled&&!(c.attack_count>0)),virusRace,attackOpportunity,hiddenDefense,planDamage,battleBeforeSummon,cyberJarFlipUseful,handLimitScore,discardBenefit,handLoss,coffinMonsterLoss,resourceOption,pantherTributeAllowed,combatPower,clearedLane,replayRule,incomingDamage,saferPosition,battleDamage,healingAllowed,effectsEnabled,reaperDirectReady,reaperBattleReady,setAllowed:deck.setAllowed,setScore:deck.setScore,summonUtility,attackBlocked,tributeWorth,projectedAttack,projectedDefense,activation,expendable,ritualReady,fusionReady,threat,LOCK,preferSet,summonScore,specialOk,flipUseful,pierce,attackBackfires,attackAllowed,attackScore,tributeAdj,targetScore,position,suicideScore,deckOutClock,optionalDrawSafe,optionalMillSafe,spiritStays,sleepFlips};
+  return {guardedRaider,directCapable,directLethalSummon,wanghuDestroys,wallPayment,necrossPlan:necross,necrossSetFirst,necrossPieceSet,swings,halfDamage,attacksAll,attackReadyValue,lethalClear,lpCost,lethalCost,lethalUpkeep,releaseUpkeep,coinRedo,ownLossPick,statSources,attackLocked,betterPosition,battleProof,holdHandForBattle,comboChoice:useful=>combos.choose(useful),burnPlan:combos.burnPlan,battleLine:ready=>combos.battleLine(ready),readyAttackers:()=>activeAttackers(p).filter(c=>!c.attack_disabled&&!(c.attack_count>0)),virusRace,attackOpportunity,hiddenDefense,planDamage,battleBeforeSummon,cyberJarFlipUseful,handLimitScore,discardBenefit,handLoss,coffinMonsterLoss,resourceOption,pantherTributeAllowed,pantherTributeCost,combatPower,clearedLane,replayRule,incomingDamage,saferPosition,battleDamage,healingAllowed,effectsEnabled,reaperDirectReady,reaperBattleReady,setAllowed:c=>deck.setAllowed(c)&&!(name(c)==='Shrink'&&e.player===p&&e.phase===4&&prompt?.to_bp===true)/* A Set Shrink cannot be used this turn: keep it in hand through Main Phase 1 for the attack line (cpu-combos battleLine) and Set it in Main Phase 2 (Paul McGregor deck review, 2026-11-28). */,setScore:deck.setScore,summonUtility,attackBlocked,tributeWorth,projectedAttack,projectedDefense,activation,expendable,ritualReady,fusionReady,threat,LOCK,preferSet,summonScore,specialOk,flipUseful,pierce,attackBackfires,attackAllowed,attackScore,tributeAdj,targetScore,position,suicideScore,deckOutClock,optionalDrawSafe,optionalMillSafe,spiritStays,sleepFlips};
 }

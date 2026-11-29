@@ -19,3 +19,14 @@ export function relicBanishButton(x,i,armed,price,affordable,attr='data-do'){
  const cross=`<button type="button" class="relic-banish${armed?' armed':''}" ${attr}="relic-banish-arm" data-index="${i}" aria-pressed="${armed}" aria-label="${armed?'Keep relic':'Banish relic'}" title="${armed?'Keep this relic':'Banish: never offer this relic again this run'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>`;
  return cross+(armed?`<button type="button" class="relic-banish-confirm${affordable?'':' fx-cant-afford'}" ${attr}="relic-banish" data-index="${i}"><b>Banish</b><span class="relic-banish-price">${price}</span></button>`:'');
 }
+// A relic's price in this run's shop (CodeKirin, Discord 2026-11-28: the encounter screen's relic preview shows its cost).
+// Mirrors campaign_expansion.restock: the base price less the run's discount relics, then approved_relics.price's multipliers.
+const pyRound=x=>{const f=Math.floor(x),d=x-f;return d>.5||(d===.5&&f%2)?f+1:f};
+export function shopRelicPrice(content,r,id){
+ const base=Number(content.artifacts?.[id]?.[1])||0;if(!base)return 0;
+ const arts=r?.challenge_level===-1?[]:[...(r?.artifacts||[]),...(r?.mirror_copy?[r.mirror_copy]:[])];
+ const copies=k=>arts.filter(a=>a===k).length;
+ const discount=arts.reduce((n,a)=>n+(content.artifactInfo?.[a]?.effect==='discount'?Number(content.artifactInfo[a].amount)||0:0),0);
+ const mult=.5**copies('cursed_wounded_merchant')*1.15**copies('cursed_rusted_compass')*.85**copies('grand_bazaar');
+ return Math.max(1,pyRound(Math.max(1,pyRound(base*Math.max(0,1-discount/100)))*mult));
+}

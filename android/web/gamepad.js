@@ -74,7 +74,7 @@ export function nearest(from,list,dx,dy){
  return best;
 }
 
-export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>false,chainStep=()=>{},shopButton=()=>null,carousel=()=>null,autoPress=()=>false,cursorClass=()=>'',cursorAnchor=()=>null,jump=()=>null,settingsButton=()=>null,confirmJump=()=>null,aButton=()=>null,toggleDetails=()=>false,legend=()=>null,snap=()=>null,confirm=()=>null,steer=()=>null,covers=()=>[],startButton=()=>null,screenBack=()=>{},inspect=()=>false,back=()=>false}={}){
+export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>false,chainStep=()=>{},shopButton=()=>null,carousel=()=>null,autoPress=()=>false,cursorClass=()=>'',cursorAnchor=()=>null,jump=()=>null,settingsButton=()=>null,confirmJump=()=>null,aButton=()=>null,toggleDetails=()=>false,legend=()=>null,snap=()=>null,confirm=()=>null,steer=()=>null,covers=()=>[],startButton=()=>null,screenBack=()=>{},inspect=()=>false,back=()=>false,enabled=()=>true}={}){
  if(!navigator.getGamepads)return ()=>{};
  const memory=new WeakMap();
  let raf=0,scroller=null,snapKey=null,snapIdle=true,lastPop=null,padType='xinput',legendBox=null,legendKey='',cursorKind='',menuMode=false,focus=null,lastSig='',lastWhere='',lastRect=null,cursor=null,prev=new Array(16).fill(false),heldDir=null,repeatAt=0,active=false,frame=0,holdTimer=0;
@@ -201,7 +201,8 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
  // Handing over to the real mouse ends the fake hover, so no tooltip or lifted card is left behind.
  function sleep(){if(!active)return;active=false;document.documentElement.classList.remove('pad-active');leave(focus,null);place();legendBox?.classList.remove('on');legendKey=''}
  function tick(now){
-  raf=0;const list=pads();if(!list.length){sleep();return}
+  // Settings › Controller Input off (Valin_Lenoir, Discord 2026-11-28): stop polling; the setting restarts it.
+  raf=0;const list=pads();if(!list.length||!enabled()){sleep();return}
   raf=requestAnimationFrame(tick);
   const state=list.map(p=>settle(rest,p.index+':'+p.id,readPad(p))),pressed=new Array(16).fill(false);let lx=0,ly=0,rx=0,ry=0;
   const used=list.find((p,i)=>state[i].pressed.some(Boolean)||Math.abs(state[i].lx)>DEAD||Math.abs(state[i].ly)>DEAD);if(used)padType=padKind(used.id);
@@ -256,12 +257,14 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
    showLegend();
   }
  }
- const start=()=>{if(!raf&&pads().length)raf=requestAnimationFrame(tick)};
+ const start=()=>{if(!raf&&enabled()&&pads().length)raf=requestAnimationFrame(tick)};
  const connected=()=>start();
  // A real mouse or touch takes over again; the cursor returns with the next controller input.
  const pointer=e=>{if(e.isTrusted&&active)sleep()};
  window.addEventListener('gamepadconnected',connected);
  window.addEventListener('pointermove',pointer,{passive:true});window.addEventListener('pointerdown',pointer,{passive:true,capture:true});
  start();
- return ()=>{cancelAnimationFrame(raf);raf=0;clearTimeout(holdTimer);window.removeEventListener('gamepadconnected',connected);window.removeEventListener('pointermove',pointer);window.removeEventListener('pointerdown',pointer,{capture:true});cursor?.remove();legendBox?.remove();sleep()};
+ const stop=()=>{cancelAnimationFrame(raf);raf=0;clearTimeout(holdTimer);window.removeEventListener('gamepadconnected',connected);window.removeEventListener('pointermove',pointer);window.removeEventListener('pointerdown',pointer,{capture:true});cursor?.remove();legendBox?.remove();sleep()};
+ stop.restart=start;
+ return stop;
 }

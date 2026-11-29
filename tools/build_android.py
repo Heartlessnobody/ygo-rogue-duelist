@@ -34,7 +34,7 @@ def sync():
  system_strings.update({k:v for k,v in json.loads((ROOT/'data/randomizer/prompt-strings.json').read_text(encoding='utf8')).items() if not k.startswith('_')})
  (WEB/'system-strings.js').write_text('export const systemStrings='+json.dumps(system_strings,ensure_ascii=False)+';\n',encoding='utf8')
  shared=['debug_codes.py','feedback_update.py','campaign_catalog.py','character_variants.py','variant_relics.py','archetype_relics.py','pack_odds.py','fallen_collectors.py','collector.py','approved_relics.py','relic_fusions.py','approved_relic_effects.py','choice_relics.py','payment.py','cursed_relics.py','artifact_effects.py','artifact_text.py','artifact_expansion.py','tag_campaign.py','draft_relics.py','secret_challenge.py','deck_view.py','character_progression.py','challenge_levels.py','loss_reason.py','campaign.py','campaign_expansion.py','content.py','storage.py','shop_rewards.py','unlocks.py','passives.py','duel_rewards.py','achievement_model.py','encounters.py','endless.py','deck_files.py']
- shared.extend(['randomizer.py','random_cards.py','reward_slots.py','boss_selection.py','boss_preview.py','progress_sync.py','golden_cards.py','relic_affinity.py','card_rarity.py','custom_cards.py','pack_merges.py','sleeve_progress.py','easy_mode.py','sandbox.py'])
+ shared.extend(['randomizer.py','random_cards.py','reward_slots.py','boss_selection.py','boss_preview.py','progress_sync.py','golden_cards.py','relic_affinity.py','card_rarity.py','custom_cards.py','pack_merges.py','sleeve_progress.py','easy_mode.py','sandbox.py','deck_slots.py'])
  files={name:(ROOT/name).read_text(encoding='utf8') for name in shared}
  files['mobile_backend.py']=(A/'mobile_backend.py').read_text(encoding='utf8')
  # data/cards.json is not read by the game: campaign_expansion loads the pool from data/era-cards.json.
@@ -71,7 +71,10 @@ def sync():
  meta['cardSleeves']=[{k:s[k] for k in ('id','art','text','tier') if k in s} for s in json.loads((ROOT/'data/card-sleeves.json').read_text(encoding='utf8'))['sleeves']]
  voices=ROOT/'assets/sfx/boss'
  meta['ultimateCollectors']=sorted(content.UC_OPPONENTS)
- meta['bossVoices']=sorted(p.name for p in voices.iterdir() if p.suffix in ('.mp3','.wav')) if voices.exists() else []
+ # boss-19.mp3 is not Duke Devlin (19): Duke joined after the names were recorded and that file says "Noah Kaiba"
+ # (dev, Discord 2026-11-27), so Duke plays no name line and the Gallery leaves it out.
+ UNMAPPED_VOICES={'boss-19.mp3'}
+ meta['bossVoices']=sorted(p.name for p in voices.iterdir() if p.suffix in ('.mp3','.wav') and p.name not in UNMAPPED_VOICES) if voices.exists() else []
  # Duel-loss taunts (android/web/juice.js defeatVoice), one picked at random with the original you-lose.wav.
  lose=ROOT/'assets/sfx/lose'
  meta['loseVoices']=sorted(p.name for p in lose.iterdir() if p.suffix in ('.mp3','.wav')) if lose.exists() else []
@@ -108,7 +111,8 @@ def sync():
  scripts['c24096228.lua']=(ROOT/'runtime/script/official/c24096228.lua').read_text(encoding='utf8')
  # 29389368 Nutrient Z: scales its 2000 check by the run's battle damage changes (SR_BATTLE_SCALE, passives.py).
  # 17078030 Wall of Revealing Light: picks large LP amounts in two steps (the core's number prompt holds 255 choices).
- for card in (78637313,53119267,93599951,85562745,94585852,49511705,29389368,17078030):
+ # 5703682 Thousand Energy: its +1000 ends with the End Phase even if the destruction fails (Discord 2026-11-28).
+ for card in (78637313,53119267,93599951,85562745,94585852,49511705,29389368,17078030,5703682):
   scripts[f'c{card}.lua']=(ROOT/f'runtime/script/official/c{card}.lua').read_text(encoding='utf8')
  if 'Duel.LoadScript("rogue-rng.lua")' not in scripts['utility.lua']:scripts['utility.lua']+='\nDuel.LoadScript("rogue-rng.lua")\n'
  # scripts.json builds on its last version, so a card taken off the pre-errata list gets its official script back.

@@ -48,12 +48,14 @@ export function migrateFavouritePacks(settings,characters){
 }
 
 // The pane shown in the character's settings window and in the duel's Character tab.
-export function characterPane(settings,index,name,packName=id=>id){
+// trackTitle (2026-11-27): the name of this duelist's chosen track (settings.characterMusic), shown on its music row.
+export function characterPane(settings,index,name,packName=id=>id,trackTitle=id=>id){
  const {marks,keepRunMarks,packs}=characterSettings(settings,index),values=Object.values(marks);
  const yes=values.filter(v=>v===1).length,no=values.filter(v=>v===-1).length;
  return `<div class="character-settings" data-char-index="${index}"><h3>${esc(name)}</h3>
 <label class="set-row"><span class="set-text"><b>Save marks from runs</b><small>★ and ✕ you set during a run are also saved for this character's next runs.</small></span><input type="checkbox" class="switch" data-char-keep-marks="${index}" ${keepRunMarks?'checked':''}></label>
 <div class="set-row char-marks-row"><span class="set-text"><b>Saved card marks</b><small>Every new run with this character starts with these marks. You can still change them during the run.</small><small class="char-marks-count"><span class="char-mark-sample yes">★</span> ${yes} <span class="char-mark-sample no">✕</span> ${no}</small></span><span class="char-marks-actions"><button type="button" data-do="char-marks-edit" data-char-index="${index}">Edit card marks</button>${yes||no?`<button type="button" data-do="char-marks-clear" data-char-index="${index}">Clear</button>`:''}</span></div>
+<div class="set-row char-music-row"><span class="set-text"><b>Your music</b><small>One track that plays in every duel with this duelist, except boss duels.</small><small class="char-music-now">${settings?.characterMusic?.[String(index)]?esc(trackTitle(settings.characterMusic[String(index)])):'None'}</small></span><button type="button" data-do="character-music" data-char-index="${index}">Choose track</button></div>
 <div class="set-row char-packs-row"><span class="set-text"><b>Favourite packs</b><small>Packs starred for this character go first on its shop shelf. Star them in the shop or in Collection.</small></span>${packs.length?`<span class="char-fav-packs">${packs.map(id=>`<img class="char-fav-pack" loading="lazy" src="assets/packs/${esc(id)}.jpg" alt="${esc(packName(id))}" title="${esc(packName(id))}">`).join('')}</span>`:'<small class="muted">None yet.</small>'}</div></div>`;
 }
 

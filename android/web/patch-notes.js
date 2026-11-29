@@ -5,7 +5,7 @@
 // first one added to the game (v0.2.36). Fragments are already in the player's language, so i18n.js skips them.
 import {currentLanguage} from './i18n.js';
 import {replayVersion} from './replay-version.js';
-import {surveyBanner,maybeShowSurvey,queueSurvey} from './survey.js';
+import {surveyBanner} from './survey.js';
 const SEEN_KEY='ygo-patch-notes-seen';
 // The sheets are laid out 1400 px wide, like the image; the window zooms them to fit.
 const SHEET_WIDTH=1400;
@@ -29,21 +29,23 @@ function fit(box){
 
 // Opens the window with the given entries (newest first). `dialog(title, html)` is mobile.js's window.
 // `onClosed` runs when the player closes this window, not when another window replaces it.
-async function show(dialog,entries,title,onClosed=null){
- const parts=await Promise.all(entries.map(sheet));
- const body=parts.filter(Boolean).join('');
- // The 10K survey card (survey.js) sits above the sheets until it is sent.
- dialog(title,surveyBanner()+(body?`<div class="patch-notes" data-no-i18n>${body}</div>`:'<p class="muted patch-notes">No patch notes yet. They start with the next update.</p>'));
- const box=document.querySelector('#modal .patch-notes, dialog[open] .patch-notes');if(!box)return;
- box.closest('dialog')?.classList.add('patch-notes-modal');
- fit(box);const ro=new ResizeObserver(()=>fit(box));ro.observe(box);
- const win=box.closest('dialog');
- win?.addEventListener('close',()=>{ro.disconnect();win.classList.remove('patch-notes-modal');if(box.isConnected)onClosed?.()},{once:true});
+async function show(dialog,entries,title,onClosed=null,{survey=false}={}){
+ const parts=(await Promise.all(entries.map(sheet))).filter(Boolean);
+ const notes=html=>`<div class="patch-notes" data-no-i18n>${html}</div>`;
+ // The 10K survey results card (survey.js) only lives in the bell window now, right under the newest update's notes
+ // (user, 2026-11-29: no more popup on the main menu).
+ const banner=survey?surveyBanner():'';
+ dialog(title,parts.length?notes(parts[0])+banner+(parts.length>1?notes(parts.slice(1).join('')):''):banner+'<p class="muted patch-notes">No patch notes yet. They start with the next update.</p>');
+ const first=document.querySelector('#modal .patch-notes, dialog[open] .patch-notes');if(!first)return;
+ const win=first.closest?.('dialog'),scope=win||document,boxes=typeof scope.querySelectorAll==='function'?[...scope.querySelectorAll('.patch-notes')]:[first];
+ win?.classList.add('patch-notes-modal');
+ const fitAll=()=>boxes.forEach(fit);fitAll();const ro=new ResizeObserver(fitAll);boxes.forEach(b=>ro.observe(b));
+ win?.addEventListener('close',()=>{ro.disconnect();win.classList.remove('patch-notes-modal');if(first.isConnected)onClosed?.()},{once:true});
 }
 
 export async function openPatchNotes(dialog){
  const {versions}=await loadIndex();
- await show(dialog,versions,'Patch notes');
+ await show(dialog,versions,'Patch notes',null,{survey:true});
 }
 
 // On the main menu, when this version has notes and nothing else is open. It counts as seen only once the player
@@ -53,12 +55,10 @@ let showing=false;
 export async function maybeShowNewPatchNotes(dialog,canShow){
  let seen=null;try{seen=localStorage.getItem(SEEN_KEY)}catch{}
  if(showing)return;
- // The 10K survey opens once too: on its own when the notes were seen, else once they are closed (survey.js waits for
- // the window to close, so the notes never push it away).
- if(seen===replayVersion){maybeShowSurvey(canShow);return}
+ if(seen===replayVersion)return;
  const {versions}=await loadIndex(),entry=versions.find(v=>v.version===replayVersion);
- if(!entry){maybeShowSurvey(canShow);return}
+ if(!entry)return;
  if(showing||!canShow())return;
- showing=true;queueSurvey(canShow);
+ showing=true;
  await show(dialog,[entry],`What's new in v${replayVersion}`,()=>{try{localStorage.setItem(SEEN_KEY,replayVersion)}catch{}showing=false});
 }

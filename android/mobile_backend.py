@@ -160,6 +160,17 @@ def dispatch(raw):
  elif action=='deselect-all':
   if content.fixed_deck(run):raise ValueError('This character uses a fixed deck.')
   run['selected']=[]
+ # Saved decks (deck_slots.py, user 2026-11-27): the floppy icon's 3 slots, stored in the run and gone with it.
+ elif action=='deck-slots':
+  import deck_slots
+  run['deck_slots']=deck_slots.clean(run,value)
+ elif action=='deck-load':
+  import deck_slots
+  if content.fixed_deck(run):raise ValueError('This character uses a fixed deck.')
+  run['selected']=deck_slots.selection(run,value)
+  # A copy limit relic picked up since the save (Singleton Pact) trims the extra copies, as it does on pickup.
+  from approved_relics import trim_to_copy_limit
+  trim_to_copy_limit(run)
  elif action=='mark':
   # Card marks for this run (minotalen thread, 2026-11-16): Yes 1, No -1, Maybe removes it. relic_affinity.deck_cards
   # weighs a Yes as 2 more copies in the Deck and a No as none.
@@ -268,11 +279,19 @@ def dispatch(raw):
  elif action=='sleeve-mark':
   import sleeve_progress
   p=storage.profile();result=sleeve_progress.mark(p,str(value));storage.write(storage.ROOT/'profile.json',p)
+ elif action=='cheat-run':
+  # Cheat mode panel (cheat-mode.js), only while the profile has cheat mode on (testing code "wieniehutjunior").
+  if not storage.profile().get('cheat_mode'):raise ValueError('Cheat mode is off.')
+  import debug_codes
+  result=debug_codes.cheat_run(run,value);g.save(run)
  elif action=='cheat':
   if value=='heartofthecards':
    p=storage.profile();p['unlock_all']=True;p['unlocked']=content.PLAYABLE_IDS;storage.write(storage.ROOT/'profile.json',p)
   elif value=='reliclessforall':
    p=storage.profile();p['relicless_unlocked']=True;storage.write(storage.ROOT/'profile.json',p)
+  elif value=='wieniehutjunior':
+   # Cheat mode (user 2026-11-28): a C button next to Settings opens the cheat panel (cheat-mode.js). The code toggles it.
+   p=storage.profile();p['cheat_mode']=not p.get('cheat_mode');storage.write(storage.ROOT/'profile.json',p);result={'cheat_mode':p['cheat_mode']}
   elif value=='alteregos':
    p=storage.profile();p['variants_unlocked']=True;storage.write(storage.ROOT/'profile.json',p)
   elif value=='polymerization':
@@ -299,6 +318,7 @@ def dispatch(raw):
  if action in {'active-curses','peek-deck','tag-view','tag-receipt','tag-auto-preview'}:return partial(result)
  if run and action not in {'import-profile','init','select-slot','new','settings','notices','remember-level','unlock-cpu-viewer','cheat'} and not action.startswith('tag-'):g.save(run)
  if action=='mark':return partial(persist=True,runPatch={'card_marks':run['card_marks']})
- if action in {'toggle','auto','deselect-all'}:return partial(persist=True,runPatch={'selected':run['selected'],'last_played_at':run.get('last_played_at')})
+ if action=='deck-slots':return partial(persist=True,runPatch={'deck_slots':run['deck_slots']})
+ if action in {'toggle','auto','deselect-all','deck-load'}:return partial(persist=True,runPatch={'selected':run['selected'],'last_played_at':run.get('last_played_at')})
  if action=='settings':return partial(persist=True,settings=storage.settings())
  return json.dumps(dict(**state(),result=result),ensure_ascii=False)

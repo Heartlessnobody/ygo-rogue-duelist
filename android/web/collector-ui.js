@@ -24,6 +24,7 @@ import {zonesFor,deckFromZones,sectionView,toggleZone,nameCounts} from './collec
 import {clockText,isLow,pauseInfo,awayCharged,pauseBar,pauseBarMarkup,ownDeckMarkup} from './collector-clock.js';
 import {cardMark,nextMark,markTile,paintMarks} from './card-marks.js';
 import {searchMarks} from './card-search.js';
+import {listingFields,listingBody,RoomBrowser,LIST_REFRESH} from './room-list.js';
 // With the room hub open, polls only guard against a missed nudge.
 // Same sorts as Draft Duels; the saved Sort and Deck status are shared with solo and Tag (deck-sort-preference.js).
 const COLLECTOR_DECK_SORTS=['Newest','Default','Name','Type','Attribute','ATK','DEF','Level','Oldest'],COLLECTOR_SEARCH='collector-deck';
@@ -65,6 +66,17 @@ export class CollectorUI {
  async api(op,body={},d=this.duelist){const response=await fetch(`${this.endpoint}/v2/collector/${op}`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:d.id,token:d.token,version:replayVersion,net:3,...(this.sleeve?{sleeve:this.sleeve()}:{}),...body},(_,v)=>typeof v==='bigint'?{__bigint:String(v)}:v),signal:AbortSignal.timeout(15000)});const result=await response.json();if(!response.ok){const error=Error(result.error||'Collector service unavailable.');error.status=response.status;throw error;}return result;}
  // The opponent's card sleeve from the room (rooms Worker, collector.mjs sleeveOf), checked like a Tag partner's.
  opponentSleeve(){if(this.room?.size===4)return null;const other=this.room?.players?.[1-this.seat]?.sleeve;return other?partnerSleeve(this.content,{sleeve:other.key,profile:other.proof}):null}
+ // Open listed rooms for the Join screen (room-list.js); only the list is redrawn, so a half-typed code stays.
+ redrawRooms(){const list=this.root.querySelector('.room-list');if(list&&this.roomBrowser)list.outerHTML=this.roomBrowser.markup(this.content,'data-collector');}
+ async loadRooms(){
+  if(this.roomsLoading)return;this.roomsLoading=true;clearTimeout(this.roomsTimer);
+  try{const data=await this.api('rooms');(this.roomBrowser??=new RoomBrowser()).update(Array.isArray(data.rooms)?data.rooms:[]);}
+  catch(error){(this.roomBrowser??=new RoomBrowser()).update(error instanceof Error?error:Error(String(error)));}
+  finally{this.roomsLoading=false;}
+  if(!this.alive||this.mode!=='join')return;
+  this.redrawRooms();
+  this.roomsTimer=setTimeout(()=>{if(this.alive&&this.mode==='join')this.loadRooms();},LIST_REFRESH);
+ }
  async sync(result){this.data=await this.backend('collector-sync',{id:this.duelist.id,record:result.record});this.duelist=this.data.duelists.find(d=>d.id===this.duelist.id);}
  schedule(){clearTimeout(this.timer);if(!this.alive||!this.room||this.room.phase==='complete')return;this.timer=setTimeout(()=>this.enqueue(async()=>{if(!this.alive||!this.room||this.room.phase==='complete')return;try{await this.accept(await this.api('poll'));this.session.connected=true;}catch(e){this.session.connected=false;if(e.status===426){this.updateRequired=true;throw e;}this.status='Connection interrupted. Reconnecting automatically…';if(this.mode!=='duel')this.render();}finally{if(!this.updateRequired)this.schedule();}}),this.pollDelay());}
  // Everything live arrives on the hub. A 426 (this version may no longer play online) stops polling and is shown by enqueue().
@@ -235,8 +247,8 @@ export class CollectorUI {
  else if(this.mode==='import'){body='<h2>Choose a saved run</h2><p>This permanently moves the selected save out of single player.</p><div class="save-slot-grid">'+this.getSlots().map(s=>{const r=s.run,c=r?this.content.characters[r.character]:null,inDuel=r?.stage==='duel',eligible=r&&c&&!c.copycat&&!inDuel;return `<button class="save-slot" data-collector="select-import" data-source="${s.slot}" ${eligible?'':'disabled'}><span class="slot-number">Slot ${s.slot}${c?' · '+esc(c.name):''}</span><span class="slot-portrait">${c?`<img src="assets/${esc(c.sprite)}" alt="${esc(c.name)}">`:''}</span><span class="slot-detail">${r?`Loop ${(r.loop||0)+1} · Duel ${Math.min(9,(r.round||0)+1)}/9<br>${Number(r.lp||0).toLocaleString()} LP<br><small>Last played: ${esc(lastPlayed(r.last_played_at))}</small>`:'Empty'}</span><b class="slot-action">${inDuel?'In a duel: import it between duels':eligible?'Select this run':r?'Copycat cannot be imported':'Empty'}</b></button>`}).join('')+'</div>';}
  else if(this.mode==='import-name'){const s=this.getSlots().find(s=>s.slot===this.importSource),c=this.content.characters[s.run.character];body=`<section class="tag-join-screen"><h2>Name your duelist</h2><p>Slot ${s.slot} · ${esc(c.name)}</p><label for="collector-name">Duelist name</label><input id="collector-name" maxlength="32" autocomplete="off"><p>This permanently moves this save out of single player.</p>${(s.run.pool||[]).some(isRandomCard)?'<p class="collector-random-note">Randomized cards are banned in Ultimate Collector: they stay behind.</p>':''}<div>${button('Back','import-back')}${button('Import','move',`data-source="${s.slot}"`)}</div></section>`;}
  else if(this.mode==='shadow'){body=this.resultMarkup(false);}
- else if(this.mode==='home'){const legal=this.validateDeck(d.draftDeck||d.deck,d.pool,this.content.cards).length===0;body=`<h2>${esc(d.name)} · ${rankFor(d.wins)}</h2><div class="collector-home">${button('Edit deck','edit')}${button('Duelist history','history',legal?'':'disabled')}${button('Host','host',legal?'':'disabled')}${button('Join','join',legal?'':'disabled')}</div>`+(legal?'':'<p>Build a legal Main Deck to unlock the other options.</p>');}
- else if(this.mode==='join'){body='<section class="tag-join-screen"><h2>Join a room</h2><label for="collector-code">Enter room code</label><input id="collector-code" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ABCDE" aria-label="Room code"><div>'+button('Back','home')+button('Join','join-room')+'</div></section>';}
+ else if(this.mode==='home'){const legal=this.validateDeck(d.draftDeck||d.deck,d.pool,this.content.cards).length===0;body=`<h2>${esc(d.name)} · ${rankFor(d.wins)}</h2><div class="collector-home">${button('Edit deck','edit')}${button('Duelist history','history',legal?'':'disabled')}${button('Host','host',legal?'':'disabled')}${button('Join','join',legal?'':'disabled')}</div>${legal?`<p class="collector-listing">${listingFields()}</p>`:''}`+(legal?'':'<p>Build a legal Main Deck to unlock the other options.</p>');}
+ else if(this.mode==='join'){body='<section class="tag-join-screen"><h2>Join a room</h2>'+(this.roomBrowser??=new RoomBrowser()).markup(this.content,'data-collector')+'<label for="collector-code">Enter room code</label><input id="collector-code" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ABCDE" aria-label="Room code"><div>'+button('Back','home')+button('Join','join-room')+'</div></section>';}
  else if(this.mode==='waiting'){body=`<section class="tag-room collector-room"><div class="tag-room-heading"><div><small>ROOM CODE</small>${roomCodeControl(r.code)}</div><h2>${r.players.length} / 2 players</h2></div><div class="tag-room-players">${[0,1].map(i=>{const p=r.players[i],c=p?this.content.characters[p.character]:null;return `<div class="tag-player-portrait ${p?'':'tag-empty'}">${c?`<img src="assets/${esc(c.sprite)}" alt="${esc(c.name)}">`:''}<strong>${p?esc(p.name):'Waiting for opponent'}</strong></div>`}).join('')}</div><p>${r.players.length===2?'Opponent joined. Preparing the duel…':'Waiting for an opponent…'}</p>${button('Cancel room','leave')}</section>`;}
  else if(this.mode==='history'){body=`<h2>${rankFor(d.wins)} · ${d.wins} match wins</h2>`+d.history.map(h=>`<section class="panel"><h3>${h.won?'Won':'Lost'} against ${esc(h.opponent||'opponent')}</h3><p>${esc(h.reason)}</p><p>${(h.games||[]).map(g=>`Game ${g.game}: ${esc(g.result)} · ${g.turns} turns`).join('<br>')}</p><div class="collector-cards">${(h.cards||[]).map(id=>this.cardTile(id,'inspect')).join('')}</div></section>`).join('');}
  else if(this.mode==='victory'){body=this.resultMarkup(true);}
@@ -329,8 +341,12 @@ export class CollectorUI {
  if(action==='toggle'&&(this.mode==='editor'||this.mode==='siding')&&this.editorView){this.tapCard(el);playUISound('deck-select');}
  if(this.mode==='editor'&&['toggle','deselect-all-confirm'].includes(action)){this.data=await this.backend('collector-draft',{id:this.duelist.id,deck:this.draft});this.duelist=this.data.duelists.find(d=>d.id===this.duelist.id);}
  if(action==='history')this.mode='history';
- if(action==='host'||action==='join-room'){await this.sync(await this.api('deck',{deck:this.duelist.draftDeck||this.duelist.deck}));await this.accept(await this.api(action==='host'?'host':'join',{code:document.getElementById('collector-code')?.value}));this.schedule();return;}
- if(action==='join')this.mode='join';
+ if(action==='host'||action==='join-room'){await this.sync(await this.api('deck',{deck:this.duelist.draftDeck||this.duelist.deck}));await this.accept(await this.api(action==='host'?'host':'join',action==='host'?listingBody(this.duelist.name):{code:document.getElementById('collector-code')?.value}));this.schedule();return;}
+ if(action==='join'){this.mode='join';(this.roomBrowser??=new RoomBrowser()).reset();queueMicrotask(()=>this.loadRooms());}
+ // Room list (room-list.js): a listed room joins like a typed code; Draft Duels shares this.
+ if(action==='room-refresh'){this.loadRooms();return;}
+ if(action==='room-page'){this.roomBrowser?.setPage(x.page);this.redrawRooms();return;}
+ if(action==='join-listed'){const input=document.getElementById('collector-code'),code=el.dataset.code||'';if(!input||!/^[A-Z2-9]{5}$/.test(code))return;input.value=code;return this.action('join-room',el);}
  if(action==='leave'){await this.accept(await this.api('leave'));return;}
  if(action==='ready'){this.status='';await this.accept(await this.api('side',{deck:this.draft}));this.schedule();return;}
  if(action==='unready'){this.status='';await this.accept(await this.api('unready'));this.schedule();return;}

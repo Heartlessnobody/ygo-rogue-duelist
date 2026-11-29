@@ -1,7 +1,7 @@
 """Unlock-only device sync (duelists, achievements, card sleeves, challenge levels, secret unlocks); never transfers runs, collections, or device statistics."""
 import storage
 from content import PLAYABLE_IDS
-FLAGS=('gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked','sleeves_all')
+FLAGS=('gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked','shadow_betting_unlocked','sleeves_all')
 
 def export():
  import achievement_model

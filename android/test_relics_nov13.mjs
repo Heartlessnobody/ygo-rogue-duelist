@@ -100,7 +100,8 @@ same((await sleep([])).position,8,'without the relic it stays face-down Defense'
  ok(smart.preferSet({...giant,code:MORPHING}),'a FLIP monster is still Set: the End Phase activates its effect');
 }
 
-// Gadget Call: Normal Summon one Gadget; each search Special Summons the next Gadget instead, which searches again.
+// Gadget Call: Normal Summon one Gadget; its search Special Summons the next Gadget instead. Once per turn since
+// 2026-11-27, so the summoned Gadget's own search adds to the hand.
 async function gadgets(artifacts,deck=fill(...GADGETS)){
  let summoned=false;
  const e=await duel({script:runScript(artifacts),deck,enemy:fill(WABOKU),turns:1,drive(e,m){
@@ -113,7 +114,7 @@ async function gadgets(artifacts,deck=fill(...GADGETS)){
  const field=cards(e,0,L.MZONE);const out={monsters:field.length,gadgets:field.filter(c=>GADGETS.includes(c.code)).length,attacks:field.map(c=>c.attack),stronghold:count(e,0,L.HAND,STRONG)};e.destroy();return out;
 }
 const called=await gadgets(['gadget_call']);console.log('Gadget Call',called);
-same(called.monsters,5,'the Gadgets summon each other until all 5 Monster Zones are full');
+same(called.monsters,2,'once per turn: one Gadget is Special Summoned, the next search goes to the hand');
 const plain=await gadgets([]);console.log('no relic',plain);
 same(plain.monsters,1,'without the relic the searched Gadget goes to the hand');
 

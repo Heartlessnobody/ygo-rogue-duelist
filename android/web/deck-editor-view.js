@@ -2,7 +2,7 @@
 // (mobile.js renderDraft): type tabs, effect search, Deck status, Sort, Deselect, ATK/DEF on monsters, and the
 // wide-screen Deck + Collection split. The editor object holds its state in deckFilter, deckSort, deckStatus,
 // deckSplit, deckOrder and deckOrderKey; Sort and Deck status are remembered per device (deck-sort-preference.js).
-import {frameLevelName,deckCardMarkup,deckStats,attributeOrder} from './feedback-ui.js';
+import {frameLevelName,deckCardMarkup,deckStats,attributeOrder,statOrder,deckStatsKey} from './feedback-ui.js';
 import {searches,matchesSearch,openSearch,clearSearch,DECK_STATUS_OPTIONS,deselectIcon,deckSearchButtons,splitDeckMarkup,splitStyle,deckSplitColumns,isExtraDeckCard,splitCounts} from './card-search.js';
 import {DEFAULT_DECK_SORT,DEFAULT_DECK_STATUS,rememberDeckSort} from './deck-sort-preference.js';
 import {stacksOn,groupStacks,stackButton} from './deck-stacks.js';
@@ -30,7 +30,8 @@ export function deckOrder(ed,{pool,selected,lookup,run,info,searchKey}){
  // 2026-11-21). One pass over the ids (hosts rebuild the array each render, so identity can't be used); still far cheaper
  // than filtering and sorting again.
  let h=pool.length|0;for(const id of pool)h=Math.imul(h^(Number(id)|0),16777619);
- const contents=h+'|'+(run?.artifacts||[]).join(',')+'|'+(run?.curses||[]).join(',');
+ // deckStatsKey: everything else the shown ATK/DEF depends on (a relic swap, the Relic Seal pick, misprints, ...).
+ const contents=h+'|'+deckStatsKey(run);
  if(ed.deckOrder&&ed.deckOrderKey===key&&ed.deckOrderContents===contents)return ed.deckOrder.filter(i=>i<pool.length);
  let order=pool.map((_,i)=>i).filter(i=>matchesSearch(lookup(pool[i]),searchKey));
  const inDeck=new Set(selected);
@@ -44,8 +45,8 @@ export function deckOrder(ed,{pool,selected,lookup,run,info,searchKey}){
  // Tag had no Type sort (bug report, 2026-11-25).
  else if(ed.deckSort==='Type'){const cat=c=>c?.data.type&1?0:c?.data.type&2?1:c?.data.type&4?2:3,sub=c=>String(c?.race||'');order.sort((a,b)=>{const x=lookup(pool[a]),y=lookup(pool[b]);return cat(x)-cat(y)||sub(x).localeCompare(sub(y))||name(a).toLowerCase().localeCompare(name(b).toLowerCase())||a-b})}
  else if(ed.deckSort==='Attribute')attributeOrder(order,pool,lookup,run);
- else if(ed.deckSort==='ATK'){const attacks=new Map(order.map(i=>[i,lookup(pool[i]).data.type&1?deckStats(lookup(pool[i]),run,i,info)[0]:0]));order.sort((a,b)=>attacks.get(b)-attacks.get(a)||name(a).localeCompare(name(b))||a-b)}
- else if(ed.deckSort==='DEF')order.sort((a,b)=>(lookup(pool[b])?.defense||0)-(lookup(pool[a])?.defense||0));
+ // The value on the tile, as solo (DEF used the printed DEF here, so relics and misprints put cards out of order).
+ else if(ed.deckSort==='ATK'||ed.deckSort==='DEF')statOrder(order,pool,lookup,run,info,ed.deckSort==='DEF'?1:0);
  // Same Level: highest ATK first (Septarium, 2026-11-16).
  else if(ed.deckSort==='Level'){const atk=i=>{const c=lookup(pool[i]);return c?.data.type&1?deckStats(c,run,i,info)[0]:-1},attacks=new Map(order.map(i=>[i,atk(i)]));order.sort((a,b)=>(lookup(pool[b])?.level||0)-(lookup(pool[a])?.level||0)||attacks.get(b)-attacks.get(a)||name(a).localeCompare(name(b))||a-b)}
  else if(ed.deckSort==='Newest')order.reverse();

@@ -25,14 +25,15 @@ console.log(`PASS ${cases.length} sandbox relic cases ran on both seats without 
 const src=fs.readFileSync(new URL('./web/mobile.js',import.meta.url),'utf8');
 const body=name=>{const start=src.indexOf(`async function ${name}(`);assert.ok(start>=0,name);let depth=0;for(let i=src.indexOf('{',start);i<src.length;i++){if(src[i]==='{')depth++;else if(src[i]==='}'&&!--depth)return src.slice(start,i+1)}};
 for(const name of ['openSandbox','startSandbox','finishSandbox','leaveSandbox']){
- const text=body(name),commands=[...text.matchAll(/command\('([^']+)'/g)].map(m=>m[1]);
+ const text=body(name).replace(/\/\/[^\n]*/g,''),commands=[...text.matchAll(/command\('([^']+)'/g)].map(m=>m[1]);
  assert.ok(commands.every(c=>['cpu-catalog','sandbox-relics','sandbox-setup'].includes(c)),name+' only asks for setup data: '+commands);
  assert.ok(!/recordStat|recordCpuResult|storeReplay|saveRecording|completeDuel/.test(text),name+' records nothing');
 }
-assert.ok(body('startSandbox').includes('engine.replayRecord=null'),'no replay is kept');
+// Free Duels can be flagged (user, 2026-11-28): the replay stays in memory only, marked noStore so it is never saved or uploaded.
+assert.ok(body('startSandbox').includes('engine.replayRecord.noStore=true'),'the replay is kept in memory only (noStore)');
 const respond=body('respond');assert.ok(respond.indexOf('if(sandbox)')>=0&&respond.indexOf('if(sandbox)')<respond.indexOf("command('response'"),'responses stay local');
 assert.ok(/!py\|\|lesson\|\|sandbox\)return;/.test(src),'no coin milestones');
-assert.ok(src.includes('startStats(()=>!cpuViewer&&!lesson&&!sandbox&&'),'no play time');
+assert.match(src,/startStats\(\(\)=>!cpuViewer&&[^)]*!sandbox&&/,'no play time');
 assert.ok(src.includes("lesson||sandbox||tagUI||cpuViewer"),'no stall flags');
 assert.ok(src.includes("'sandbox-setup','sandbox-relics'].includes(statsRequest.action)"),'setup answers skip the state update');
 assert.ok(src.includes('if(sandbox){sandbox.saved={...state,run:sandbox.saved.run};state={...state,run:sandbox.run}}'),'the stand-in run survives other commands');

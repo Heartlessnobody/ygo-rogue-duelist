@@ -37,6 +37,31 @@ export function frameLevelName(a,b){const frame=c=>{const t=c.data.type;return t
 export function effectiveAttribute(c,run,index){
  return effectiveAttributes(c,run,index).join(' / ');
 }
+// ATK and DEF sorts, the same in solo (mobile.js draftSortedFresh), Tag, Draft Duels and the Collector editor
+// (deck-editor-view.js deckOrder): monsters first, by the relic-adjusted value their tile shows (deckStats), highest
+// first; then Spells before Traps, then name. stat: 0 ATK, 1 DEF. Each card's stats are worked out once per sort.
+export function statOrder(indices,pool,lookup,run,info,stat){
+ const value=new Map(),monster=new Map(),kind=new Map(),name=new Map();
+ for(const i of indices){const c=lookup(pool[i]),t=c?.data?.type|0,m=t&1;monster.set(i,m);kind.set(i,t&6);name.set(i,String(c?.name||'').toLowerCase());value.set(i,m?deckStats(c,run,i,info)[stat]:stat?Number(c?.defense)||0:0)}
+ return indices.sort((a,b)=>monster.get(b)-monster.get(a)||value.get(b)-value.get(a)||kind.get(a)-kind.get(b)||name.get(a).localeCompare(name.get(b))||a-b);
+}
+// Everything deckStats reads from the run besides the card, for the deck editors' cached orders (Onre64, Discord
+// 2026-11-27: sorted by ATK, the Collection showed 4000 … 1400 and then 3700, 3400 …). The caches keyed only the number
+// of relics and misprints, so swapping a relic, Magic Mirror's copy, DNA Rewrite's Type, Name Changer's archetype, the
+// Relic Seal pick (it changes every Duel), Ritual Scar's count or a misprint's values left the order on the old stats
+// while the tiles showed the new ones. A short string; the misprints' fingerprint is worked out once per card_mods object.
+const modPrints=new WeakMap();
+function modsPrint(mods){
+ if(!mods||typeof mods!=='object')return '';
+ let p=modPrints.get(mods);if(p!==undefined)return p;
+ let h=0,n=0;for(const k in mods){n++;h=Math.imul(h^(Number(k)|0),16777619);const m=mods[k];if(Array.isArray(m))for(const v of m)h=Math.imul(h^(Number(v)|0),16777619)}
+ p=n+':'+(h>>>0);modPrints.set(mods,p);return p;
+}
+export function deckStatsKey(run){
+ if(!run)return '';
+ const list=x=>Array.isArray(x)?x.join(','):'';
+ return [run.challenge_level??'',list(run.artifacts),list(run.curses),list(run.persistent_curses),bossStatCurses(run).join(','),run.mirror_copy||'',run.monster_type||'',list(run.name_changes),ritualScarCount(run),run.started_at||0,run.loop||0,run.round||0,modsPrint(run.card_mods)].join('|');
+}
 export function attributeOrder(indices,pool,lookup,run){
  const values=new Map(indices.map(i=>[i,lookup(pool[i]).data.type&1?effectiveAttribute(lookup(pool[i]),run,i):'~']));
  return indices.sort((a,b)=>Number(!(lookup(pool[a]).data.type&1))-Number(!(lookup(pool[b]).data.type&1))||values.get(a).localeCompare(values.get(b))||frameLevelName(lookup(pool[a]),lookup(pool[b]))||a-b);

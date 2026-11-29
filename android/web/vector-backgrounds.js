@@ -83,6 +83,8 @@ export function installVectorBackgrounds(app,modal,settings=()=>({})){
    const collectorResult=!page.matches('.draft-pvp')&&page.querySelector('.collector-result');
    if(runOutcome)kind='vortex-'+runOutcome;
    else if(collectorResult){target=collectorResult;kind=collectorResult.classList.contains('triumph')?'vortex-victory':'vortex-defeat';}
+   // Join screens with the room list (Tag, Draft Duels, Ultimate Collector) use the animated spell circle (user, 2026-11-27).
+   else if(page.querySelector('.tag-join-screen'))kind='duel-summoning';
    else if(page.matches('.duel'))kind=settings().duelScene||'duel';
    else if(page.matches('.title'))kind='hex';
    else if(page.matches('.boss')||page.querySelector('.boss-banner'))kind='embers';

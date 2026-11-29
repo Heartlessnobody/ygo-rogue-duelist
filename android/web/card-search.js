@@ -43,15 +43,19 @@ export function autoColumnsAcross(host,area){
  const n=getComputedStyle(probe).gridTemplateColumns.split(' ').filter(Boolean).length;probe.remove();return n;
 }
 // The Split Deck Editor setting (2026-11-06) also splits smaller editors, from 10 cards per row.
-export const DECK_SPLIT_MIN=10;
+export const DECK_SPLIT_MIN=10,DECK_SPLIT_TABLET=6;
 // Cards per row the editor would show if it split, or 0 to keep one grid. Auto splits from 18 by itself; the setting
 // splits any editor showing 10 or more, whether that count is the fixed Deck Card Size or what Auto fits.
 export function deckSplitColumns(host,area,auto){
  const html=document.documentElement,fixed=html.hasAttribute('data-deck-columns'),total=fixed?Number(html.style?.getPropertyValue('--deck-columns'))||0:(auto??autoColumnsAcross(host,area)),chosen=html.hasAttribute('data-deck-split');
- return (chosen&&total>=DECK_SPLIT_MIN)||(!fixed&&total>=DECK_SPLIT_COLUMNS)?total:0;
+ // Tablets (short side 600px+) fit fewer, bigger cards: with the setting on they split from DECK_SPLIT_TABLET per row
+ // (Jilly, Discord 2026-11-27: the split never turned on on an iPad). Phones keep DECK_SPLIT_MIN.
+ const tablet=typeof innerWidth==='number'&&Math.min(innerWidth,innerHeight)>=600,min=tablet?DECK_SPLIT_TABLET:DECK_SPLIT_MIN;
+ return (chosen&&total>=min)||(!fixed&&total>=DECK_SPLIT_COLUMNS)?total:0;
 }
 // The Deck side shows 5 per row (8 from 18) and the Collection side the rest, so cards are the same size in both panes.
-export function splitStyle(total){const deck=total>=DECK_SPLIT_COLUMNS?8:5,rest=Math.max(1,total-deck);return `style="grid-template-columns:minmax(0,${deck}fr) minmax(0,${rest}fr);--split-deck:${deck};--split-rest:${rest}"`}
+// Tablet splits under DECK_SPLIT_MIN share the row evenly, so the Collection side never shrinks to one card.
+export function splitStyle(total){const deck=total>=DECK_SPLIT_COLUMNS?8:total>=DECK_SPLIT_MIN?5:Math.max(2,Math.floor(total/2)),rest=Math.max(1,total-deck);return `style="grid-template-columns:minmax(0,${deck}fr) minmax(0,${rest}fr);--split-deck:${deck};--split-rest:${rest}"`}
 // `page` ({id, key, after}) draws each pane in pages (deck-paging.js).
 // counts: the real card counts when stacks fold copies into one tile (Discord, 2026-11-17: "Deck 10" for 12 cards).
 export function splitDeckMarkup(deck,rest,cardMarkup,extraTab,page=null,counts=null,isExtra=null){

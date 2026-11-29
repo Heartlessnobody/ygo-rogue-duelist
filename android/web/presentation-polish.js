@@ -33,6 +33,7 @@ export function polishShop(root,key,gold){
  if(key!==shopKey){shopKey=key;shopValue={value:gold}}
  count(root.querySelector('.shop-balance strong'),shopValue,gold,v=>{const el=root.querySelector('.shop-balance strong');if(el)el.textContent=coinLabel(Math.round(v))},560,'coins');
 }
+const LP_BAR=8000;
 export function polishDuel(root,owner,s,lookup){
  let d=duels.get(owner);const fresh=!d||d.duel!==owner.presentationDuel;
  if(!d||d.duel!==owner.presentationDuel){if(d)for(const [el,j] of jobs)if(d.lp.includes(j.state)||[...d.stats.values()].includes(j.state))jobs.delete(el);d={duel:owner.presentationDuel,lp:s.lp.map(value=>({value,target:value,max:Math.max(1,value)})),stats:new Map()};duels.set(owner,d)}
@@ -41,13 +42,19 @@ export function polishDuel(root,owner,s,lookup){
   state.max=Math.max(state.max,target);state.target=target;
   const number=el.querySelector('strong');
   let meter=el.querySelector('.life-meter');if(!meter){meter=document.createElement('span');meter.className='life-meter';meter.setAttribute('aria-hidden','true');el.prepend(meter);el.classList.add('has-life-meter')}
-  const from=Math.max(0,state.value/state.max),to=Math.max(0,target/state.max);
+  // The bar always reads LP out of 8,000; LP above 8,000 fills a second bar of another colour over it (Ace39, Discord
+  // 2026-11-28). Over 16,000 the over bar stays full.
+  let over=el.querySelector('.life-meter-over');if(!over){over=document.createElement('span');over.className='life-meter-over';over.setAttribute('aria-hidden','true');meter.after(over)}
+  const bar=v=>Math.max(0,Math.min(1,v/LP_BAR)),extra=v=>Math.max(0,Math.min(1,(v-LP_BAR)/LP_BAR));
+  const from=bar(state.value),to=bar(target),overFrom=extra(state.value),overTo=extra(target);
   count(el,state,target,v=>{const text=lpText(Math.round(v));if(number.textContent!==text)number.textContent=text},620,healed?'lp-heal':'lp-damage');
   // Keep the bar on the compositor: no inherited CSS variable updates per frame.
   if(fresh||changed||!meter.dataset.target){
    meter.getAnimations().forEach(a=>a.cancel());meter.style.transform=`scaleX(${to})`;meter.dataset.target=String(target);
+   over.getAnimations().forEach(a=>a.cancel());over.style.transform=`scaleX(${overTo})`;
    const job=jobs.get(el),remaining=job?Math.max(0,job.start+job.duration-performance.now()):0;
    if(!reduced()&&from!==to&&remaining)meter.animate([{transform:`scaleX(${from})`},{transform:`scaleX(${to})`}],{duration:remaining,easing:'cubic-bezier(.22,.61,.36,1)'});
+   if(!reduced()&&overFrom!==overTo&&remaining)over.animate([{transform:`scaleX(${overFrom})`},{transform:`scaleX(${overTo})`}],{duration:remaining,easing:'cubic-bezier(.22,.61,.36,1)'});
    // Damage leaves a pale ghost of the old length that drains a beat later.
    if(!fresh&&changed)lpGhost(el,from,to);
   }

@@ -1,11 +1,35 @@
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-export const EMPTY_ROOM_MS=600000,PRUNE_BATCH=50;
+// Rooms close only after an hour with nobody in them (user, 2026-11-27; was 10 minutes).
+export const EMPTY_ROOM_MS=3600000,PRUNE_BATCH=50;
 // A lobby seat whose player has been off the room hub this long after joining can go to someone else (SEAT_GRACE covers
 // the moment between the join answer and the player's hub connect).
 export const SEAT_GRACE=30000;
 export const SEAT_TAKEN='Room already has two players.';
+// Room list (user, 2026-11-26; built 2026-11-27 for the release after v0.2.47). A host may list a lobby under a name; the
+// list shows listed rooms that have not started and still have a free seat, on the asker's game version only. Private
+// rooms (the default) stay code-only, as before. Listing reads memory only, so it costs one request and no storage.
+// Rooms sort by an estimated ping (user, 2026-11-27): the Worker adds X-Place, the asker's coarse location from
+// Cloudflare (request.cf, rounded to 0.5 degrees), to room calls. A listed room keeps its host's place; the list answers
+// each room's ping estimated from the distance and never sends a place to anyone.
+export const LIST_LIMIT=90,ROOM_NAME_MAX=24;
+const coarse=x=>Math.round(Number(x)*2)/2;
+export function placeOf(cf){const lat=Number(cf?.latitude),lon=Number(cf?.longitude);return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat||lon)?`${coarse(lat)},${coarse(lon)}`:''}
+export function parsePlace(x){const m=/^(-?\d{1,2}(?:\.5|\.0)?),(-?\d{1,3}(?:\.5|\.0)?)$/.exec(typeof x==='string'?x:'');if(!m)return null;const lat=+m[1],lon=+m[2];return Math.abs(lat)<=90&&Math.abs(lon)<=180?[lat,lon]:null}
+// Round trip in ms from great-circle distance: fibre is about 200 km per ms each way, real routes run longer, and
+// every connection pays a base cost. Unknown places give null (sorted last).
+export function estimatePing(a,b){
+ if(!a||!b)return null;const r=Math.PI/180,dLat=(b[0]-a[0])*r,dLon=(b[1]-a[1])*r,h=Math.sin(dLat/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)**2,km=12742*Math.asin(Math.min(1,Math.sqrt(h)));
+ return Math.round(15+km/60);
+}
+export const cleanRoomName=x=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,ROOM_NAME_MAX):'';
+const listVersion=x=>typeof x==='string'&&/^\d[\w.+-]{0,23}$/.test(x)?x:null;
+export function tagListing(b,place=''){
+ if(b?.listed!==true)return null;const name=cleanRoomName(b.name),version=listVersion(b.version);if(!name||!version)return null;
+ const character=Number.isInteger(b.character)&&b.character>=0&&b.character<1000?b.character:null,level=Number.isInteger(b.level)&&b.level>=-1&&b.level<=6?b.level:0;
+ return {name,version,character,level,...(b.easy===true?{easy:true}:{}),...(parsePlace(place)?{place}:{})};
+}
 export const SEAT_IN_RUN="Player 2's seat in this run belongs to the device that joined it. Rejoin from that device, or ask the host to open a new room.";
 export class Registry {
  constructor({saved={},clock=()=>Date.now(),save=async()=>{},ice=async()=>[],presence=async()=>true,seatOnline=async()=>true}={}){
@@ -26,19 +50,25 @@ export class Registry {
   }
   if(changed)await this.save();
  }
- async save(){const data={};for(const [code,r]of this.rooms)data[code]={tokens:r.tokens,joinedAt:r.joinedAt||0,joinId:r.joinId||null,generation:r.generation,touched:r.touched,started:r.started,relay:!!r.relay,queues:r.queues,seq:r.seq};await this.saveState(data);this.lastSave=this.clock()}
- async request(action,b,auth='',address='unknown'){
+ async save(){const data={};for(const [code,r]of this.rooms)data[code]={...(r.listing?{listing:r.listing,created:r.created}:{}),tokens:r.tokens,joinedAt:r.joinedAt||0,joinId:r.joinId||null,generation:r.generation,touched:r.touched,started:r.started,relay:!!r.relay,queues:r.queues,seq:r.seq};await this.saveState(data);this.lastSave=this.clock()}
+ async request(action,b,auth='',address='unknown',place=''){
   const now=this.clock();for(const [code,r]of this.rooms)if(now-r.touched>=86400000)this.rooms.delete(code);
   if(['create','join'].includes(action)){
    for(const [key,list]of this.attempts)if(now-list.at(-1)>60000)this.attempts.delete(key);
    if(this.attempts.size>4096&&!this.attempts.has(address))throw Error('Room service is busy. Try again shortly.');
    const list=(this.attempts.get(address)||[]).filter(t=>now-t<60000);if(list.length>=12)throw Error('Too many attempts. Wait one minute.');list.push(now);this.attempts.set(address,list);
   }
-  if(action==='create'||action==='join')await this.pruneEmpty(now);
+  if(action==='create'||action==='join'||action==='list')await this.pruneEmpty(now);
+  if(action==='list'){
+   const version=listVersion(b.version),here=parsePlace(place),rooms=[];
+   for(const [code,r]of this.rooms){const l=r.listing;if(!l||r.started||r.tokens[1]||l.version!==version)continue;rooms.push({code,name:l.name,character:l.character,level:l.level,...(l.easy?{easy:true}:{}),ping:estimatePing(here,parsePlace(l.place)),at:r.created||0})}
+   return {rooms:rooms.sort((a,b)=>b.at-a.at).slice(0,LIST_LIMIT).map(({at,...room})=>room)};
+  }
   // No room limit (user, 2026-11-17): rooms left empty for EMPTY_ROOM_MS are deleted instead (pruneEmpty).
   if(action==='create'){
    const iceServers=await this.ice();let code;do{code=random(5)}while(this.rooms.has(code));const secret=token();
-   this.rooms.set(code,{tokens:[secret,null],generation:0,queues:[[],[]],seq:0,touched:now,started:false});await this.save();
+   const listing=tagListing(b,place);
+   this.rooms.set(code,{...(listing?{listing,created:now}:{}),tokens:[secret,null],generation:0,queues:[[],[]],seq:0,touched:now,started:false});await this.save();
    return {code,token:secret,seat:0,protocol:1,generation:0,started:false,iceServers};
   }
   const code=String(b.code||'').toUpperCase(),r=this.rooms.get(code);if(!r)throw Error('Room not found or expired.');

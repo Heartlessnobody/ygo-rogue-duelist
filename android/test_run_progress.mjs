@@ -69,7 +69,8 @@ assert.ok(bossPreviewMarkup({...ahead,next_boss:{...plan,curses:['tax','frailty'
 assert.equal(nextBoss({...ahead,round:5}).opponent,83);
 assert.equal(nextBoss({...ahead,round:6}),null);
 assert.equal(nextBoss({...ahead,loop:1}),null);
-assert.equal(nextBoss({...ahead,history_mode:'tag'}),null);
+// Tag runs show their seat's next boss too (Teq, Discord 2026-11-27; tag_campaign.plan_bosses keeps the plan valid).
+assert.deepEqual(nextBoss({...ahead,history_mode:'tag'}),nextBoss(ahead));
 assert.equal(nextBoss({...ahead,encore_active:true}),null);
 assert.doesNotMatch(runProgressMarkup({...ahead,round:6},live),/boss-preview/);
 // LVL -1 has no curses; LVL 6's first boss follows the curse of the chosen opening opponent.
@@ -89,6 +90,6 @@ assert.match(bossPreviewMarkup(opening,live),/Depends on the curse you take in D
  assert.match(inserted[0][1],/aria-label="Run progress: 3 of 9 victories, Duel 4 next"/);
  const source=name=>fs.readFileSync(new URL('./web/'+name,import.meta.url),'utf8');
  assert.match(source('mobile.js'),/function renderCursedRelics\(\)\{[^\n]*<\/section>`;mountRunProgress\(app\.querySelector\('\.cursed-reward'\),state\.run,\{content,dialog\}\)\}/,'solo shadow relic screen');
- assert.match(source('tag-ui.js'),/<section class="cursed-reward">[^\n]*\n[^\n]*\n\s*mountRunProgress\(this\.root\.querySelector\('\.cursed-reward'\),v\.run,\{content:this\.content\}\)/,'Tag shadow relic screen');
+ assert.match(source('tag-ui.js'),/<section class="cursed-reward">[^\n]*\n[^\n]*\n\s*mountRunProgress\(this\.root\.querySelector\('\.cursed-reward'\),v\.run,\{content:this\.content,dialog:\(t,h\)=>this\.dialog\(t,h\)\}\)/,'Tag shadow relic screen');
 }
 console.log('run progress ok');

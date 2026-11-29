@@ -26,13 +26,15 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_SET_BASE_ATTACK)
 		e1:SetValue(tc:GetBaseAttack()+1000)
-		e1:SetReset(RESET_EVENT|RESETS_STANDARD)
+		-- Rogue Duelist (Discord 2026-11-28): the boost ends with this turn's End Phase even when the
+		-- monster survives the destruction (Tenacity of the Weak), so it never stays forever.
+		e1:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END)
 		tc:RegisterEffect(e1)
 		local e2=Effect.CreateEffect(e:GetHandler())
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_SET_BASE_DEFENSE)
 		e2:SetValue(tc:GetBaseDefense()+1000)
-		e2:SetReset(RESET_EVENT|RESETS_STANDARD)
+		e2:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END)
 		tc:RegisterEffect(e2)
 	end
 	local de=Effect.CreateEffect(e:GetHandler())

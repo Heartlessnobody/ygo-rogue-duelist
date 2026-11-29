@@ -42,6 +42,16 @@ end""")
  from approved_relic_effects import battle_rules,ominous_clock,effect_reverser,shield_breaker,no_specials,hand_limiter,miller,relic_hand_limit
  from approved_relics import has
  relic_hint=lambda key:f'Duel.Hint(HINT_MESSAGE,0,{1800000000+list(ART_INFO).index(key)}) '
+ # Faulty Printer misprints. The core applies Type/Attribute changes in registration order, so a misprint's own
+ # Type and Attribute go in before every relic: Genetic Override, Attribute Mutation and the like still add to it
+ # (flag 5401ea29, 2026-11-29: a misprinted Blue-Eyes Ultimate Dragon kept one Type and Attribute). Relic Mirror's copy
+ # (mirror_only) is the opponent's side, so the player's misprints stay out of it.
+ misprints=[] if run.get('mirror_only') else run.get('duel_modifications',[])
+ for mod in misprints:
+  race,attribute=int(mod.get('race',0)),int(mod.get('attribute',0))
+  if race>0 or attribute>0:lines.append(f"""do local c=Duel.GetFieldCard(0,LOCATION_{mod['location']},{int(mod['sequence'])}) if c then
+local r=Effect.CreateEffect(c) r:SetType(EFFECT_TYPE_SINGLE) r:SetProperty(EFFECT_FLAG_CANNOT_DISABLE|EFFECT_FLAG_UNCOPYABLE) r:SetCode(EFFECT_CHANGE_RACE) r:SetValue({race}) if {race}>0 then c:RegisterEffect(r) end
+local t=r:Clone() t:SetCode(EFFECT_CHANGE_ATTRIBUTE) t:SetValue({attribute}) if {attribute}>0 then c:RegisterEffect(t) end end end""")
  lines.append(battle_rules(run,relic_hint))
  lines.append(ominous_clock(run,relic_hint('cursed_ominous_clock')))
  events={}
@@ -149,14 +159,12 @@ e:SetOperation(function() if not used and Duel.GetLP(0)<=0 then Duel.SetLP(0,{in
 Duel.RegisterEffect(e,0) end''')
   for pos in range(line_start,len(lines)):lines[pos]=feedback(lines[pos])
  current_relic=None
- if run.get('duel_modifications'):lines.append('do local misprinted={} local previous={{},{}}')
- for mod in run.get('duel_modifications',[]):
+ if misprints:lines.append('do local misprinted={} local previous={{},{}}')
+ for mod in misprints:
   lines.append(f"""do local c=Duel.GetFieldCard(0,LOCATION_{mod['location']},{int(mod['sequence'])}) if c then misprinted[c]={{{int(mod["atk"])},{int(mod["defense"])}}}
 local a=Effect.CreateEffect(c) a:SetType(EFFECT_TYPE_SINGLE) a:SetCode(EFFECT_SET_BASE_ATTACK) a:SetProperty(EFFECT_FLAG_CANNOT_DISABLE|EFFECT_FLAG_UNCOPYABLE) a:SetValue({int(mod['atk'])}) c:RegisterEffect(a)
-local d=a:Clone() d:SetCode(EFFECT_SET_BASE_DEFENSE) d:SetValue({int(mod['defense'])}) c:RegisterEffect(d)
-local r=a:Clone() r:SetCode(EFFECT_CHANGE_RACE) r:SetValue({int(mod.get('race',0))}) if {int(mod.get('race',0))}>0 then c:RegisterEffect(r) end
-local t=a:Clone() t:SetCode(EFFECT_CHANGE_ATTRIBUTE) t:SetValue({int(mod.get('attribute',0))}) if {int(mod.get('attribute',0))}>0 then c:RegisterEffect(t) end end end""")
- if run.get('duel_modifications'):lines.append("""
+local d=a:Clone() d:SetCode(EFFECT_SET_BASE_DEFENSE) d:SetValue({int(mod['defense'])}) c:RegisterEffect(d) end end""")
+ if misprints:lines.append("""
 local tracker=Effect.GlobalEffect()
 tracker:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) tracker:SetCode(EVENT_ADJUST)
 tracker:SetOperation(function()

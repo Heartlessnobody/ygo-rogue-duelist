@@ -1042,6 +1042,98 @@
       "limit_exceptions": {
         "Witch of the Black Forest": 3
       }
+    },
+    {
+      "character": 122,
+      "name": "Ethan Shark",
+      "tier": 2,
+      "deck": "opponent-122-tier-2",
+      "tier_decks": {
+        "2": "opponent-122-tier-2"
+      },
+      "sprite": "opponents/ethan-shark.png",
+      "background": "character-backgrounds/40.jpg",
+      "theme": "A biker Zombie deck that brings out Dokurorider with Revival of Dokurorider and arms it with Ritual Weapon.",
+      "reward_themes": [
+        "Zombie",
+        "ritual",
+        "equip",
+        "DARK",
+        "graveyard",
+        "summon"
+      ],
+      "source": "Player decklist (Kyky, Discord #Ethan Shark T1, 2026-11-28; CPU deck review 2026-11-28), placed by the user as Ethan Shark Tier 2, 2026-11-29",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 123,
+      "name": "Sergei Ivanoff",
+      "tier": 2,
+      "deck": "opponent-123-tier-2",
+      "tier_decks": {
+        "2": "opponent-123-tier-2"
+      },
+      "sprite": "opponents/sergei-ivanoff.png",
+      "background": "character-backgrounds/41.jpg",
+      "theme": "A strongman deck of powerful monsters with drawbacks, led by Giant Orc equipped with Second Goblin.",
+      "reward_themes": [
+        "Fiend",
+        "union",
+        "equip",
+        "highlevel",
+        "battle",
+        "normal"
+      ],
+      "source": "Player decklist (Kyky, Discord #Sergei Ivanoff, 2026-11-28; revised list 2026-11-29; CPU deck review 2026-11-28/29), placed by the user as Sergei Ivanoff Tier 2, 2026-11-29",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 124,
+      "name": "Paul McGregor",
+      "tier": 1,
+      "deck": "opponent-124-tier-1",
+      "tier_decks": {
+        "1": "opponent-124-tier-1"
+      },
+      "sprite": "opponents/paul-mcgregor.png",
+      "background": "character-backgrounds/42.jpg",
+      "theme": "A detective deck that takes cards from the opponent's hand with White Magical Hat and Great Phantom Thief, backed by Shrink and Magical Dimension.",
+      "reward_themes": [
+        "Spellcaster",
+        "Warrior",
+        "discard",
+        "control",
+        "battle",
+        "lowlevel"
+      ],
+      "source": "Player decklist (Kyky, Discord #Paul McGregor, 2026-11-28; CPU deck review 2026-11-28), placed by the user as Paul McGregor Tier 1, 2026-11-29",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 125,
+      "name": "Aknamkanon",
+      "tier": 1,
+      "deck": "opponent-125-tier-1",
+      "tier_decks": {
+        "1": "opponent-125-tier-1"
+      },
+      "sprite": "opponents/pharaoh-aknamkanon.png",
+      "background": "character-backgrounds/43.jpg",
+      "theme": "A servants deck that opens The First, Second and Third Sarcophagus to call Spirit of the Pharaoh, while Great Dezard rises into Fushioh Richie.",
+      "reward_themes": [
+        "Zombie",
+        "continuous",
+        "summon",
+        "normal",
+        "Spellcaster",
+        "highlevel"
+      ],
+      "source": "Player decklist (Badaaron, Discord #Pharaoh Aknamkanon, 2026-11-28; CPU deck review 2026-11-28), placed by the user as Pharaoh Aknamkanon Tier 1, 2026-11-29",
+      "fixed": true,
+      "reward_pack": "WC4-23"
     }
   ]
 }

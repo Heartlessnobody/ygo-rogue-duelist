@@ -254,14 +254,17 @@ def sample(options,count,run,rng,favored=(),favor=1):
 # little less than an ordinary relic; rarity, hold-backs, missing cards and the shop modifiers still apply.
 WEIGHTED_SHOP_SLOTS=2
 RANDOM_SLOT_BOOSTED=0.8
-def shop_sample(options,count,run,rng,favored=(),favor=1,prices=None):
+# `weighted_taken` counts weighted slots already filled outside this call: the beaten opponent's guaranteed relic
+# (campaign_expansion.restock) takes a weighted slot, so a 3-relic shop still has its random one (CITYDRIVER, Discord
+# 2026-11-27: since v0.2.47 the guaranteed relic pushed the random slot out and every offer was weighted).
+def shop_sample(options,count,run,rng,favored=(),favor=1,prices=None,weighted_taken=0):
  remaining=list(options);result=[];w=offer_weights(remaining,run,favored,favor,prices,shop=True)
  picks=themed_picks(remaining,count,run,rng,w,frozenset(favored))
  def random_slot(k):
   base,boost,giver=w[k]
   return base*(1.0 if not giver else RANDOM_SLOT_BOOSTED if boost>1 else min(1.0,boost))
  for slot in range(len(picks),len(picks)+min(count-len(picks),len(remaining))):
-  weights=[w[k][0]*w[k][1] for k in remaining] if slot<WEIGHTED_SHOP_SLOTS else [random_slot(k) for k in remaining]
+  weights=[w[k][0]*w[k][1] for k in remaining] if slot+weighted_taken<WEIGHTED_SHOP_SLOTS else [random_slot(k) for k in remaining]
   key=rng.choices(remaining,weights=weights,k=1)[0]
   result.append(key);remaining.remove(key)
  return _place(picks,result,rng)

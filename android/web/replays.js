@@ -38,7 +38,7 @@ export async function runReplayIndex(){if(!globalThis.indexedDB)return [];await 
 export async function loadReplay(id){const d=await db(),row=await new Promise((resolve,reject)=>{const q=d.transaction('duels').objectStore('duels').get(id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});return row?unpackReplay(row.bytes):null}
 export function startRecording(engine,args){engine.replayRecord={format:'ygo-replay',version:1,core:'ocgcore-wasm-0.1.2',build:replayVersion,at:Date.now(),start:clone(args),responses:[],ended:false};}
 export function recordResponse(engine,response){if(!engine.replayRecord)return;engine.replayRecord.responses.push(clone(response));if(engine.finished)engine.replayRecord.ended=true;clearTimeout(engine.replaySaveTimer);engine.replaySaveTimer=setTimeout(()=>{void saveRecording(engine)},500)}
-export function saveRecording(engine){clearTimeout(engine.replaySaveTimer);if(!engine.replayRecord)return Promise.resolve();return storeReplay(engine.replayRecord).catch(e=>console.warn('Replay storage:',e.message))}
+export function saveRecording(engine){clearTimeout(engine.replaySaveTimer);if(!engine.replayRecord||engine.replayRecord.noStore)return Promise.resolve();return storeReplay(engine.replayRecord).catch(e=>console.warn('Replay storage:',e.message))}
 // Bounded bundles reduce network round trips; each replay receives its own acknowledgement.
 export async function sendReplayBatch(rows,request=fetch){
  const ids=await Promise.all(rows.map(row=>hash(row.bytes)));
@@ -69,7 +69,8 @@ export async function uploadReplays(progress=()=>{}){
 
 export function captureBehaviour(record,context={}){
  if(!record)throw Error('No replay is available for this duel yet.');
- return {record:clone(record),context:clone(context),at:Date.now()};
+ const copy=clone(record);delete copy.noStore;
+ return {record:copy,context:clone(context),at:Date.now()};
 }
 // Flags have their own durable outbox; duel journal retention never evicts them.
 async function flagTransaction(action){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('flags','readwrite');action(tx.objectStore('flags'));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Flag storage aborted.'))})}

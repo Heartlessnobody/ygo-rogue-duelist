@@ -11,7 +11,9 @@ export function deckKindCounts(types){
  return n;
 }
 export function deckKindsMarkup(types){const n=deckKindCounts(types);return `<span class="deck-kinds">${KINDS.map(([k,label])=>chip(k,label,n[k])).join('')}</span>`}
-export const extraDeckMarkup=n=>`<span class="deck-kind" title="Extra Deck" aria-label="${n} Extra Deck">${frameIcon('extra')}<b>${n}</b></span> Extra Deck`;
+// The Extra Deck count sits on the same line as the Main Deck chips and keeps its label beside it (Challenge LV6 screenshot,
+// Discord 2026-11-28: the bare chip sat 2px off the others and its label could wrap away from it).
+export const extraDeckMarkup=n=>`<span class="deck-kinds deck-extra-count"><span class="deck-kind" title="Extra Deck" aria-label="${n} Extra Deck">${frameIcon('extra')}<b>${n}</b></span> Extra Deck</span>`;
 
 // Attribute and Type counts of the Main Deck's monsters, most first (Septarium, Discord 2026-11-26). Only with Settings ›
 // Display › "Deck Attribute and Type Counts", which is off by default (user).

@@ -7,7 +7,7 @@ export {TagHub,MatchHub} from './hub.mjs';
 // wrangler.jsonc switch it; without them overCap is always false.
 export {RequestMeter} from './meter.mjs';
 import {overCap} from './meter.mjs';
-import {Registry} from './registry.mjs';
+import {Registry,placeOf} from './registry.mjs';
 import {adminRoute} from './admin.mjs';
 import {officialBuild,rateLimited,UNOFFICIAL,TOO_MANY} from '../shared/official-build.mjs';
 // Per address per minute (rateLimited): Tag/Draft play stays far below it; a flood is cut off.
@@ -43,6 +43,9 @@ export default {async fetch(request,env,ctx){
 }};
 async function route(request,env){
  let path=new URL(request.url).pathname;
+ // Coarse place for the room list's ping estimate (registry.mjs placeOf); always set here, so a client cannot send its own.
+ if(request.method==='POST'&&/^\/v2\/(create|list|draft\/(host|rooms)|collector\/(host|rooms))$/.test(path))request=new Request(request,{headers:{...Object.fromEntries(request.headers),'X-Place':placeOf(request.cf)}});
+ else if(request.headers.has('X-Place')){const headers=new Headers(request.headers);headers.delete('X-Place');request=new Request(request,{headers})}
  // Browsers otherwise re-send this preflight every 5 s (Chrome honours up to 2 h).
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Max-Age':'86400'}});
  // Developer room tool (admin.mjs): needs the ADMIN_TOKEN secret, which no client holds.
@@ -63,7 +66,7 @@ async function route(request,env){
  if(path.startsWith('/v2/draft/')&&request.method==='POST')return env.DRAFT.get(env.DRAFT.idFromName('draft-v1')).fetch(request);
  if(path.startsWith('/v2/collector/')&&request.method==='POST')return env.COLLECTOR.get(env.COLLECTOR.idFromName('collectors-v1')).fetch(request);
  if(path==='/v2/relay'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return env.ROOMS.get(env.ROOMS.idFromName('rooms-v1')).fetch(request);
- if(request.method!=='POST'||!/^\/v2\/(create|join|started|poll|signal|leave|fallback)$/.test(path))return reply(404,{error:'Unknown room operation.'});
+ if(request.method!=='POST'||!/^\/v2\/(create|join|list|started|poll|signal|leave|fallback)$/.test(path))return reply(404,{error:'Unknown room operation.'});
  return env.ROOMS.get(env.ROOMS.idFromName('rooms-v1')).fetch(request);
 }
 export class RoomRegistry {
@@ -126,7 +129,7 @@ export class RoomRegistry {
    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>65536){await reader.cancel();throw Error('Request too large.')}chunks.push(value)}
    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}const body=JSON.parse(new TextDecoder().decode(bytes));if(!body||Array.isArray(body)||typeof body!=='object')throw Error('Invalid request.');
    const action=new URL(request.url).pathname.split('/').at(-1),auth=(request.headers.get('Authorization')||'').replace(/^Bearer /,''),address=request.headers.get('CF-Connecting-IP')||'local';
-   const job=this.tail.then(()=>this.registry.request(action,body,auth,address));this.tail=job.catch(()=>{});const result=await job;if(action==='create'||action==='join'){result.relayAvailable=true;result.relay=!!this.registry.rooms.get(result.code)?.relay}return reply(200,result);
+   const place=request.headers.get('X-Place')||'',job=this.tail.then(()=>this.registry.request(action,body,auth,address,place));this.tail=job.catch(()=>{});const result=await job;if(action==='create'||action==='join'){result.relayAvailable=true;result.relay=!!this.registry.rooms.get(result.code)?.relay}return reply(200,result);
   }catch(error){return reply(400,{error:error instanceof SyntaxError?'Invalid request.':error.message})}
  }
 }

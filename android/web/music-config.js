@@ -9,7 +9,7 @@ export const opponentThemes={
  "Gozaburo Kaiba":"ygo-tf3-25","Leichter":"ygo-tf3-25","Crump":"ygo-tf3-25","Nezbitt":"ygo-tf3-25","Johnson":"ygo-tf3-25","Gansley":"ygo-tf3-25",
  "Arthur Hawkins":"ygo-tf3-27","Kemo":"ygo-tf3-23","Seeker":"ygo-wc11-11","Cecelia Pegasus":"ygo-tf3-46","Weevil's helper":"ygo-tf3-43",
  "Sid":"ygo-tf3-37","Strings":"ygo-tf3-17","Harpie Lady Sisters":"ygo-wc11-13","Amazoness Paladin":"ygo-wc11-13","The Masked Beast":"ygo-tf3-33",
- "Valon":"ygo-wc11-10","Alister":"ygo-tf3-30","Dark Magician":"ygo-tf3-39","Mahad":"ygo-tf3-39","Aknadin":"ygo-wc11-44","Yami Alexander":"ygo-wc11-44",
+ "Valon":"ygo-wc11-10","Alister":"ygo-tf3-30","Dark Magician":"ygo-tf3-39","Mahad":"ygo-tf3-39","Aknamkanon":"ygo-tf3-39","Aknadin":"ygo-wc11-44","Yami Alexander":"ygo-wc11-44",
  "Shimon Muran / Simon":"ygo-wc11-45","Bobasa":"ygo-wc11-45","Zorc Necrophades":"ygo-tf3-40","Darkbishop Archfiend":"ygo-tf3-40",
  "Yami Bakura First LP switch Dama":"ygo-tf3-40","Obelisk the Tormentor":"ygo-tf3-22","Thestalos":"ygo-tf3-15","Burnage":"ygo-tf3-15",
  "Lady Ninja Yae":"ygo-tf3-43","Ojama King":"ygo-tf3-35","Guardian Angel Joan":"ygo-wc11-14","Princess Adena":"ygo-wc11-14",

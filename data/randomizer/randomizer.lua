@@ -2696,14 +2696,22 @@ R.Act.injection_lily_boost={cat=CATEGORY_ATKCHANGE,damage_step=true,op=function(
 	atk:SetValue(3000)
 	c:RegisterEffect(atk)
 end}
+--Its cost sends this card to the GY, and wave_motion_counter clears the count when the card leaves the field: the count
+--is kept in flag 1960000060 until the chain ends (Discord Nov 27, "this effect also didn't work when triggered": 0 damage).
+function R.WaveMotionCount(c)
+	local count=c:GetTurnCounter()
+	if count==0 and c:GetFlagEffect(1960000060)>0 then count=c:GetFlagEffectLabel(1960000060) or 0 end
+	return count
+end
 R.Act.wave_motion_damage={cat=CATEGORY_DAMAGE,
 	check=function(e) return e:GetHandler():GetTurnCounter()>0 end,
-	prep=function(e,tp) local c=e:GetHandler() Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,c:GetTurnCounter()*1000) end,
+	prep=function(e,tp) local c=e:GetHandler() Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,R.WaveMotionCount(c)*1000) end,
 	op=function(e,tp)
 		local c=e:GetHandler()
-		local count=c:GetTurnCounter()
+		local count=R.WaveMotionCount(c)
 		if count>0 then Duel.Damage(1-tp,count*1000,REASON_EFFECT) end
 		c:SetTurnCounter(0)
+		c:ResetFlagEffect(1960000060)
 	end}
 R.Act.bark_of_dark_ruler={cat=CATEGORY_ATKCHANGE+CATEGORY_DEFCHANGE,target=true,notarget=true,damage_step=true,
 	check=function(e,tp)
@@ -3870,12 +3878,10 @@ R.Act.shuffle_hand_draw_same={cat=CATEGORY_TODECK+CATEGORY_DRAW,
 		Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 	end,
 	op=function(e,tp,eg,ep,ev,re,r,rp,p)
-		local g
-		if p.all then g=Duel.GetFieldGroup(tp,LOCATION_HAND,0)
-		else
-			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)
-			g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,63,nil)
-		end
+		--the text says "any number of cards" for every copy of this block, Reload's too (p.all): the player chooses how many
+		--(Discord Nov 27, "it always sends my whole hand into the deck" / dev: "it should let you choose how many")
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)
+		local g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,63,nil)
 		if not g or #g==0 then return end
 		Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 		Duel.ShuffleDeck(tp)
@@ -6518,6 +6524,9 @@ R.Act.level_up_lv={cat=CATEGORY_SPECIAL_SUMMON,
 		end
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
 		local g=Duel.SelectMatchingCard(tp,costfilter,tp,LOCATION_MZONE,0,1,1,nil,e,tp)
+		--after ", then" its check is skipped: no LV monster, nothing happens (engine test Nov 28, "..., then send a face-up
+		--LV monster you control to the GY" after Bait Doll's step: nil error)
+		if #g==0 then return end
 		local code=g:GetFirst():GetOriginalCode()
 		Duel.SendtoGrave(g,REASON_COST)
 		Duel.SetTargetParam(code)
@@ -7099,9 +7108,10 @@ R.Act.thousand_energy={cat=CATEGORY_ATKCHANGE+CATEGORY_DEFCHANGE+CATEGORY_DESTRO
 		local g=Duel.GetMatchingGroup(f,tp,LOCATION_MZONE,0,nil)
 		for tc in aux.Next(g) do
 			local e1=Effect.CreateEffect(e:GetHandler()) e1:SetType(EFFECT_TYPE_SINGLE) e1:SetCode(EFFECT_SET_BASE_ATTACK)
-			e1:SetValue(tc:GetBaseAttack()+amt) e1:SetReset(RESET_EVENT|RESETS_STANDARD) tc:RegisterEffect(e1)
+			-- The boost ends with the End Phase even when the monster survives the destruction (Discord 2026-11-28).
+			e1:SetValue(tc:GetBaseAttack()+amt) e1:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END) tc:RegisterEffect(e1)
 			local e2=Effect.CreateEffect(e:GetHandler()) e2:SetType(EFFECT_TYPE_SINGLE) e2:SetCode(EFFECT_SET_BASE_DEFENSE)
-			e2:SetValue(tc:GetBaseDefense()+amt) e2:SetReset(RESET_EVENT|RESETS_STANDARD) tc:RegisterEffect(e2)
+			e2:SetValue(tc:GetBaseDefense()+amt) e2:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END) tc:RegisterEffect(e2)
 		end
 		local de=Effect.CreateEffect(e:GetHandler())
 		de:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) de:SetCode(EVENT_PHASE+PHASE_END)
@@ -12407,6 +12417,9 @@ R.Rule.swords_revealing={reg=function(c)
 		remain:SetType(EFFECT_TYPE_SINGLE)
 		remain:SetCode(EFFECT_REMAIN_FIELD)
 		c:RegisterEffect(remain)
+		--the core marks a Normal Spell to leave the field when it is activated, so an EFFECT_REMAIN_FIELD registered
+		--here came too late and the card went to the GY (Discord Nov 27, "is supposed to work like swords but it didnt")
+		c:CancelToGrave()
 	end)
 	c:RegisterEffect(e)
 end}
@@ -12813,6 +12826,7 @@ R.Rule.nightmares_steelcage={reg=function(c)
 		remain:SetType(EFFECT_TYPE_SINGLE)
 		remain:SetCode(EFFECT_REMAIN_FIELD)
 		c:RegisterEffect(remain)
+		c:CancelToGrave()   --stays on the field (see swords_revealing)
 	end)
 	c:RegisterEffect(e)
 end}
@@ -15454,7 +15468,12 @@ R.Aura.wave_motion_counter=function(e,p,field,c)
 	local reset=Effect.CreateEffect(c)
 	reset:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
 	reset:SetCode(EVENT_LEAVE_FIELD)
-	reset:SetOperation(function() c:SetTurnCounter(0) end)
+	reset:SetOperation(function()
+		local count=c:GetTurnCounter()
+		c:ResetFlagEffect(1960000060)
+		if count>0 then c:RegisterFlagEffect(1960000060,RESET_CHAIN,0,1,count) end   --for wave_motion_damage (its cost)
+		c:SetTurnCounter(0)
+	end)
 	c:RegisterEffect(reset)
 end
 R.Aura.spell_canceller=function(e,p,field,c)
@@ -18818,6 +18837,7 @@ end
 
 R.Rule.obelisk_divine_beast={reg=function(c)
 	aux.AddNormalSummonProcedure(c,true,false,3,3)
+	aux.AddNormalSetProcedure(c)   --"cannot be Normal Set" (Discord Nov 27: it could be Set)
 	local summon_lock=Effect.CreateEffect(c)
 	summon_lock:SetType(EFFECT_TYPE_SINGLE)
 	summon_lock:SetCode(EFFECT_CANNOT_DISABLE_SUMMON)
@@ -18872,6 +18892,7 @@ end}
 
 R.Rule.slifer_divine_beast={reg=function(c)
 	aux.AddNormalSummonProcedure(c,true,false,3,3)
+	aux.AddNormalSetProcedure(c)   --"cannot be Normal Set" (Discord Nov 27: it could be Set)
 	local cannot_negate=Effect.CreateEffect(c)
 	cannot_negate:SetType(EFFECT_TYPE_SINGLE)
 	cannot_negate:SetCode(EFFECT_CANNOT_DISABLE_SUMMON)
@@ -18925,6 +18946,7 @@ end}
 
 R.Rule.ra_divine_beast={reg=function(c)
 	aux.AddNormalSummonProcedure(c,true,false,3,3)
+	aux.AddNormalSetProcedure(c)   --"cannot be Normal Set" (Discord Nov 27: it could be Set)
 	local cannot_ss=Effect.CreateEffect(c)
 	cannot_ss:SetType(EFFECT_TYPE_SINGLE)
 	cannot_ss:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)

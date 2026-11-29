@@ -114,6 +114,23 @@ export function deckPolicy(x){
  const boardPlan=board||has(hand,'Destiny Board')||has(back,'Destiny Board');
  const substitutes=new Set(['Beastking of the Swamps','King of the Swamp','Goddess with the Third Eye','Mystical Sheep #1','Versago the Destroyer','The Dark - Hex-Sealed Fusion']);
  const lowNormal=c=>!!(data(c).type&1)&&!!(data(c).type&16)&&lvl(c)<=3;
+ // The First Sarcophagus still has its line: Spirit of the Pharaoh, and each Sarcophagus not yet placed, in the hand or Deck.
+ const sarcPiecesLeft=()=>{const pool=[...hand,...q(p,L.DECK)],row=back.filter(face);
+  return has(pool,'Spirit of the Pharaoh')&&['The Second Sarcophagus','The Third Sarcophagus'].every(k=>has(row,k)||has(pool,k));};
+ // Thousand Energy (Pharaoh deck, 2026-11-28): +1000 to our face-up Level 2 Normal Monsters, all destroyed in the End Phase.
+ // The generic guess refused it ("destroy"). Main Phase 1 only, every monster of theirs face-up and beaten by a boosted
+ // attacker: for lethal, or a clearing trade worth clearly more than every Level 2 Normal Monster it costs.
+ const thousandEnergyValue=()=>{
+  if(e.player!==p||e.phase!==4||e.turn<=1||prompt?.to_bp===false||enemy.some(t=>!face(t)))return -1;
+  const lv2=live(own).filter(x=>(data(x).type&0x4011)===0x11&&lvl(x)===2),ready=lv2.filter(battleReady).map(x=>atk(x)+1000).sort((a,b)=>a-b);
+  if(ready.length<2)return -1;
+  let gain=0,dmg=0;
+  for(const t of [...enemy].sort((a,b)=>guard(b)-guard(a))){const i=ready.findIndex(a=>a>guard(t));if(i<0)return -1;gain+=value(t);if(t.position&1)dmg+=ready[i]-guard(t);ready.splice(i,1);}
+  dmg=battleDamage(dmg+ready.reduce((s,a)=>s+a,0));
+  if(dmg>=e.lp[1-p])return 130;
+  return enemy.length&&gain+dmg/2>=lv2.reduce((s,x)=>s+value(x),0)+1500?90:-1;
+ };
+ const guard=t=>(t.position&1)?atk(t):(t.defense??data(t).defense??0);
  const rescueCatTargets=()=>q(p,L.DECK).filter(x=>monster(x)&&race(x)==='Beast'&&lvl(x)<=3);
  const ojamaMissing=()=>['Ojama Green','Ojama Yellow','Ojama Black'].filter(part=>!own.some(x=>face(x)&&name(x)===part));
  const raEffectName=c=>e.description?.(c.description)||'';
@@ -217,10 +234,41 @@ export function deckPolicy(x){
   }
   if(n==='Human-Wave Tactics')return chain&&e.phase===512&&free>0&&q(p,L.DECK).some(lowNormal)?95:-1;
   if(n==='Enchanting Fitting Room'){const deck=q(p,L.DECK),top=e.deckReversed?deck.slice(-4):deck.slice(0,4);return e.lp[p]>800&&free>0&&top.some(lowNormal)?100:-1;}
+  // Pharaoh Aknamkanon deck (Badaaron's Discord suggestion, 2026-11-28). The First Sarcophagus has no effect on
+  // activation, so the generic guess never flipped it (4222 offers, 0 uses): flip it as soon as it can be, while the
+  // Second, Third and Spirit of the Pharaoh can still come from the hand or Deck. One face-up copy is enough.
+  if(n==='The First Sarcophagus'){
+   if(c.location!==L.SZONE||face(c)||back.some(x=>face(x)&&name(x)===n))return -1;
+   return sarcPiecesLeft()?120:-1;
+  }
+  // Great Dezard after its second battle kill: Tribute it for Fushioh Richie (2600, negates targeting Spells/Traps). The
+  // engine only offers it once the condition is met and Richie is in the hand or Deck (Badaaron, 2026-11-28).
+  if(n==='Great Dezard')return c.location===L.MZONE&&!chain?130:-1;
+  if(n==='Fushioh Richie'&&c.location===L.MZONE){
+   // Its effects by description index: 1 = flipped face-up, Special Summon a Zombie from our GY; 0 = turn itself
+   // face-down. The core offers both through the chain prompt: "yes to any chain" set it face-down again right after
+   // every Flip Summon, in Main Phase 1, so it never attacked (deck trace, 2026-11-28). A generic prompt is the trigger.
+   const option=Number(BigInt(c.description||0)&0xfffffn);
+   if(option===1)return 90;
+   if(option!==0)return null;
+   // Turning itself face-down only pays in Main Phase 2 with a Zombie to revive on its next Flip Summon, and when no
+   // face-up monster of theirs beats its 2900 DEF (face-down it also loses its Spell/Trap negation).
+   const zombie=grave.some(x=>monster(x)&&race(x)==='Zombie'&&name(x)!=='Spirit of the Pharaoh'&&!(data(x).type&0x40));
+   return e.player===p&&e.phase===256&&face(c)&&zombie&&free>0&&!live(enemy).some(t=>monster(t)&&atk(t)>=2900)?70:-1;
+  }
+  // Spirit of the Pharaoh's Summon trigger brings back up to 4 Level 2 Zombie Normal Monsters.
+  if(n==='Spirit of the Pharaoh')return c.location===L.MZONE?100:-1;
+  if(n==='Thousand Energy')return thousandEnergyValue();
   if(n==='Terraforming')return (archfiendBody||archfiendDeck())&&q(p,L.DECK).some(x=>name(x)==='Pandemonium')?95:-1;
   if(n==='Pandemonium')return archfiendBody||archfiendDeck()?90:-1;
   if(n==='Frontline Base'){
-   const unionInHand=hand.some(x=>x.code!==c.code&&(data(x).type&1024)&&lvl(x)<=4);
+   // A Union with a partner on the field, or a free body for a Panther Warrior with nothing else to Tribute: Second Goblin
+   // was dumped with no Giant Orc and none was left when one came (2026-11-28). Placing the Base itself costs nothing.
+   const fodder=[...own,...hand].some(x=>name(x)==='Panther Warrior')&&!own.some(x=>name(x)!=='Panther Warrior'&&atk(x)<=2000);
+   // Only Unions that name their partner, while it can still come (Heavy Mech Support Platform takes any Machine). A partner
+   // held by Spellbinding Circle does not count: Second Goblin was equipped to a Circled Orc and lost with it (2026-11-29).
+   const waits=x=>{const names=[...cardText(x).matchAll(/"([^"]+)"/g)].map(m=>m[1]);return isUnion(x)&&names.length>0&&!unionPartners(x).some(t=>!attackBlocked(t,p))&&[...hand,...q(p,L.DECK)].some(y=>names.includes(name(y)))};
+   const unionInHand=hand.some(x=>x.code!==c.code&&(data(x).type&1024)&&lvl(x)<=4&&(c.location===L.HAND||fodder||!waits(x)));
    // The idle list's activate entry carries no position: read the live card, or a face-up Base refused every offer
    // (109 of 109 in the all-decks sweep, 2026-11-19).
    const live=back.find(x=>same(x,c))||c;
@@ -273,6 +321,20 @@ export function deckPolicy(x){
   if(n==='Polymerization')return fusionChoices(!!e.fusionSupport?.[p]&&e.fusionSupport[p]===e.turn).length?95:-1;
   if(n==='Cybernetic Fusion Support')return e.lp[p]>3000&&has(hand,'Polymerization')&&fusionChoices(true).some(a=>race(a.c)==='Machine'&&!fusionPlan(a.c))?110:-1;
   if(n==='Fusion Weapon')return live(own).some(c=>data(c).type&64&&lvl(c)<=6)?70:-1;
+  // Ritual Weapon: +1500 ATK/DEF on a Level 6 or lower Ritual Monster; Dokurorider with it is Ethan Shark's win condition
+  // (Kyky, Discord 2026-11-28). The generic Equip guess (45) lost to Violet Crystal (65), and a second copy went on an
+  // already equipped Dokurorider facing only Set monsters under Gravity Bind. A second copy waits for the next Dokurorider
+  // unless its 1500 wins a battle or the duel this turn (Ethan Shark deck review, 2026-11-28).
+  if(n==='Ritual Weapon'){
+   const armed=t=>back.some(b=>name(b)==='Ritual Weapon'&&same(b.equipCard||b.equip_card,t));
+   const rituals=live(own).filter(t=>(data(t).type&0x80)&&lvl(t)<=6&&!targetDies(t)&&(t.owner===undefined||t.owner===p));
+   if(!rituals.length)return -1;
+   if(rituals.some(t=>!armed(t)))return 90;
+   if(e.player!==p||e.phase!==4||prompt?.to_bp===false||e.battleProtected?.[1-p])return -1;
+   const guard=x=>(x.position&1)?atk(x):(x.defense??data(x).defense??0);
+   const swings=t=>battleReady(t)&&!(t.attack_count>0)&&(enemy.length?enemy.some(x=>face(x)&&atk(t)<=guard(x)&&atk(t)+1500>guard(x)):atk(t)<e.lp[1-p]&&atk(t)+1500>=e.lp[1-p]);
+   return rituals.some(swings)?85:-1;
+  }
   if(n==='Gatling Dragon'){
    // All heads must destroy a monster, including our own when targets run out.
    // Compare all four coin outcomes instead of treating any enemy as sufficient.
@@ -479,6 +541,16 @@ export function deckPolicy(x){
    const source=enemy.find(x=>face(x)&&x.code===e.effect.code);
    return source&&value(source)>=1000?98:-1;
   }
+  // Second Goblin, equipped: turn its Giant Orc back to Attack Position, which the Orc cannot do itself for two turns
+  // after attacking. In Main Phase 1 when the Orc can then attack (it goes back to Defense after the Battle Phase), in
+  // Main Phase 2 when 2200 ATK is a safer wall than 0 DEF. Never the unequip (Kyky's Sergei Ivanoff deck, Discord 2026-11-28).
+  if(n==='Second Goblin'&&c.location===L.SZONE){
+   const card=back.find(x=>same(x,c))||c,orc=own.find(x=>same(card.equipCard||card.equip_card,x));
+   if(Number(c.description)!==19086954*1048576+2||!orc||!face(orc)||(orc.position&1)||!mainPhase)return -1; // aux.Stringid(id,2): its position effect
+   const guard=t=>(t.position&1)?atk(t):(t.defense??data(t).defense??0);
+   if(e.phase===4&&prompt?.to_bp&&!attackBlocked(orc,p)&&(!enemy.length||enemy.some(t=>!face(t)||atk(orc)>guard(t))))return 85;
+   return enemy.every(t=>face(t)&&atk(t)<atk(orc))?75:-1;
+  }
   // Union monsters: equip onto a partner (the engine offers only legal equips); keep an equipped Union in place,
   // and keep it as a monster when it completes a contact fusion worth summoning instead.
   if(monster(c)&&isUnion(c))return c.location===L.MZONE&&mainPhase&&!q(p,L.EXTRA).some(f=>contactMaterials(f).includes(n)&&contactFusionUseful(f,contactMaterials(f).filter(m=>!live(own).some(x=>name(x)===m)&&prompt?.summons?.some(x=>name(x)===m))))?82:-1;
@@ -676,6 +748,59 @@ export function deckPolicy(x){
   if(n==='Release Restraint')return mainPhase&&own.some(x=>face(x)&&name(x)==='Gearfried the Iron Knight')&&[...hand,...deck].some(x=>name(x)==='Gearfried the Swordmaster')?90:-1;
   // A random die: only worth it against an attack that would otherwise finish us.
   if(n==='Roulette Spider')return chain&&incomingDamage()>=e.lp[p]?90:-1;
+  // Position swaps for Kyky's Sergei Ivanoff deck (Discord 2026-11-28): Zero Gravity, Labyrinth of Nightmare and Earthquake
+  // were never used. Giant Orc (2200/0) is stuck in Defense for two turns after attacking; card effects still turn it back.
+  if(n==='Zero Gravity'||n==='Labyrinth of Nightmare'||n==='Earthquake'){
+   const guard=t=>(t.position&1)?atk(t):(t.defense??data(t).defense??0),movable=t=>(prompt?.pos_changes||[]).some(x=>same(x,t));
+   // What our face-up Defense monsters gain by attacking instead: a locked Giant Orc counts 2200, a Sheep Token nothing.
+   // Outside our idle prompt nothing says which can switch back by hand: count only the ones that lock themselves.
+   const locked=t=>!(t.position&1)&&(prompt?.pos_changes?!movable(t):['Giant Orc','Goblin Attack Force','Spear Dragon'].includes(name(t)));
+   const unlock=live(own).filter(locked).reduce((s,t)=>s+Math.max(0,atk(t)-guard(t)),0);
+   if(n==='Zero Gravity'){
+    // Against an attack: the attacker goes to Defense and stops. Not when their face-up Defense monsters, which become
+    // attackers, hit as hard; not for small hits; not on top of our own answer (it was chained onto our Sakuretsu Armor).
+    if(chain&&incoming&&attacker&&face(attacker)&&(attacker.position&1)){
+     if((e.activeChain||[]).some(l=>!l.inactive&&l.player===p))return -1;
+     const fresh=live(enemy).filter(t=>!(t.position&1)&&!(t.attack_count>0)).reduce((s,t)=>s+Math.max(0,atk(t)),0);
+     // Monsters that lose nothing by dying count nothing: it saved a Set Sinister Serpent, Sangan or Mystic Tomato, and a
+     // Second Goblin with no Giant Orc to equip (sim review 2026-11-28).
+     const floater=t=>['Sinister Serpent','Sangan','Mystic Tomato','Witch of the Black Forest'].includes(name(t))||!!(data(t).type&0x4000)||name(t)==='Second Goblin'&&!live(own).some(x=>name(x)==='Giant Orc');
+     const t=incomingTarget,lost=t&&!floater(t)&&guard(t)<atk(attacker)?value(t):0;
+     return incomingDamage()+lost>=1000&&fresh<atk(attacker)?92:-1;
+    }
+    // At their End Phase: our locked monsters are back in Attack for our turn, and theirs cannot change back before it.
+    if(chain&&e.player!==p&&e.phase===512)return unlock>=1500?85:-1;
+    // Our Main Phase 1: unlock attackers, without stranding the ones that could not switch back (summoned this turn).
+    if(!chain&&e.player===p&&e.phase===4&&prompt?.to_bp){
+     const stuck=live(own).filter(t=>(t.position&1)&&!movable(t)).reduce((s,t)=>s+Math.max(0,atk(t)),0);
+     return unlock-stuck>=1500?80:-1;
+    }
+    return -1;
+   }
+   if(n==='Labyrinth of Nightmare'){
+    // Once face-up, each End Phase turns the turn player's face-up monsters: our Giant Orc that attacked is back in Attack
+    // by our End Phase, and their attackers spend our turn in Defense. Not with weak face-up defenders it would expose.
+    if(c.location===L.SZONE&&face(back.find(x=>same(x,c))||c))return -1;
+    const orcs=live(own).filter(t=>['Giant Orc','Goblin Attack Force','Spear Dragon'].includes(name(t))).length;
+    const weak=live(own).filter(t=>!(t.position&1)&&atk(t)<1000).length;
+    return orcs&&weak<=orcs?70:-1;
+   }
+   // Earthquake, Main Phase 1: their high-ATK, low-DEF monster becomes a target. Ours can switch back to Attack (checked in
+   // the core), except the ones summoned this turn, so it comes before the Normal Summon.
+   // Only real attackers: not under a lock card, no Boar Soldier (destroyed when summoned), no Panther Warrior without a
+   // Tribute, no summon that would be Set (DEF over ATK). It fired with nothing able to attack after (sim review 2026-11-28).
+   if(!mainPhase||e.phase!==4||!prompt?.to_bp)return -1;
+   if([...back,...theirBack].some(t=>face(t)&&['Gravity Bind','Level Limit - Area B','Messenger of Peace','Swords of Revealing Light',"Nightmare's Steelcage"].includes(name(t))))return -1;
+   const striker=t=>!/If this card is Normal Summoned, destroy this card/i.test(cardText(t))&&(name(t)!=='Panther Warrior'||own.some(x=>!same(x,t)&&atk(x)<=atk(t)))&&(t.location===L.MZONE||atk(t)>=(t.defense??data(t).defense??0));
+   const ready=[...live(own).filter(t=>(t.position&1)&&movable(t)&&!attackBlocked(t,p)),...(prompt?.summons||[]).filter(t=>lvl(t)<=4&&!attackBlocked(t,p,true))].filter(striker).map(t=>Math.max(0,projectedAttack(t)));
+   const hit=Math.max(0,...ready),stuck=live(own).filter(t=>(t.position&1)&&!movable(t)).reduce((s,t)=>s+Math.max(0,atk(t)),0);
+   const gain=Math.max(0,...live(enemy).filter(t=>(t.position&1)&&atk(t)>=hit&&guard({...t,position:4})<hit).map(value));
+   // Never after a real attacker was summoned this turn: Panther Warrior was summoned, then Earthquake left it in Defense
+   // (revised Sergei list, sim game 40, 2026-11-29). Earthquake comes first or not at all.
+   return gain>=1200&&stuck<1000?80:-1;
+  }
+  // Coach Goblin: a Normal Monster in hand (Tiger Axe here) goes under the Deck for a fresh card (2026-11-28).
+  if(n==='Coach Goblin')return chain&&deck.length>2&&hand.some(x=>(data(x).type&0x11)===0x11&&!exodiaPieces.has(x.code))?80:-1;
   if(n==='Meteor of Destruction')return e.lp[1-p]>3000?85:-1;
   if(n==='Stronghold the Moving Fortress'||n==='Swamp Mirrorer')return chain&&incoming&&free>0&&(!own.length||incomingDamage()>=700)?85:mainPhase&&free>0?60:-1;
   if(n==='Attack Guidance Armor')return chain&&incoming&&attacker&&face(attacker)&&value(attacker)>=1200?95:-1;
@@ -736,10 +861,23 @@ export function deckPolicy(x){
   if(n==='Juragedo')return raBoostScore(c)>=0?30000+raBoostScore(c):-100000;
   if(n==='Human-Wave Tactics')return ownCard&&c.location===L.DECK&&lowNormal(c)?30000+atk(c):-100000;
   if(n==='Enchanting Fitting Room')return ownCard&&lowNormal(c)?30000+atk(c):-100000;
+  // Gold Sarcophagus: The First Sarcophagus, else Great Dezard (Badaaron, 2026-11-28); a copy already held counts for less.
+  // The Second/Third Sarcophagus, Spirit of the Pharaoh and Fushioh Richie are fetched from the Deck by their lines:
+  // banished they stall them two turns (it banished Fushioh Richie, the top ATK, every time).
+  if(n==='Gold Sarcophagus'&&ownCard&&c.location===L.DECK){
+   const k=name(c),held=[...hand,...back,...own].some(x=>name(x)===k);
+   if(k==='The First Sarcophagus')return held?20000:60000;
+   if(k==='Great Dezard')return held?15000:50000;
+   if(['The Second Sarcophagus','The Third Sarcophagus','Spirit of the Pharaoh','Fushioh Richie'].includes(k))return -50000;
+  }
   // Any Field Spell from the Deck, Pandemonium first (T4 review, 2026-11-24: Terraforming was never used outside Archfiends).
   if(n==='Terraforming')return ownCard&&c.location===L.DECK&&(data(c).type&0x80000)?(name(c)==='Pandemonium'?50000:30000):-100000;
   if(n==='Pandemonium')return ownCard&&c.location===L.DECK&&monster(c)&&name(c).includes('Archfiend')?30000+atk(c):-100000;
   if(n==='Frontline Base')return ownCard&&c.location===L.HAND&&(data(c).type&1024)&&lvl(c)<=4?50000+projectedAttack(c):-100000;
+  // Last Will takes Second Goblin for a face-up Giant Orc that has no Union yet; it took Mystic Tomato (2026-11-28).
+  if(n==='Last Will'&&ownCard&&c.location===L.DECK&&name(c)==='Second Goblin'&&own.some(x=>face(x)&&name(x)==='Giant Orc'&&!back.some(t=>name(t)==='Second Goblin'&&same(t.equipCard||t.equip_card,x))))return 50000;
+  // Coach Goblin's cost: the weakest Normal Monster goes back (Tiger Axe before Battle Steer; revised Sergei list, 2026-11-29).
+  if(n==='Coach Goblin'&&ownCard&&c.location===L.HAND)return 10000-Math.max(0,atk(c));
   if(n==='Ninjitsu Art of Transformation')return ownCard&&[L.HAND,L.DECK].includes(c.location)&&monster(c)&&['Beast','Winged Beast','Insect'].includes(race(c))?30000+projectedAttack(c):-100000;
   // Level Up! sends the LV monster with the most to gain from a higher level, then summons the best higher level its text names.
   if(n==='Level Up!'){
@@ -801,9 +939,22 @@ export function deckPolicy(x){
   if(n==='Forgotten Temple of the Deep')return ownCard&&threatened(c)?100000:-100000;
   if(n==='Overpowering Eye')return ownCard&&race(c)==='Zombie'&&atk(c)<=2000&&!targetDies(own.find(x=>same(x,c))||c)?atk(c):-100000;
   if(['Fusion Weapon','Heavy Mech Support Platform','Orb of Yasaka','Mirror of Yata','Hydro Pressure Cannon'].includes(n))return ownCard?atk(c):-100000;
+  // Ritual Weapon goes on our own Ritual Monster that has none yet (Ethan Shark deck review, 2026-11-28).
+  if(n==='Ritual Weapon')return ownCard&&c.location===L.MZONE?atk(c)-(back.some(b=>name(b)==='Ritual Weapon'&&same(b.equipCard||b.equip_card,c))?3000:0):-100000;
   return null;
  }
  function specialOk(c){return !['The Winged Dragon of Ra','The Wicked Eraser','Doomcaliber Knight'].includes(name(c));}
- function setAllowed(c){return !board||name(c)==='Destiny Board';}
+ function setAllowed(c){
+  if(board&&name(c)!=='Destiny Board')return false;
+  // Pharaoh deck (Badaaron, 2026-11-28): a second First Sarcophagus or Human-Wave Tactics does nothing but fill a zone.
+  // Beside a First Sarcophagus, keep a zone for each Sarcophagus still to be placed, or Spirit of the Pharaoh never comes.
+  const n=name(c),row=back.filter(x=>x.location===L.SZONE&&(x.sequence??0)<5),zones=e.aiModifiers?.spellTrapZones??5;
+  if(['The First Sarcophagus','Human-Wave Tactics'].includes(n)&&row.some(x=>name(x)===n))return false;
+  if(n!=='The First Sarcophagus'&&row.some(x=>name(x)==='The First Sarcophagus')){
+   const missing=['The Second Sarcophagus','The Third Sarcophagus'].filter(k=>!row.some(x=>name(x)===k)).length;
+   if(sarcPiecesLeft()&&zones-row.length-1<missing)return false;
+  }
+  return true;
+ }
  return {activation,targetScore,fusionChoices,fusionPlan,setAllowed,setScore,specialOk,contactFusionUseful,contactMaterials};
 }

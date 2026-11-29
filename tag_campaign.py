@@ -132,6 +132,14 @@ class TagCampaign:
 
   return run.get('challenge_level')!=-1 and bool(pending(run) or ('dna_rewrite' in run.get('artifacts',[]) and not run.get('monster_type')))
 
+ # A Dueling Engine's victory deck still to choose holds both players in the shop, like a golden card: leaving without it
+ # left the choice pending, and the next duel then refused both players (IceRain on Discord, 2026-11-28).
+ def reward_waiting(self,seat):
+
+  offer=self.players[seat].get('reward_slots') or {}
+
+  return self.phase=='shop' and offer.get('kind')=='deck' and bool(offer.get('pending'))
+
  def require_shop(self,run):
 
   if self.phase!='shop':raise ValueError('The shop is closed.')
@@ -184,6 +192,8 @@ class TagCampaign:
 
   if intent=='next' and self.choice_waiting(seat):raise ValueError('Finish your Golden Card Sleeve or DNA Rewrite choice first.')
 
+  if intent=='next' and self.reward_waiting(seat):raise ValueError('Choose your reward deck first.')
+
   locks[seat]=intent
 
   if intent and locks[1-seat]==intent:
@@ -199,7 +209,7 @@ class TagCampaign:
  # A teammate still choosing a golden card holds both players in the shop; their choice completes the move.
  def try_leave(self):
 
-  if self.phase=='shop' and self.shopping['locks']==['next','next'] and not any(self.choice_waiting(s) for s in (0,1)):self.leave_shop();return True
+  if self.phase=='shop' and self.shopping['locks']==['next','next'] and not any(self.choice_waiting(s) or self.reward_waiting(s) for s in (0,1)):self.leave_shop();return True
 
   return False
 
@@ -341,6 +351,25 @@ class TagCampaign:
    run['boss_curse']=(shared['route_curses'].get(str(shared['routes'][0])) or [None])[0] if shared['routes'] else None
 
    run.pop('fallen_routes',None);run['opponent']=None;challenge_levels.suppress(run)
+
+  self.plan_bosses()
+
+ # Next-boss preview in Tag (Teq, Discord 2026-11-27): each seat's run plans its own seat's boss for this stretch, which
+ # the boss round's game.routes() then uses. Seat 1's ordinary routes are never drawn, so its plan is kept here, and no
+ # plan may be either duelist, a boss either player beat, or the other seat's planned boss (routes() above drops those).
+ def plan_bosses(self):
+  import boss_preview
+  if self.shared['round']>=content.RUN_LENGTH or (self.shared['round']+1)%3==0:return
+  base={r['character'] for r in self.players}|set(self.players[0].get('defeated_opponents',[]))|set(self.players[1].get('defeated_opponents',[]))
+  taken=set()
+  for seat,run in enumerate(self.players):
+   plan=boss_preview.planned(run)
+   if plan and (plan['opponent'] in base or plan['opponent'] in taken):run.pop('next_boss',None)
+   with self.scope(seat):
+    boss_preview.ensure_opponent(run,self.rng,game.route_choices,avoid=base|taken|set(run.get('routes') or ()))
+    boss_preview.ensure_curses(run,self.rng,game.boss_curse_block)
+   plan=boss_preview.planned(run)
+   if plan:taken.add(plan['opponent'])
 
  def reroll_boss(self,old):
 
@@ -622,7 +651,7 @@ class TagCampaign:
 
   # Each player's own victory rewards and opponent reveals don't depend on the teammate's; both screens are open at once.
   # The shop and the boss screen are shared too: carts, shop locks, boss rerolls and relic sales check their own state.
-  independent=request.get('action') in ('mark','marks','relic-lock','relic-banish','deck','auto','choose','ready','unready','golden-card','choose-monster-type','finale-vote','finale-skip','loop-vote','finale-mode','trade-vote','trade-send','trade-request','trade-cancel','trade-ack','reward-reroll','reward-accept','reveal-opponent','peek-deck','shop-cart','shop-lock','boss-reroll','sell-relic')
+  independent=request.get('action') in ('mark','marks','deck-slots','relic-lock','relic-banish','deck','auto','choose','ready','unready','golden-card','choose-monster-type','finale-vote','finale-skip','loop-vote','finale-mode','trade-vote','trade-send','trade-request','trade-cancel','trade-ack','reward-reroll','reward-accept','reveal-opponent','peek-deck','shop-cart','shop-lock','boss-reroll','sell-relic')
 
   if type(revision)!=int or revision>self.revision or (revision!=self.revision and not independent):raise ValueError('State changed. Refresh before trying again.')
 
@@ -645,6 +674,11 @@ class TagCampaign:
  def apply(self,seat,action,value):
 
   run=self.players[seat]
+
+  # Saved decks (deck_slots.py, user 2026-11-27): this player's own 3 slots, kept in their run. Any phase, like card marks.
+  if action=='deck-slots':
+   import deck_slots
+   run['deck_slots']=deck_slots.clean(run,value);return
 
   # Card marks (user, 2026-11-16): Yes 1 / No -1 / Maybe 0 for one card of this player's run. They only feed the
 
@@ -829,7 +863,8 @@ class TagCampaign:
 
     with self.scope(seat):game.update_profile(run)
 
-    self.sync();return
+    # A teammate already waiting on Next duel moves on with this choice, as with a golden card.
+    self.sync();self.try_leave();return
 
    if self.phase not in ('shop','complete'):raise ValueError('No victory rewards are available.')
 
@@ -980,7 +1015,13 @@ class TagCampaign:
 
   configurations=[]
 
+  import reward_slots
+
   for seat,run in enumerate(self.players):
+
+   # A deck choice left open by an older room (saved before reward_waiting) takes the first offered deck, so the duel
+   # starts instead of refusing both players.
+   reward_slots.settle(run)
 
    with self.scope(seat):
 

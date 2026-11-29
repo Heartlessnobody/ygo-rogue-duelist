@@ -74,11 +74,17 @@ for rd in (1,2):
  else:assert plan['opponent'] not in loaded['routes']
  again=g.load_run(1);assert again['next_boss']==plan,'the rolled plan was saved';checks+=1
 
-# 6. Tag never keeps a plan.
+# 6. Tag plans too (Teq, Discord 2026-11-27): each seat's preview is the boss and curses that seat meets, never the
+# partner's duelist or the other seat's boss.
 from tag_campaign import TagCampaign
-p=storage.profile();t=TagCampaign([0,1],[p,p],seed=3);t.routes()
-# (A seat's run can still carry the plan new_run rolled before it became a Tag run; it is never used.)
-assert all(bp.planned(run) is None for run in t.players);checks+=1
+for seed in range(30):
+ p=storage.profile();t=TagCampaign([0,1],[p,p],seed=seed);t.routes()
+ plans=[bp.planned(run) for run in t.players];assert all(plans) and plans[0]['opponent']!=plans[1]['opponent'],plans
+ assert not {x['opponent'] for x in plans}&{r['character'] for r in t.players}
+ for run in t.players:run['round']=2
+ t.shared['round']=2;t.routes()
+ for s,run in enumerate(t.players):assert run['routes'][s]==plans[s]['opponent'] and run['route_curses'][str(plans[s]['opponent'])]==plans[s]['curses'],(seed,s,plans[s],run['routes'])
+checks+=1
 
 # 7. Loop 13 is the final loop; next_loop is all-or-nothing.
 fake=lambda **over:type('G',(),dict(dict(CHARACTERS=g.CHARACTERS,BY_ID=g.BY_ID,copy_deck=staticmethod(lambda run:None),engine_deck=staticmethod(lambda run:None),save=staticmethod(lambda run:None),routes=staticmethod(lambda run:None),restock=staticmethod(lambda run:None)),**over))
@@ -108,4 +114,4 @@ assert r['stage']=='complete' and r['loop']==12;checks+=1
 # Loop 12's challenger still leads on to loop 13.
 r=g.new_run(1,random.Random(5));g.auto_deck(r);r.update(stage='complete',round=9,loop=11,encore_won=True,defeated_opponents=[])
 endless.mark_final(r);assert 'final_loop' not in r;endless.next_loop(g,r);assert r['loop']==12 and r['next_boss']['loop']==12 and len(r['next_boss']['curses'])==1+36;checks+=1
-print(f'PASS next boss preview: rolled per stretch, used on its round, reroll replaces it, LVL 6 opening variants, old saves, Tag untouched; loop 13 is final ({checks} checks)')
+print(f'PASS next boss preview: rolled per stretch, used on its round, reroll replaces it, LVL 6 opening variants, old saves, Tag per seat; loop 13 is final ({checks} checks)')

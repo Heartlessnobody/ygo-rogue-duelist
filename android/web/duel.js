@@ -12,6 +12,25 @@ export {M,R,I,B,L,P};
 // Prompts a relic's own code can open (MobileDuel.trackPromptRelic). Turn flow and chain prompts are never a relic's.
 const RELIC_PROMPTS=new Set([M.SELECT_CARD,M.SELECT_YESNO,M.SELECT_OPTION,M.SELECT_POSITION,M.SELECT_PLACE,M.SELECT_DISFIELD,M.SELECT_TRIBUTE,M.SELECT_SUM,M.SELECT_UNSELECT_CARD,M.SELECT_COUNTER,M.SORT_CARD,M.ANNOUNCE_RACE,M.ANNOUNCE_ATTRIB,M.ANNOUNCE_CARD,M.ANNOUNCE_NUMBER]);
 export class MobileDuel extends DuelEngine {
+ // Room tool and cheat mode changes (room-admin.js, cheat-mode.js), applied between two answers at the same log step on both devices. Only direct
+ // state edits are safe while a prompt waits: Duel.SetLP from a Lua chunk, and a new card in the hand. Neither starts
+ // engine processing, so the waiting prompt stays valid; a new hand card can be used from the next prompt on.
+ // `side` is the engine player. The core keeps its last messages until the next process call, so only the tail is new.
+ adminApply(op){
+  const side=op.side,seen=this.core.duelGetMessage(this.h).length;
+  if(side!==0&&side!==1)throw Error('Invalid side.');
+  if(op.kind==='hand'){
+   if(!this.data[op.code])throw Error('Unknown card.');
+   this.core.duelNewCard(this.h,{code:op.code,team:side,duelist:0,controller:side,location:L.HAND,sequence:0,position:P.FACEDOWN_DEFENSE});
+  }else{
+   const amount=Math.max(0,Math.floor(Number(op.amount)||0));
+   const lp=op.kind==='damage'?`math.max(0,Duel.GetLP(${side})-${amount})`:op.kind==='heal'?`Duel.GetLP(${side})+${amount}`:op.kind==='set-lp'?String(amount):null;
+   if(lp===null)throw Error('Unknown duel change.');
+   this.core.loadScript(this.h,'shadow-room-admin.lua',`Duel.SetLP(${side},${lp})`);
+  }
+  for(const m of this.core.duelGetMessage(this.h).slice(seen)){this.onMessage?.(m);if(m.type===M.LPUPDATE)this.lp[m.player]=m.lp}
+  if(this.replayRecord)(this.replayRecord.admin??=[]).push({at:this.replayRecord.responses.length,op:{...op}});
+ }
  constructor(cards){super(cards);this.fieldKnowledge=new FieldKnowledge();this.rebornMonsters=new Map();this.resolvingChain=0}
  trackFusionMaterial(c,{selected=false,moved=false}={}){if(!c?.code||!(Number(this.data[Number(c.code)]?.type)&1))return;const key=[c.controller,c.location,c.sequence,c.code].join(':');let item=this.fusionMaterialCandidates.find(x=>x.key===key);if(!item){item={code:Number(c.code),key,selected:false,moved:false};this.fusionMaterialCandidates.push(item);this.fusionMaterialCandidateKeys.add(key)}item.selected||=selected;item.moved||=moved;}
  unknownDefense(c){return this.tributeSets?.has(this.fieldKnowledge.key(c))?2000:1000}
@@ -37,7 +56,7 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.SHUFFLE_SET_CARD)for(const c of m.cards||[]){memory.delete(key(c.from));memory.delete(key(c.to));}
   }
  }
- start(...args){this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;return super.start(...args)}
+ start(...args){this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;return super.start(...args)}
  // Ordeal of a Traveler shows its controller's random hand card to the attacker, and the hand is shuffled after.
  // ordealKnown[side] holds codes of distinct cards in that side's hand the other side has seen this way. Cards that
  // join the hand only add unknowns; a card leaving face-up drops its code; one leaving unseen (Set, to the deck,
@@ -72,6 +91,58 @@ export class MobileDuel extends DuelEngine {
  }
  // The opponent's hand codes the CPU has seen through Ordeal, when they account for every card in it.
  ordealHand(side){const known=this.ordealKnown?.[side]||[];const n=this.query(side,L.HAND).filter(Boolean).length;return n&&known.length===n?known:null;}
+ // Hand cards the other player has been shown (Paul McGregor deck review, 2026-11-28; a Discord player asked whether the
+ // CPU sees their hand: it only remembers what was revealed). handSeen[side].codes: codes seen in that hand, replaced by a
+ // look at the whole hand (Great Phantom Thief, Mind Crush), added to by a single reveal (a searched card). gone: cards
+ // that left that hand unseen since (Set, back to the Deck, to the other hand), any of which may have been a seen one. A
+ // card leaving face-up drops its code. Only CONFIRM_CARDS and public moves feed it, never the engine's hidden codes.
+ handMemory(m){
+  const seen=this.handSeen??=[{codes:[],gone:0},{codes:[],gone:0}];
+  if(m.type===M.CONFIRM_CARDS)for(const side of [0,1]){
+   if(side===m.player)continue;
+   const shown=(m.cards||[]).filter(c=>c.location===L.HAND&&c.controller===side&&c.code).map(c=>c.code);if(!shown.length)continue;
+   if(shown.length>=this.query(side,L.HAND).filter(Boolean).length)seen[side]={codes:shown,gone:0};
+   else for(const code of new Set(shown)){const need=shown.filter(x=>x===code).length;for(let have=seen[side].codes.filter(x=>x===code).length;have<need;have++)seen[side].codes.push(code);}
+  }
+  if(m.type===M.TAG_SWAP&&seen[m.player])seen[m.player]={codes:[],gone:0};
+  if(m.type===M.MOVE&&m.from?.location===L.HAND&&seen[m.from.controller]?.codes.length){
+   const memo=seen[m.from.controller],to=m.to||{};
+   if(to.location===L.GRAVE||[L.REMOVED,L.MZONE,L.SZONE].includes(to.location)&&!!(to.position&5)){const i=memo.codes.indexOf(m.card);if(i>=0)memo.codes.splice(i,1);}
+   else memo.gone++;
+   if(memo.gone>=memo.codes.length)seen[m.from.controller]={codes:[],gone:0};
+  }
+ }
+ // What `viewer` knows of side's hand: sure = code -> copies certainly there now (a revealed or public card, or a seen copy
+ // beyond the unseen departures); maybe = codes seen there that may since have left unseen; kept/seen = how many of the seen
+ // cards are surely still there out of how many were seen (4 seen and 1 Set since: at least 3 of the 4 remain).
+ knownHand(viewer,side){
+  const sure=new Map(),maybe=new Set(),count=(list,code)=>list.filter(x=>x===code).length;
+  const memo=side===viewer?null:this.handSeen?.[side];
+  const shown=this.query(side,L.HAND).map((c,sequence)=>c&&{...c,controller:side,location:L.HAND,sequence}).filter(c=>c&&this.handRevealed(viewer,c)).map(c=>c.code);
+  for(const code of new Set([...shown,...(memo?.codes||[])])){
+   const n=Math.max(count(shown,code),memo?count(memo.codes,code)-memo.gone:0);
+   if(n>0)sure.set(code,n);else maybe.add(code);
+  }
+  return {sure,maybe,kept:memo?Math.max(0,memo.codes.length-memo.gone):0,seen:memo?.codes.length||0};
+ }
+ // Great Phantom Thief and Mind Crush name a card: one known to be in their hand (most copies, then the most dangerous),
+ // then one seen there earlier, then a guess from the cards they have shown (field, Graveyard, banished) that they may hold
+ // another copy of. Never a hidden card. null: no name to suggest.
+ handNamePick(m,p){
+  const allowed=new Map(this.choices(m).filter(c=>c.code).map(c=>[Number(c.code),c.response]));if(!allowed.size)return null;
+  const {sure,maybe}=this.knownHand(p,1-p);
+  const danger=code=>{const d=this.data[code]||{};return d.type&1?Math.max(d.attack||0,d.defense||0):1800};
+  const best=codes=>codes.filter(code=>allowed.has(Number(code))).sort((a,b)=>((sure.get(b)||1)*danger(b)-(sure.get(a)||1)*danger(a))||a-b)[0];
+  const known=best([...sure.keys()])??best([...maybe]);
+  if(known!==undefined)return allowed.get(Number(known));
+  const shown=[L.GRAVE,L.MZONE,L.SZONE,L.REMOVED].flatMap(l=>this.query(1-p,l)).filter(c=>c?.code&&(c.location===L.GRAVE||c.position&5)&&!(this.data[c.code]?.type&0x4000)&&(c.owner??1-p)===1-p).map(c=>c.code);
+  const counts=new Map();for(const code of shown)counts.set(code,(counts.get(code)||0)+1);
+  const pool=[...counts].filter(([code,n])=>n<3&&allowed.has(Number(code))).sort((a,b)=>a[0]-b[0]);
+  if(!pool.length)return null;
+  let hash=(this.reasoningSeed^Math.imul(this.turn,2654435761)^Math.imul(this.handNameGuesses=(this.handNameGuesses||0)+1,2246822519))>>>0;
+  hash=Math.imul(hash^(hash>>>16),0x7feb352d);hash=(hash^(hash>>>15))>>>0;
+  return allowed.get(Number(pool[hash%pool.length][0]));
+ }
  handRevealed(viewer,c){return !!c?.code&&(!!c.isPublic||!!c.is_public||this.revealedHands?.[viewer]?.[c.controller+':'+c.sequence]===c.code);}
  // A relic's prompt names its relic, whatever the motion settings (Discord, Deds, 2026-11-21: several relics asked at
  // the start of a duel and the art cue alone was skipped). passives.py sends a relic hint just before each relic prompt:
@@ -168,6 +239,7 @@ export class MobileDuel extends DuelEngine {
    if(!ordeal&&m.player===0){const shown=(m.cards||[]).filter(c=>c.code);if(shown.length)this.visuals.push({kind:'reveal',audience:0,cards:shown.map(c=>({...c})),text:(this.effect?.code?this.name(this.effect.code):'Card effect')+' — revealed cards'});}
   }
   this.ordealMemory(m);
+  this.handMemory(m);
   if(m.type===M.SHUFFLE_HAND||m.type===M.TAG_SWAP||m.type===M.MOVE&&[m.from?.location,m.to?.location].includes(L.HAND)){
    const sides=[M.SHUFFLE_HAND,M.TAG_SWAP].includes(m.type)?[m.player]:[m.from?.controller,m.to?.controller];
    for(const known of this.revealedHands)for(const key of Object.keys(known))if(sides.includes(Number(key.split(':')[0])))delete known[key];
@@ -192,7 +264,9 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.NEW_PHASE)this.events.push({kind:'loss_source',card:0,battle:false});
   if(m.type===M.NEW_TURN){this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.battleOpen=false;this.chainedSinceAttack=false;}
   if(m.type===M.ATTACK){this.attackCard=m.card;this.attackTarget=m.target;if(m.card){const key=`${m.card.controller}:${m.card.sequence}`;(this.attacksThisTurn??=new Map()).set(key,(this.attacksThisTurn.get(key)||0)+1);}}
-  if([M.NEW_PHASE,M.DAMAGE_STEP_END,M.ATTACK_DISABLED].includes(m.type)){this.attackCard=null;this.attackTarget=null;}
+  // A battle command prompt means no attack is in progress: an attacker destroyed on declaration (Widespread Ruin, flag
+  // 2a0afff5, 2026-11-27) ends the attack without a damage step or ATTACK_DISABLED, which left the attack arrow up.
+  if([M.NEW_PHASE,M.DAMAGE_STEP_END,M.ATTACK_DISABLED,M.SELECT_BATTLECMD].includes(m.type)){this.attackCard=null;this.attackTarget=null;}
   if(m.type===M.ATTACK&&this.player===0){this.battleOpen=true;this.chainedSinceAttack=false;}
   if(m.type===M.CHAINING)this.chainedSinceAttack=true;
   if(m.type===M.CHAIN_END)this.chainedSinceAttack=false;
@@ -208,10 +282,19 @@ export class MobileDuel extends DuelEngine {
   // Each resolved copy is remembered with its turn, so the duel can show the turns left (the activation turn is turn 1).
   // Checked before the link is marked inactive just below.
   if(m.type===M.CHAIN_SOLVED){const x=this.activeChain?.find(c=>c.link===m.chain_size);if(x&&!x.inactive&&x.code===95308449)(this.finalCountdowns??=[]).push({player:x.player,turn:this.turn})}
+  // Once-per-turn protection from destruction by effects (The Seal of Orichalcos, flag ee24a4d9, 2026-11-27): a destroy
+  // effect that targeted a card and resolved without moving it spent that card's count this turn. The CPU reads it
+  // (smart_policy effectShieldSpent) so it aims at the card again only once the count is gone. Keyed by zone; a card
+  // leaving or entering the zone clears it.
+  if(m.type===M.CHAIN_SOLVING)this.solvingMoves=[];
+  if(m.type===M.MOVE){if(this.solvingMoves)this.solvingMoves.push(m.from);for(const z of [m.from,m.to])if(z)this.effectShieldUsed?.delete(`${z.controller}:${z.location}:${z.sequence}`);}
+  if(m.type===M.CHAIN_SOLVED){const x=this.activeChain?.find(c=>c.link===m.chain_size);
+   if(x&&!x.inactive&&/destroy/i.test(this.cards.get(x.code)?.desc||''))for(const t of x.targets||[])if(t&&!(this.solvingMoves||[]).some(z=>z&&z.controller===t.controller&&z.location===t.location&&z.sequence===t.sequence))(this.effectShieldUsed??=new Map()).set(`${t.controller}:${t.location}:${t.sequence}`,this.turn);
+   this.solvingMoves=null;}
   if([M.CHAIN_NEGATED,M.CHAIN_DISABLED,M.CHAIN_SOLVED].includes(m.type)){
    const link=this.activeChain?.find(c=>c.link===m.chain_size);if(link)link.inactive=true;
   }
-  if(m.type===M.CHAIN_END){this.activeChain=[];this.chainDepth=0;this.effect=null;this.materialSubject=null;}
+  if(m.type===M.CHAIN_END){this.activeChain=[];this.chainDepth=0;this.effect=null;this.materialSubject=null;this.materialSet=false;}
   // An effect that resolves outside any chain (Maharaghi's Draw Phase look) must not borrow an older card's name: the
   // reveal window was titled "Swords of Revealing Light" turns later (Discord, Eriko, 2026-11-18).
   if([M.NEW_PHASE,M.NEW_TURN].includes(m.type)&&!this.activeChain?.length)this.effect=null;
@@ -297,8 +380,8 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    const text=(m.player===0?'You':'Opponent')+' guessed '+(['Monster','Spell','Trap'][r.index]||this.description(m.options[r.index]));
    this.logs.unshift(text);this.visuals.push({kind:'announcement',text});
   }
-  if(m?.type===M.SELECT_IDLECMD&&[I.SELECT_SUMMON,I.SELECT_SPECIAL_SUMMON,I.SELECT_MONSTER_SET].includes(r.action)){const list=r.action===I.SELECT_SUMMON?m.summons:r.action===I.SELECT_SPECIAL_SUMMON?m.special_summons:m.monster_sets;this.materialSubject=list[r.index]?.code;}
-  if(m?.type===M.SELECT_CARD&&r.indicies?.length===1){const selected=m.selects[r.indicies[0]];if((this.data[selected?.code]?.type||0)&0xc0)this.materialSubject=selected.code;}
+  if(m?.type===M.SELECT_IDLECMD&&[I.SELECT_SUMMON,I.SELECT_SPECIAL_SUMMON,I.SELECT_MONSTER_SET].includes(r.action)){const list=r.action===I.SELECT_SUMMON?m.summons:r.action===I.SELECT_SPECIAL_SUMMON?m.special_summons:m.monster_sets;this.materialSubject=list[r.index]?.code;this.materialSet=r.action===I.SELECT_MONSTER_SET;}
+  if(m?.type===M.SELECT_CARD&&r.indicies?.length===1){const selected=m.selects[r.indicies[0]];if((this.data[selected?.code]?.type||0)&0xc0){this.materialSubject=selected.code;this.materialSet=false;}}
   const trackMaterial=c=>{if(!c?.code||![L.HAND,L.MZONE,L.GRAVE,L.REMOVED].includes(c.location))return;this.trackFusionMaterial(c,{selected:true})};if(m?.player===0&&[M.SELECT_CARD,M.SELECT_SUM].includes(m.type)&&Array.isArray(r.indicies))for(const index of r.indicies)trackMaterial(m.selects?.[index]);if(m?.player===0&&m.type===M.SELECT_UNSELECT_CARD&&Number.isInteger(r.index)){if(r.index<m.select_cards.length)trackMaterial(m.select_cards[r.index]);else{const c=m.unselect_cards[r.index-m.select_cards.length],key=c&&[c.controller,c.location,c.sequence,c.code].join(':');if(key){const item=this.fusionMaterialCandidates.find(x=>x.key===key);if(item)item.selected=false;}}}
 
   if(m?.type===M.SELECT_IDLECMD&&r.action===I.SELECT_ACTIVATE)this.effect={code:m.activates[r.index]?.code,player:m.player};
@@ -330,7 +413,8 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   try{
    let r=this.chooseDecision(m);
    // Nuvia the Wicked and Boar Soldier destroy themselves when Normal Summoned; they can still be Set (behaviour flag 2026-11-06).
-   if(m?.type===M.SELECT_IDLECMD&&r?.action===I.SELECT_SUMMON&&this.destroyedOnNormalSummon(m.summons[r.index])){
+   // Except Boar Soldier summoned on purpose to turn on Last Will (cpu-combos boarWillLine, 2026-11-28).
+   if(m?.type===M.SELECT_IDLECMD&&r?.action===I.SELECT_SUMMON&&this.destroyedOnNormalSummon(m.summons[r.index])&&smartContext(this,m.player,L,m).comboChoice(()=>true)?.id!=='boar-will'){
     const keep=m.summons.map((_,i)=>i).filter(i=>!this.destroyedOnNormalSummon(m.summons[i]));
     r=this.chooseDecision({...m,summons:keep.map(i=>m.summons[i])});
     if(r?.action===I.SELECT_SUMMON)r={...r,index:keep[r.index]};
@@ -415,11 +499,14 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    const choices=(m.select_cards||[]).map((c,i)=>({c:live(c)||c,i})).sort((a,b)=>smart.expendable(a.c)-smart.expendable(b.c));
    if(choices.length)return {type:R.SELECT_UNSELECT_CARD,index:choices[0].i};
   }
+  // Panther Warrior's cost: the cheapest by smart.pantherTributeCost, Sinister Serpent or a spent Giant Orc first (2026-11-28).
+  // The attacker is the one just declared (this.attacker): with two Panther Warriors the first one was judged, refused the
+  // other as too strong and cancelled the attack forever (sim game 10, 2026-11-28). A cancelled attack is not retried.
   if(m.type===M.SELECT_UNSELECT_CARD&&(this.name(this.effect?.code)==='Panther Warrior'||!this.effect&&this.selectionHint===500&&this.phase>=8&&this.phase<256&&this.attacker?.player===p&&this.name(this.attacker?.code)==='Panther Warrior'&&m.select_cards?.every(c=>c.controller===p&&c.location===L.MZONE))){
-   const attacker=own.find(c=>c.sequence===this.attackCard?.sequence&&this.name(c.code)==='Panther Warrior')||own.find(c=>this.name(c.code)==='Panther Warrior');
-   const choices=(m.select_cards||[]).map((c,i)=>({c:live(c)||c,i})).filter(x=>attacker&&smart.pantherTributeAllowed(attacker,x.c,!enemy.length)).sort((a,b)=>atk(a.c)-atk(b.c));
+   const seq=this.attacker?.player===p?this.attacker.sequence:this.attackCard?.sequence,attacker=own.find(c=>c.sequence===seq&&this.name(c.code)==='Panther Warrior')||own.find(c=>this.name(c.code)==='Panther Warrior');
+   const choices=(m.select_cards||[]).map((c,i)=>({c:live(c)||c,i})).filter(x=>attacker&&smart.pantherTributeAllowed(attacker,x.c,!enemy.length)).sort((a,b)=>smart.pantherTributeCost(a.c)-smart.pantherTributeCost(b.c));
    if(choices.length)return {type:R.SELECT_UNSELECT_CARD,index:choices[0].i};
-   if(m.can_cancel||m.can_finish)return {type:R.SELECT_UNSELECT_CARD,index:null};
+   if(m.can_cancel||m.can_finish){if(this.attacker?.player===p)this.cancelledAttacks?.set(p+':'+this.attacker.sequence,this.attackBoardKey());return {type:R.SELECT_UNSELECT_CARD,index:null};}
   }
   // Obelisk's cost: Tribute 2 other monsters, never Obelisk itself (flag 38896d7b, 2026-11-26: it Tributed itself and lost a
   // won game). The cheapest first, as for Enemy Controller.
@@ -590,7 +677,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    // Defense saves nothing when every visible attacker that beats its ATK also beats its DEF and pierces: it only adds
    // the piercing damage (flag e287cd5e: Nin-Ken Dog 1800/1000 went to Defense before a piercing 2300 Luster Dragon).
    const piercedAnyway=f=>{const beats=enemy.filter(x=>visible(x)&&(x.position&1)&&atk(x)>atk(f));return beats.length>0&&beats.every(x=>atk(x)>def(f)&&smart.pierce(x,1-p,true))};
-   const defend=boardLethal||attackPlan?-1:m.pos_changes.findIndex(c=>{const f=this.query(p,L.MZONE)[c.sequence];return f&&(f.position&1)&&smart.saferPosition(f)!==true&&!clearedFirst(f)&&!piercedAnyway(f)&&((this.name(f.code)==='Spirit Reaper'&&!smart.reaperDirectReady(f))||(smart.attackBlocked(f,p)&&def(f)>atk(f))||enemy.some(x=>(x.position&1)&&atk(x)>atk(f)))&&(this.name(f.code)==='Spirit Reaper'?!smart.reaperBattleReady(f):!(m.to_bp&&!smart.attackBlocked(f,p)&&enemy.some(x=>atk(f)>strength(x))));});
+   const defend=boardLethal||attackPlan?-1:m.pos_changes.findIndex(c=>{const f=this.query(p,L.MZONE)[c.sequence];return f&&(f.position&1)&&smart.saferPosition(f)!==true&&!clearedFirst(f)&&!piercedAnyway(f)&&/* Guarded by our back row (Paul McGregor deck review, 2026-11-28). */!smart.guardedRaider({controller:p,location:L.MZONE,...f,sequence:c.sequence})&&((this.name(f.code)==='Spirit Reaper'&&!smart.reaperDirectReady(f))||(smart.attackBlocked(f,p)&&def(f)>atk(f))||enemy.some(x=>(x.position&1)&&atk(x)>atk(f)))&&(this.name(f.code)==='Spirit Reaper'?!smart.reaperBattleReady(f):!(m.to_bp&&!smart.attackBlocked(f,p)&&enemy.some(x=>atk(f)>strength(x))));});
    if(defend>=0)return idle(I.SELECT_POS_CHANGE,defend);
    return idle(m.to_bp?I.TO_BP:I.TO_EP);
   }
@@ -665,11 +752,13 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    // Face-down monsters it cannot tell apart (Magical Hats; user, 2026-11-23, after idkjustputagoodname on Discord): when the
    // chosen attack target is a face-down card the CPU has not seen, it attacks a random one of the face-down cards that
    // look the same to it (same public DEF guess), so the decoys' real stats never steer it. Seeded like its other guesses.
+   // The count is per seat and starts at 0 each duel (2026-11-29): shared and never reset, the guess depended on the other
+   // seat's guesses and earlier duels, so the EDOPro adapter (one seat, fresh each duel) attacked the other face-down twin.
    if(targetAttack&&candidates.length>1&&candidates[0].score!==-Infinity){
     const unseen=x=>{const f=this.query(x.c.controller,L.MZONE)[x.c.sequence];return f&&!visible(f)&&!this.knownFieldCard(p,f)?f:null};
     const top=unseen(candidates[0]);
     if(top){const look=smart.hiddenDefense(top),twins=candidates.filter(x=>{const f=unseen(x);return f&&smart.hiddenDefense(f)===look});
-     if(twins.length>1){const hash=(this.reasoningSeed^Math.imul(this.turn,2654435761)^Math.imul(this.hiddenAttackGuesses=(this.hiddenAttackGuesses||0)+1,2246822519))>>>0,pick=twins[hash%twins.length];
+     if(twins.length>1){const hash=(this.reasoningSeed^Math.imul(this.turn,2654435761)^Math.imul((this.hiddenAttackGuesses||=[0,0])[p]=(this.hiddenAttackGuesses[p]||0)+1,2246822519))>>>0,pick=twins[hash%twins.length];
       pick.score=candidates[0].score;candidates.splice(candidates.indexOf(pick),1);candidates.unshift(pick)}}
    }let n=0,indicies=[];
    const held=new Set(this.query(p,L.HAND).filter(Boolean).map(c=>c.code));
@@ -710,6 +799,8 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    const index=four>=0&&hash%10<3?four:other[Math.floor(hash/10)%other.length]?.i??Math.max(0,four);
    return {type:R.ANNOUNCE_NUMBER,value:index};
   }
+  // Before this the name was the first card of the whole catalogue every time (Paul McGregor deck review, 2026-11-28).
+  if(m.type===M.ANNOUNCE_CARD&&['Great Phantom Thief','Mind Crush'].includes(this.name(this.effect?.code))){const pick=this.handNamePick(m,p);if(pick)return pick;}
   if(m.type===M.ANNOUNCE_CARD&&this.name(this.effect?.code)==='Question'){
    const allowed=this.choices(m),monsters=new Set(this.query(1-p,L.GRAVE).filter(c=>c&&(this.data[c.code]?.type&1)).map(c=>c.code));
    const guesses=allowed.filter(c=>monsters.has(c.code));

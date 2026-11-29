@@ -1,9 +1,10 @@
 import {replayVersion} from './replay-version.js';
 import {quotaExhausted,pauseForQuota,quotaPausedUntil,clearQuotaPause} from './quota-pause.js';
 const OPT_IN='ygo-cloud-saves-enabled';
-export function hasEarnedUnlock(profile){return (profile.unlocked||[]).some(id=>Number(id)!==0&&Number(id)!==1)||Object.values(profile.character_levels||{}).some(level=>Number(level)>=0)||['gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked'].some(k=>profile[k]===true);}
+export function hasEarnedUnlock(profile){return (profile.unlocked||[]).some(id=>Number(id)!==0&&Number(id)!==1)||Object.values(profile.character_levels||{}).some(level=>Number(level)>=0)||['gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked','shadow_betting_unlocked'].some(k=>profile[k]===true);}
 // LEGACY is the pre-v0.2.10 unencrypted backup identity; it is only read to delete that backup after migrating.
 const LEGACY='ygo-device-backup-v1',EXTRAS=['ygo-global-stats-v1','cpu-deck-suggestions-v1'];
+export const NOT_UPLOADED="This is this device's own code, and its save has not reached the cloud yet. Stay online for a minute, then try again.";
 const CODE='ygo-cloud-save-code-v1',STATE='ygo-cloud-save-state-v1',NOTICE='ygo-cloud-save-code-notice',SENT='ygo-cloud-save-sent-v1';
 // What decides whether a save is worth re-sending (2026-11-11): the save files and extras, minus the play-time
 // counter that ticks every minute. Kept on the device, so restarting the app does not force an upload.
@@ -114,6 +115,8 @@ export function createBackupClient({storage=localStorage,online=()=>navigator.on
   async fetchSave(text){
    const normal=normalizeCloudCode(text);if(!normal)throw Error('Enter your 10-character cloud save code, like K7QXM-4TB9R.');
    const {id,auth}=await cloudKeys(normal);const r=await post('load',{id,auth});
+   // This device's own code with nothing uploaded yet (Knightbloo, 2026-11-28): say so, and upload now.
+   if(r.status===404&&optedIn()&&normal===code()){clearTimer(timer);timer=null;schedule(1000);throw Error(NOT_UPLOADED)}
    if(r.status===404)throw Error('No cloud save matches this code. Check it and try again.');if(!r.ok)throw Error('Cloud save is unavailable right now. Try again later.');
    const {savedAt,blob}=await r.json(),backup=await openSave(normal,blob),recovery={format:'ygo-device-recovery-v1',backup};validateRecovery(recovery);
    return {code:normal,savedAt,recovery,summary:saveSummary(backup)};

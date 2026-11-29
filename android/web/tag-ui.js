@@ -1,6 +1,7 @@
 import {rewardIcon} from './reward-icons.js';
 import {RANDOM_PACK} from './random-cards.js';
 import {relicEyeIcon} from './relic-eye-icon.js';
+import {floppyIcon,deckSlots,slotFromDeck,deckFromSlot,withSlot,deckSlotsMarkup,saveOverMarkup} from './deck-slots.js';
 import {randomCharacterButton,pickRandomCharacter} from './random-character.js';
 import {frameLevelName,deckCardMarkup,deckStats,attributeOrder} from './feedback-ui.js';
 import {bountyBanner} from './bounty-banner.js';
@@ -42,6 +43,8 @@ import {relicImage,relicArtwork} from './ui-art.js';
 import {relicCard,relicLedger,permanentCurseEntries,fusionHint} from './relic-inspect.js';
 
 import {TagSession} from './tag-session.js';
+import {listingFields,listingBody,RoomBrowser,LIST_REFRESH} from './room-list.js';
+import {replayVersion} from './replay-version.js';
 import * as juice from './juice.js';
 import * as keeperTalk from './shopkeeper-talk.js';
 import {ownedBadge} from './shop-badges.js';
@@ -144,7 +147,7 @@ export class TagUI {
 
   this.root.innerHTML=`<section class="cursed-reward"><header><small>BOSS DEFEATED</small><h1>${!offer.picked?'Choose a shadow relic':offer.picked.length>1?'Choose a third shadow relic':'Choose a second shadow relic'}</h1><p>${v.seat!==0?'Your teammate is choosing your shared relic.':offer.picked?'Champion Trophy: choose 1 more, or skip it.':'Choose 1 relic for your shared pool.'}</p><p class="cursed-standing">${Number(v.run.lp||0).toLocaleString()} LP · ${Number(v.run.gold||0).toLocaleString()} coins</p></header><div class="cursed-options">${offer.options.map(key=>{const [name,,text]=this.content.artifacts[key];return `<article><h2>${esc(name)}</h2>${relicArtwork(relicImage(this.content.artifactInfo[key].art))}${cursedMarkup(key,text,this.content.artifactInfo[key]?.parts)}${fusionHint(this.content,key)}${button('Choose relic','cursed-choose',`data-relic="${key}" ${disabled}`)}</article>`}).join('')}</div><footer>${button('Reroll · Rerolls: '+offer.rerolls_left,'cursed-reroll',disabled||!offer.rerolls_left?'disabled':'')}${offer.picked?button(offer.picked.length>1?'Skip third relic':'Skip second relic','cursed-skip',disabled):v.run.easy?button('Skip shadow relic','cursed-skip',disabled):''}</footer></section>`;
   // Which battle this is (Discord, Septarium, 2026-11-21): the same VICTORIES strip as the opponent and shop screens.
-  mountRunProgress(this.root.querySelector('.cursed-reward'),v.run,{content:this.content});
+  mountRunProgress(this.root.querySelector('.cursed-reward'),v.run,{content:this.content,dialog:(t,h)=>this.dialog(t,h)});
 
  }
 
@@ -273,7 +276,7 @@ export class TagUI {
   const tradeVote=this.tab==='deck'&&r.round>0&&v.trade?.available!==false?button(v.trade?.status==='received'?'Cards received':`Trade ${v.trade?.votes.filter(Boolean).length||0}/2${v.trade?.votes[v.seat]?' ✓':''}`,v.trade?.status==='received'?'trade-receipt':'trade-vote',`class="tag-trade-vote" ${waiting||this.working?'disabled':''}`):'';
   const tradeTool=(inShop?button('Back to shop','shop-back','class="tag-back-shop"'):'')+tradeVote;
 
-  this.root.innerHTML=this.header(body+ready,tools+tradeTool+(this.tab==='deck'?button(relicEyeIcon,'relics','class="navigation-icon-button" aria-label="Relics" title="Relics"'):''),'tag-offline-draft'+(boss&&this.tab!=='deck'?' boss':''));if(this.tab!=='deck')mountRunProgress(this.root.querySelector('.tag-page'),r,{content:this.content});
+  this.root.innerHTML=this.header(body+ready,tools+tradeTool+(this.tab==='deck'&&!fixed&&!this.isCollector?button(`<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${floppyIcon}</svg>`,'deck-slots','class="navigation-icon-button" aria-label="Saved decks" title="Saved decks"'):'')+(this.tab==='deck'?button(relicEyeIcon,'relics','class="navigation-icon-button" aria-label="Relics" title="Relics"'):''),'tag-offline-draft'+(boss&&this.tab!=='deck'?' boss':''));if(this.tab!=='deck')mountRunProgress(this.root.querySelector('.tag-page'),r,{content:this.content,dialog:(t,h)=>this.dialog(t,h)});
 
   // Both bosses spin together; after a reroll only the new boss spins.
   if(boss&&this.tab!=='deck'&&!inShop){const key=JSON.stringify([r.round,r.routes]);if(this.bossRevealKey!==key){const seen=this.bossSeen?.round===r.round?this.bossSeen.routes:[],fresh=r.routes.filter(i=>!seen.includes(i));this.bossRevealKey=key;this.bossSeen={round:r.round,routes:[...r.routes]};playEncounterReveal({content:this.content,run:r,voice:bossNameVoice,opponents:fresh.length?fresh:r.routes,slot:true,...(this.spinOff()?{reduced:true}:{}),sound:this.sound,tickSound:this.tickSound,stopTick:this.stopTick,active:()=>this.alive&&this.view?.phase==='draft'}).catch(e=>this.error(e))}}
@@ -298,6 +301,20 @@ export class TagUI {
   try{await this.action('rejoin',{code:room.code,dataset:{}})}catch(error){this.status='';if([400,404,410].includes(error.status)||/room|seat/i.test(error.message))forgetRoom();this.error(error)}
  }
 
+ // Open listed rooms for the Join screen (room-list.js). Only the list is redrawn, so typing a code is never interrupted.
+ // Tag redraws inside its page, which drops the animated background: ask vector-backgrounds.js to choose it again (the
+ // Join screen shows the spell circle).
+ sceneChanged(){document.dispatchEvent(new Event('duel-background-change'))}
+ redrawRooms(){const list=this.root.querySelector('.room-list');if(list&&this.roomBrowser)list.outerHTML=this.roomBrowser.markup(this.content,'data-tag')}
+ async loadRooms(){
+  if(this.roomsLoading)return;this.roomsLoading=true;clearTimeout(this.roomsTimer);
+  try{const endpoint=(await this.endpoint()).replace(/\/$/,''),response=await fetch(endpoint+'/v2/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:replayVersion}),signal:AbortSignal.timeout(10000)}),data=await response.json();if(!response.ok)throw Error(data.error||'Room list unavailable.');(this.roomBrowser??=new RoomBrowser()).update(Array.isArray(data.rooms)?data.rooms:[])}
+  catch(error){(this.roomBrowser??=new RoomBrowser()).update(error instanceof Error?error:Error(String(error)))}
+  finally{this.roomsLoading=false}
+  if(this.screen!=='join'||this.session)return;
+  this.redrawRooms();
+  this.roomsTimer=setTimeout(()=>{if(this.screen==='join'&&!this.session&&this.root.isConnected)this.loadRooms()},LIST_REFRESH);
+ }
  async endpoint(){
 
   let config={};try{const response=await fetch('./multiplayer-config.json',{cache:'no-store'});if(response.ok)config=await response.json()}catch{}
@@ -337,7 +354,7 @@ export class TagUI {
 
    const keyboard=this.desktop?`<div class="tag-code-keyboard" role="group" aria-label="Room code keyboard">${['23456789','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(row=>`<div class="tag-key-row">${[...row].map(key=>button(key,'code-key',`data-key="${key}" aria-label="Type ${key}" ${this.working?'disabled':''}`)).join('')}</div>`).join('')}<div class="tag-key-row">${button('Backspace','code-delete',this.working?'disabled':'')}${button('Clear','code-clear',this.working?'disabled':'')}</div></div>`:'';
 
-   this.root.innerHTML=this.header(`<section class="tag-join-screen ${this.desktop?'tag-join-desktop':''}"><h2>Join a room</h2><label for="tag-code">Enter room code</label><input id="tag-code" ${this.desktop?'readonly inputmode="none"':''} maxlength="5" value="${esc(this.joinCode)}" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ABCDE" aria-label="Room code">${keyboard}<div>${button('Back','back')}${button(this.working?'Joining…':'Join','join-room',this.working?'disabled':'')}</div></section>`);const input=this.root.querySelector('#tag-code');input.addEventListener('input',()=>{this.joinCode=input.value.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,5);input.value=this.joinCode});input.addEventListener('keydown',e=>{if(e.key==='Enter')this.action('join-room',input).catch(error=>this.error(error))});return;
+   this.root.innerHTML=this.header(`<section class="tag-join-screen ${this.desktop?'tag-join-desktop':''}"><h2>Join a room</h2>${(this.roomBrowser??=new RoomBrowser()).markup(this.content,'data-tag')}<label for="tag-code">Enter room code</label><input id="tag-code" ${this.desktop?'readonly inputmode="none"':''} maxlength="5" value="${esc(this.joinCode)}" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ABCDE" aria-label="Room code">${keyboard}<div>${button('Back','back')}${button(this.working?'Joining…':'Join','join-room',this.working?'disabled':'')}</div></section>`);const input=this.root.querySelector('#tag-code');input.addEventListener('input',()=>{this.joinCode=input.value.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,5);input.value=this.joinCode});input.addEventListener('keydown',e=>{if(e.key==='Enter')this.action('join-room',input).catch(error=>this.error(error))});return;
 
   }
 
@@ -347,7 +364,7 @@ export class TagUI {
 
   const packArt=packs.length?packs.map((id,n)=>`<img data-tag="pack" data-pack="${id}" src="assets/packs/${id}.jpg" style="--n:${n}" alt="Starting pack">`).join(''):`<img src="assets/card-back.jpg" style="--n:1"><span>${c.copycat?'Borrowed deck':c.engine_deck?'Victory deck choices':'4 random packs'}</span>`;
 
-  this.root.innerHTML=this.header(`<div class="char-layout"><div class="roster tag-character-grid" style="--roster-rows:${Math.ceil(this.content.playable.length/6)}">${this.content.playable.map(i=>{const x=this.content.characters[i];return `<button class="portrait ${i===this.character?'selected':''} ${(this.profile.character_levels?.[i]??-1)>=5?'golden-complete':''} ${this.profile.unlocked.includes(i)?'':'locked'}" data-tag="character" data-id="${i}" data-completed-level="${this.profile.character_levels?.[i]??-1}" data-unlocked-level="${Math.min(6,(this.profile.character_levels?.[i]??-1)+1)}" aria-label="${esc(x.name)}" ${this.profile.unlocked.includes(i)?'':'disabled'}><img src="assets/${x.sprite}"><span>${esc(x.name)}</span></button>`}).join('')}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" style="background-image:url('assets/${c.background||`character-backgrounds/${this.character}.jpg`}')"><img src="assets/${c.sprite}"><h2>${esc(c.name)}</h2></div>${base.alternate&&!base.alternate.randomized?`<div class="variant-selector"><button data-tag="variant" data-id="0" class="${variant?'':'active'}">${esc(base.loadout_name||'Standard')}</button><button data-tag="variant" data-id="1" class="${variant?'active':''}" ${unlocked?'':'disabled'}>${esc(base.alternate.name)}</button>${unlocked?'':'<small>Beat Challenge LVL 2 or LVL -1</small>'}</div>`:''}<h3 class="loadout-heading">${c.copycat?'BORROWED DECK':c.engine_deck?'VICTORY DECK CHOICES':'GUARANTEED CARDS'}</h3><div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards">${(c.cards||[]).map(name=>{const id=this.content.cards.find(x=>x.name===name)?.id;return `<button data-tag="inspect" data-id="${id}" aria-label="Inspect ${esc(name)}"><img src="${this.image(id)}"></button>`}).join('')}</div></div><div class="starting-relic"><div class="starting-relic-art">${info?relicArtwork(relicImage(info.art)):relic==='none'?'':'<img class="random-relic" src="assets/card-back.jpg">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div></aside><label class="tag-level-label">Host LVL <select id="tag-level"><option value="easy" ${this.easy?'selected':''}>Easy</option>${this.profile.relicless_unlocked?`<option value="-1" ${!this.easy&&this.level===-1?'selected':''}>-1 · Disable all relics or curses</option>`:''}${Array.from({length:Math.min(6,(this.profile.character_levels?.[this.character]??-1)+1)+1},(_,i)=>`<option value="${i}" ${!this.easy&&i===this.level?'selected':''}>${i}</option>`).join('')}</select></label><div class="tag-connect-buttons">${button(this.working?'Creating…':'Host','host',`class="start-run" ${this.working?'disabled':''}`)}${button('Join','join',`class="start-run" ${this.working?'disabled':''}`)}</div></div></div>`,this.session?'':randomCharacterButton('data-tag="random-character"'),'character-select-page tag-offline-select');
+  this.root.innerHTML=this.header(`<div class="char-layout"><div class="roster tag-character-grid" style="--roster-rows:${Math.ceil(this.content.playable.length/6)}">${this.content.playable.map(i=>{const x=this.content.characters[i];return `<button class="portrait ${i===this.character?'selected':''} ${(this.profile.character_levels?.[i]??-1)>=5?'golden-complete':''} ${this.profile.unlocked.includes(i)?'':'locked'}" data-tag="character" data-id="${i}" data-completed-level="${this.profile.character_levels?.[i]??-1}" data-unlocked-level="${Math.min(6,(this.profile.character_levels?.[i]??-1)+1)}" aria-label="${esc(x.name)}" ${this.profile.unlocked.includes(i)?'':'disabled'}><img src="assets/${x.sprite}"><span>${esc(x.name)}</span></button>`}).join('')}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" style="background-image:url('assets/${c.background||`character-backgrounds/${this.character}.jpg`}')"><img src="assets/${c.sprite}"><h2>${esc(c.name)}</h2></div>${base.alternate&&!base.alternate.randomized?`<div class="variant-selector"><button data-tag="variant" data-id="0" class="${variant?'':'active'}">${esc(base.loadout_name||'Standard')}</button><button data-tag="variant" data-id="1" class="${variant?'active':''}" ${unlocked?'':'disabled'}>${esc(base.alternate.name)}</button>${unlocked?'':'<small>Beat Challenge LVL 2 or LVL -1</small>'}</div>`:''}<h3 class="loadout-heading">${c.copycat?'BORROWED DECK':c.engine_deck?'VICTORY DECK CHOICES':'GUARANTEED CARDS'}</h3><div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards">${(c.cards||[]).map(name=>{const id=this.content.cards.find(x=>x.name===name)?.id;return `<button data-tag="inspect" data-id="${id}" aria-label="Inspect ${esc(name)}"><img src="${this.image(id)}"></button>`}).join('')}</div></div><div class="starting-relic"><div class="starting-relic-art">${info?relicArtwork(relicImage(info.art)):relic==='none'?'':'<img class="random-relic" src="assets/card-back.jpg">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div></aside><label class="tag-level-label">Host LVL <select id="tag-level"><option value="easy" ${this.easy?'selected':''}>Easy</option>${this.profile.relicless_unlocked?`<option value="-1" ${!this.easy&&this.level===-1?'selected':''}>-1 · Disable all relics or curses</option>`:''}${Array.from({length:Math.min(6,(this.profile.character_levels?.[this.character]??-1)+1)+1},(_,i)=>`<option value="${i}" ${!this.easy&&i===this.level?'selected':''}>${i}</option>`).join('')}</select></label>${listingFields()}<div class="tag-connect-buttons">${button(this.working?'Creating…':'Host','host',`class="start-run" ${this.working?'disabled':''}`)}${button('Join','join',`class="start-run" ${this.working?'disabled':''}`)}</div></div></div>`,this.session?'':randomCharacterButton('data-tag="random-character"'),'character-select-page tag-offline-select');
 
   this.root.querySelector('#tag-level').addEventListener('change',async e=>{
    // Easy (user, 2026-11-25) is a run option, not a level: it is not remembered as the duelist's level (easy_mode.py).
@@ -394,7 +411,7 @@ export class TagUI {
   // Small screens show a short form, so the chip leaves the Edit deck button uncovered.
   const short=myLock&&theirLock!==myLock?'Waiting':theirLock?press[theirLock]+' ✓':s.choosing?.[1-seat]?'Choosing':'Together';
   const turn=`<span class="tag-shop-turn ${theirLock&&theirLock!==myLock?'your-turn':'teammate-turn'}" role="status" aria-live="polite" title="Buy, Reroll and Next duel happen when both players press them">${partnerArt}<b class="tag-turn-long">${doing}</b><b class="tag-turn-short" aria-hidden="true">${short}</b></span>`;
-  this.root.innerHTML=this.header(`<div class="shop-layout">${fixed?'':`<div class="shop-stock"><h3>${esc(r.shop_rerolls>0?'General stock':r.shop_reward?.label||'Featured stock')}</h3><div class="shelf singles-featured">${singles.slice(0,5).map(({x,i})=>product(x,i)).join('')}</div><h3 class="general-stock-heading">General stock</h3><div class="shelf singles-general" style="--single-columns:${Math.max(1,singles.length-5)}">${singles.slice(5).map(({x,i})=>product(x,i)).join('')}</div><h3>Booster packs${favouritesInStock(r.shop.filter(x=>x.kind==='pack'&&!x.sold&&isFavouritePack(x.id)).length)}</h3><div class="packs" style="--pack-columns:${r.shop.filter(x=>['pack','deck'].includes(x.kind)).length}">${favouritesFirst(r.shop.map((x,i)=>({x,i})).filter(({x})=>['pack','deck'].includes(x.kind)),({x})=>x.kind==='pack'?x.id:'').map(({x,i})=>product(x,i)).join('')}</div></div>`}<aside><div class="shop-counter"><button class="keeper secret-shopkeeper" data-tag="poke" aria-label="Shopkeeper"><img src="assets/shopkeeper.png" alt="Shopkeeper"><span class="keeper-hit" data-tag="poke" aria-hidden="true"></span></button><div class="shop-balance" aria-label="${coinLabel(r.gold)} gold"><img src="assets/ui/coins.png" alt=""><strong>${coinLabel(r.gold)}</strong></div>${buyButton}${rerollButton('shop-reroll-counter')}${fixedDeck(r,c)?button('View deck','view-deck','class="shop-edit-deck"'):button('Edit deck','deck','class="shop-edit-deck"')}${nextButton}</div>${r.challenge_level===-1?'':`<h3>Relics${fixed?' — relics only':''}</h3><div class="relics">${r.shop.map((x,i)=>x.kind==='artifact'?product(x,i):'').join('')}</div>`}<div class="shop-reference-buttons">${button('Coin scorecard','scorecard')}${button('Relics','relics')}${rerollButton('shop-reroll-landscape')}</div></aside></div>`,turn+`<span class="shop-header-lp">${r.lp.toLocaleString()} LP</span>`,'shop shop-compact tag-shop'+(fixed?' relic-only-shop':'')+(r.challenge_level===-1?' relicless-shop':''));mountRunProgress(this.root.querySelector('.tag-page'),r,{content:this.content},{shop:true});polishShop(this.root,'tag:'+this.session?.code+':'+r.started_at,r.gold);
+  this.root.innerHTML=this.header(`<div class="shop-layout">${fixed?'':`<div class="shop-stock"><h3>${esc(r.shop_rerolls>0?'General stock':r.shop_reward?.label||'Featured stock')}</h3><div class="shelf singles-featured">${singles.slice(0,5).map(({x,i})=>product(x,i)).join('')}</div><h3 class="general-stock-heading">General stock</h3><div class="shelf singles-general" style="--single-columns:${Math.max(1,singles.length-5)}">${singles.slice(5).map(({x,i})=>product(x,i)).join('')}</div><h3>Booster packs${favouritesInStock(r.shop.filter(x=>x.kind==='pack'&&!x.sold&&isFavouritePack(x.id)).length)}</h3><div class="packs" style="--pack-columns:${r.shop.filter(x=>['pack','deck'].includes(x.kind)).length}">${favouritesFirst(r.shop.map((x,i)=>({x,i})).filter(({x})=>['pack','deck'].includes(x.kind)),({x})=>x.kind==='pack'?x.id:'').map(({x,i})=>product(x,i)).join('')}</div></div>`}<aside><div class="shop-counter"><button class="keeper secret-shopkeeper" data-tag="poke" aria-label="Shopkeeper"><img src="assets/shopkeeper.png" alt="Shopkeeper"><span class="keeper-hit" data-tag="poke" aria-hidden="true"></span></button><div class="shop-balance" aria-label="${coinLabel(r.gold)} gold"><img src="assets/ui/coins.png" alt=""><strong>${coinLabel(r.gold)}</strong></div>${buyButton}${rerollButton('shop-reroll-counter')}${fixedDeck(r,c)?button('View deck','view-deck','class="shop-edit-deck"'):button('Edit deck','deck','class="shop-edit-deck"')}${nextButton}</div>${r.challenge_level===-1?'':`<h3>Relics${fixed?' — relics only':''}</h3><div class="relics">${r.shop.map((x,i)=>x.kind==='artifact'?product(x,i):'').join('')}</div>`}<div class="shop-reference-buttons">${button('Coin scorecard','scorecard')}${button('Relics','relics')}${rerollButton('shop-reroll-landscape')}</div></aside></div>`,turn+`<span class="shop-header-lp">${r.lp.toLocaleString()} LP</span>`,'shop shop-compact tag-shop'+(fixed?' relic-only-shop':'')+(r.challenge_level===-1?' relicless-shop':''));mountRunProgress(this.root.querySelector('.tag-page'),r,{content:this.content,dialog:(t,h)=>this.dialog(t,h)},{shop:true});polishShop(this.root,'tag:'+this.session?.code+':'+r.started_at,r.gold);
   requestAnimationFrame(()=>{keeperTalk.placeHitArea(this.root.querySelector('.secret-shopkeeper'));keeperTalk.place()});
   // He greets each shop visit once the duel's card reward is done, like in solo play.
   const visit=[this.session?.code,r.started_at,r.loop,r.round].join(':');if(visit!==this.shopVisit&&!r.reward_slots?.pending){this.shopVisit=visit;keeperTalk.say('welcome')}
@@ -549,7 +566,7 @@ export class TagUI {
 
   if(action==='back'){
 
-   if(!this.session&&this.screen==='join'){this.screen='select';this.status='';this.render();return}
+   if(!this.session&&this.screen==='join'){this.screen='select';this.status='';this.render();this.sceneChanged();return}
 
    if(!this.session||(this.session.seat??this.session.peer.seat)!==0||(this.view&&this.view.phase!=='lobby'))return;
 
@@ -569,7 +586,11 @@ export class TagUI {
 
   }
 
-  if(action==='join'){this.screen='join';this.status='';this.render();return}
+  if(action==='join'){this.screen='join';this.status='';(this.roomBrowser??=new RoomBrowser()).reset();this.render();this.sceneChanged();this.loadRooms();return}
+  // Room list (room-list.js): a listed room joins like a typed code.
+  if(action==='room-refresh'){this.loadRooms();return}
+  if(action==='room-page'){this.roomBrowser?.setPage(el.dataset.page);this.redrawRooms();return}
+  if(action==='join-listed'){if(this.working||!/^[A-Z2-9]{5}$/.test(el.dataset.code||''))return;this.joinCode=el.dataset.code;return this.action('join-room',el)}
 
   if(action==='finale-mode'||action==='finale-pick'){this.working=true;try{await this.session.request(action,action==='finale-mode'?el.dataset.mode:Number(el.dataset.index))}finally{this.working=false;this.render()}return}
 
@@ -580,7 +601,7 @@ export class TagUI {
 
   if(action==='sell-relic'){if(this.view.paused||!this.session.connected)return;this.working=true;try{const result=await this.session.request('sell-relic',el.dataset.relic);this.notice?.(`Sold ${this.content.artifacts[result.relic]?.[0]||'relic'} for ${result.coins} coins.`)}finally{this.working=false;this.render()}if(document.querySelector('#modal[open] .relic-ledger'))this.relicsDialog();return}
   if((action==='shop-lock'||action==='select')&&/changed their picks/.test(this.status))this.status='';
-  if(action==='shop-lock'){const v=this.view;if(v.paused||!this.session.connected||v.phase!=='shop')return;this.working=true;try{await this.flushCart();const intent=this.view.shopping?.locks?.[this.view.seat]===el.dataset.intent?null:el.dataset.intent;await this.session.request('shop-lock',{intent,cartRev:this.view.shopping?.cartRev});playUISound('shop-select')}finally{this.working=false;if(this.alive&&this.view?.phase!=='duel')this.render()}return}
+  if(action==='shop-lock'){const v=this.view;if(v.paused||!this.session.connected||v.phase!=='shop')return;if(el.dataset.intent==='next'&&v.run.reward_slots?.kind==='deck'&&v.run.reward_slots.pending){this.showRewards?.();return}this.working=true;try{await this.flushCart();const intent=this.view.shopping?.locks?.[this.view.seat]===el.dataset.intent?null:el.dataset.intent;await this.session.request('shop-lock',{intent,cartRev:this.view.shopping?.cartRev});playUISound('shop-select')}finally{this.working=false;if(this.alive&&this.view?.phase!=='duel')this.render()}return}
 
   if(action==='start'){this.working=true;try{await this.session.request('start')}finally{this.working=false;this.render()}return}
 
@@ -604,10 +625,11 @@ export class TagUI {
 
    }});
 
-   const room=await this.session[action==='host'?'host':'join'](...(action==='join-room'||action==='rejoin'?[code]:[]));localStorage.setItem('tag-last-code',room.code);
+   const listing=action==='host'?listingBody(this.content.characters[this.character]?.name):{};
+   const room=await this.session[action==='host'?'host':'join'](...(action==='join-room'||action==='rejoin'?[code]:[listing.listed?{...listing,version:replayVersion,character:this.character,level:this.easy?0:this.level,...(this.easy?{easy:true}:{})}:{}]));localStorage.setItem('tag-last-code',room.code);
    if(action!=='rejoin')rememberRoom({code:room.code,character:this.character,variant:this.chosenVariant(),level:this.level,easy:!!this.easy,started:false});
 
-   }catch(error){this.session?.peer.suspend();this.session=null;throw error}finally{this.working=false;this.render()}return;
+   }catch(error){this.session?.peer.suspend();this.session=null;throw error}finally{this.working=false;this.render();this.sceneChanged()}return;
 
   }
 
@@ -645,6 +667,10 @@ export class TagUI {
 
   if(action==='select'){const v=this.view,stock=v.run.shop[index],theirs=v.shopping?.carts?.[1-v.seat]||[];if(!stock||stock.sold||v.phase!=='shop'||!this.session.connected||v.paused||theirs.includes(index))return;if((this.content.characters[v.run.character].copycat||this.content.characters[v.run.character].engine_deck)&&stock.kind!=='artifact')return;if(this.selection.has(index))this.selection.delete(index);else{if(stock.price+[...this.selection,...theirs].reduce((n,i)=>n+(v.run.shop[i]?.price||0),0)>v.run.gold){playUISound('count-coins');throw Error('Not enough gold for both carts')}this.selection.add(index)}playUISound('shop-select');this.render();this.queueCart();return}
 
+  // Saved decks (deck-slots.js, user 2026-11-27): this player's own 3 slots, kept in their run by the host (deck-slots action).
+  if(action==='deck-slots'){if(this.view?.run)this.dialog('Saved decks',this.deckSlotsWindow());return}
+  if(action==='deck-slot-save'||action==='deck-slot-overwrite'){const n=Number(el.dataset.slot),r=this.view?.run;if(!r||!this.session?.connected)return;if(action==='deck-slot-save'&&deckSlots(r)[n]){this.dialog(`Save over Deck ${n+1}?`,saveOverMarkup(n,button));return}const slots=withSlot(r,n,slotFromDeck(r.pool,r.selected));this.working=true;try{await this.session.request('deck-slots',slots);r.deck_slots=slots}finally{this.working=false}this.dialog('Saved decks',this.deckSlotsWindow());this.toast?.(`Deck ${n+1} saved.`);return}
+  if(action==='deck-slot-load'){const n=Number(el.dataset.slot),v=this.view,r=v?.run,slot=r&&deckSlots(r)[n];if(!slot||fixedDeck(r,this.content.characters[r.character])||!['draft','shop'].includes(v.phase))return;document.querySelector('#modal')?.close();if(v.phase==='draft'&&v.ready[v.seat])await this.unlockForEdit();this.editDeck(deckFromSlot(r.pool,slot));playUISound('deck-select');this.render();this.toast?.(`Deck ${n+1} loaded.`);return}
   if(action==='deselect-all'){this.dialog('Deselect all?',`<p>Take every card out of your deck?</p>${button('Deselect all','deselect-all-confirm','class="primary"')}`);return}
 
   if(action==='deselect-all-confirm'){document.querySelector('#modal')?.close();const c=this.content.characters[this.view.run.character];if(fixedDeck(this.view.run,c))return;if(this.view.phase==='draft'&&this.view.ready[this.view.seat])await this.unlockForEdit();this.editDeck([]);this.render();return}
@@ -722,6 +748,7 @@ export class TagUI {
   paintMarks(this.root,v.run,id);playUISound('deck-select');this.marking=true;
   try{await this.session.request('mark',[id,next]);this.onRunMark(v.run.character,id,next)}catch(error){if(this.view===v){v.run.card_marks=old;paintMarks(this.root,v.run,id)}this.error(error)}finally{this.marking=false}
  }
+ deckSlotsWindow(){const r=this.view.run;return deckSlotsMarkup({run:r,pool:r.pool,selected:r.selected,lookup:id=>this.cardById(id),image:this.image,action:button})}
  async unlockForEdit(){this.working=true;try{await this.session.request('unready')}finally{this.working=false}}
 
  saveDraft(){
@@ -792,6 +819,9 @@ export class TagUI {
   if(view.phase==='draft'&&view.run.round===0)this.openStartingPacks(view,entrance);
 
   if((!before||before==='duel')&&['shop','complete'].includes(view.phase)&&view.run.reward_slots?.pending)this.showRewards?.();
+  // A victory deck still to choose holds the team in the shop (tag_campaign reward_waiting): with no window open, the
+  // choice comes back so it can't be lost (IceRain on Discord, 2026-11-28).
+  else if(before==='shop'&&view.phase==='shop'&&view.run.reward_slots?.kind==='deck'&&view.run.reward_slots.pending&&!document.querySelector('#modal')?.open)this.showRewards?.();
 
  }
 

@@ -51,22 +51,37 @@ def accept(run, slot=None):
     if offer.get('kind') == 'deck':
         if not offer.get('pending'):return
         validate_deck_offer(run, slot)
-        chosen=offer['choices'][slot]
-        if run.get('variant'):
-            # Deck Assembler keeps his current deck; every card joins his card pool.
-            run['pool']+=chosen['main']+chosen['extra']
-            run['assembled_decks']=run.get('assembled_decks',[])+[chosen['id']]
-        else:
-            import campaign
-            main,extra=campaign.legal_fixed_cards(chosen['main'],chosen['extra'])
-            run['pool']=main+extra
-            run['new_cards_from']=0
-            run['selected']=list(range(len(run['pool'])))
-            run['guaranteed']=[]
-            run['engine_deck']='opponent:'+str(chosen['opponent'])
-            run['engine_reward_selected']=True
+        take_deck(run, offer['choices'][slot])
     offer['pending'] = False
     offer.pop('source', None)
+
+
+def take_deck(run, chosen):
+    if run.get('variant'):
+        # Deck Assembler keeps his current deck; every card joins his card pool.
+        run['pool']+=chosen['main']+chosen['extra']
+        run['assembled_decks']=run.get('assembled_decks',[])+[chosen['id']]
+    else:
+        import campaign
+        main,extra=campaign.legal_fixed_cards(chosen['main'],chosen['extra'])
+        run['pool']=main+extra
+        run['new_cards_from']=0
+        run['selected']=list(range(len(run['pool'])))
+        run['guaranteed']=[]
+        run['engine_deck']='opponent:'+str(chosen['opponent'])
+        run['engine_reward_selected']=True
+
+
+def settle(run):
+    """A victory deck choice still open when the next Tag duel is prepared takes the first offered deck, so the duel
+    can start (IceRain on Discord 2026-11-28: "Choose your reward deck before starting the duel" blocked a boss for both
+    players). Card rewards are already in the pool. True if anything was settled."""
+    offer = run.get('reward_slots') or {}
+    if not offer.get('pending'):return False
+    if offer.get('kind') == 'deck' and offer.get('choices'):take_deck(run, offer['choices'][0])
+    offer['pending'] = False
+    offer.pop('source', None)
+    return True
 
 
 def prepare_structure_decks(run, count, rng=random):

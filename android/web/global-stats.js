@@ -81,6 +81,15 @@ async function syncBatch(){
 // CPU Stats tab: per-opponent records by tier, one opponent's record per player character, or (Character Stats) one
 // player character's record per opponent. Read on demand only.
 export async function fetchCpuStats(opponent=null,character=null){const r=await fetch(servers.stats+'/v2/cpu-stats'+(opponent!==null?'?opponent='+encodeURIComponent(opponent):character!==null?'?character='+encodeURIComponent(character):''),{signal:AbortSignal.timeout(10000),cache:'no-store'});if(!r.ok)throw Error('CPU stats are temporarily unavailable.');return r.json()}
+// The wins and losses behind a Stats win rate, shown on hover (title) and on tap (CITYDRIVER, Discord 2026-11-27: "can I
+// see the total wins and losses on the new stats screen somewhere?"). cpu: counted from the CPU's side, like the CPU win
+// rates. English; i18n.js translates the title and the toast (tools/i18n/add_nov27_stats_terms.py).
+export function winLossText(wins,losses,cpu=false){
+ const n=v=>Math.max(0,Number(v)||0).toLocaleString();
+ return (cpu?'CPU wins: {0} · CPU losses: {1}':'Wins: {0} · Losses: {1}').replace('{0}',n(wins)).replace('{1}',n(losses));
+}
+// Attributes for a figure that shows its record: the hover title, and data-do="stats-wl" so a tap shows it (mobile.js).
+export const winLossAttrs=(wins,losses,cpu=false)=>{const text=winLossText(wins,losses,cpu).replace(/&/g,'&amp;').replace(/"/g,'&quot;');return `data-do="stats-wl" data-wl="${text}" title="${text}"`};
 export function personalPlaySeconds(){refreshPersonal();return Math.max(0,Number(saved.counts.seconds)||0)}
 export async function fetchStats(){const r=await fetch(endpoint,{signal:AbortSignal.timeout(10000),cache:'no-store'});if(!r.ok)throw Error('Global stats are temporarily unavailable.');return r.json()}
 export function startStats(isActive){

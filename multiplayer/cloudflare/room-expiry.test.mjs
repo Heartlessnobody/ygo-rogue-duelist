@@ -11,17 +11,17 @@ test('more than 256 rooms can be created',async()=>{
  assert.equal(r.rooms.size,300);
 });
 
-test('a room empty for 10 minutes is deleted; a room still in play stays',async()=>{
+test('a room empty for an hour is deleted; a room still in play stays',async()=>{
  let now=1000;const online=new Set();const asked=[];
  const r=new Registry({clock:()=>now,presence:async code=>{asked.push(code);return online.has(code)}});
  const empty=(await r.request('create',{},'','a')).code,busy=(await r.request('create',{},'','b')).code;
  online.add(busy);
  now+=EMPTY_ROOM_MS-1000;await r.request('create',{},'','c');
- assert(r.rooms.has(empty)&&r.rooms.has(busy),'not yet 10 minutes');
+ assert(r.rooms.has(empty)&&r.rooms.has(busy),'not yet an hour');
  now+=61000;await r.request('create',{},'','d');
  assert(!r.rooms.has(empty),'the empty room is gone');assert(r.rooms.has(busy),'the occupied room stays');
  assert.deepEqual(asked.sort(),[busy,empty].sort());
- // The occupied room was marked fresh, so it is asked again only 10 minutes later.
+ // The occupied room was marked fresh, so it is asked again only an hour later.
  asked.length=0;now+=61000;await r.request('create',{},'','e');assert.deepEqual(asked,[]);
  online.delete(busy);now+=EMPTY_ROOM_MS;await r.request('create',{},'','f');assert(!r.rooms.has(busy),'deleted once its players leave');
 });
@@ -46,11 +46,11 @@ test('the hub calls a room empty only after 10 minutes with nobody connected',as
   assert.equal(await ask(),true,'a connected player');
   hub.webSocketClose(a,1006,'');a.readyState=3;
   assert.equal(await ask(),true,'the first empty answer only starts the count');
-  now+=EMPTY_FOR-1000;assert.equal(await ask(),true,'not 10 minutes yet');
+  now+=EMPTY_FOR-1000;assert.equal(await ask(),true,'not an hour yet');
   const b=await join(1);now+=2000;assert.equal(await ask(),true,'someone came back');
   hub.webSocketClose(b,1006,'');b.readyState=3;
   assert.equal(await ask(),true,'the count starts again');
-  now+=EMPTY_FOR;assert.equal(await ask(),false,'empty for 10 minutes');
+  now+=EMPTY_FOR;assert.equal(await ask(),false,'empty for an hour');
  }finally{Date.now=realNow}
 });
 // Discord 2026-11-18 (Teq): one player away, the other in the deck editor with the game in a background tab, which pings
@@ -67,7 +67,7 @@ test('a quiet but connected player keeps the room',async()=>{
   // The background tab last pinged 4 minutes ago: still connected, the room stays, and its socket is left open.
   editing.pongAt=now;now+=240000;
   assert.equal(await ask(),true);assert.equal(editing.readyState,1,'not closed for being quiet');
-  now+=EMPTY_FOR;editing.pongAt=now-60000;assert.equal(await ask(),true,'still there 14 minutes later');
+  now+=EMPTY_FOR;editing.pongAt=now-60000;assert.equal(await ask(),true,'still there over an hour later');
   // A socket silent for PRESENCE_SILENCE is gone; then the room needs EMPTY_FOR more with nobody before it is empty.
   now+=PRESENCE_SILENCE;assert.equal(await ask(),true,'the count starts');
   now+=EMPTY_FOR;assert.equal(await ask(),false);

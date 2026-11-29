@@ -75,7 +75,9 @@ def install(run):
   return
  if store.get('key')==_key and len(_cards)==store.get('count',len(_cards)):return
  uninstall()
- _register(_decode(store.get('blob')))
+ cards=_decode(store.get('blob'))
+ randomizer.rename_win_pieces(cards)   # older runs: no randomized card keeps an Exodia / Destiny Board piece's name (Nov 28)
+ _register(cards)
  _key=store.get('key')
 
 def _store(run,rng=random):

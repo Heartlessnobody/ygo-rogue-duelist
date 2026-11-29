@@ -22,7 +22,10 @@ export function fusionHint(content,id){
   const known=found.includes(f),need=m.needed||m.pieces.length,req=m.required||[],art=content.artifactInfo?.[f]?.art;
   const have=owned?req.filter(p=>owned.includes(p)).length+Math.min(need-req.length,m.pieces.filter(p=>!req.includes(p)&&owned.includes(p)).length):0;
   const line=!owned?'':owned.includes(f)?'<em>Fused this run</em>':`<em>${`You own {0} of {1}`.replace('{0}',have).replace('{1}',need)}</em>`;
-  return `<div class="fusion-hint${known?'':' fusion-unknown'}">${art?`<img src="${relicImage(art)}" alt="" decoding="async">`:''}<span><small>Fusion Material for</small>${known?`<b>${esc(content.artifacts[f]?.[0]||f)}</b>`:'<b data-no-i18n>???</b>'}${line}</span></div>`}).join('');
+  // A known fused relic opens its own card (ExFlow, Discord 2026-11-27: no more trips to the Collection); unknown ones stay
+  // closed so recipes remain a discovery.
+  const inner=`${art?`<img src="${relicImage(art)}" alt="" decoding="async">`:''}<span><small>Fusion Material for</small>${known?`<b>${esc(content.artifacts[f]?.[0]||f)}</b>`:'<b data-no-i18n>???</b>'}${line}</span>`;
+  return known?`<button type="button" class="fusion-hint" data-do="fusion-info" data-relic="${esc(f)}">${inner}</button>`:`<div class="fusion-hint fusion-unknown">${inner}</div>`}).join('');
 }
 // status: a short line under the name. price: markup for a price. extra: more markup under the text. action: a button.
 export function relicCard(content,id,{count=1,status='',price='',extra='',action='',negated=false}={}){

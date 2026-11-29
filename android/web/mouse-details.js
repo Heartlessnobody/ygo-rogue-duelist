@@ -16,11 +16,13 @@ export function installMouseDetails(root,describe,showTip=()=>true){
    if(!showTip(el))return;
    tip=document.createElement('aside');tip.className='mouse-details';tip.setAttribute('role','tooltip');tip.innerHTML=info;
    document.body.append(tip);
-   // In style pixels: UI Scale zooms the page (ui-zoom.js).
-   const r=pageRect(el),t=pageRect(tip),gap=12,vw=pageWidth(),vh=pageHeight();
-   let x=r.right+gap;if(x+t.width>vw-8)x=r.left-t.width-gap;
-   tip.style.left=Math.max(8,Math.min(x,vw-t.width-8))+'px';
-   tip.style.top=Math.max(8,Math.min(r.top,vh-t.height-8))+'px';
+   // In style pixels: UI Scale zooms the page (ui-zoom.js). Placed again once its images load: a fusion hint's relic art
+   // made the tip taller after placing it, so its last line went below the screen (.venxm., Discord 2026-11-27).
+   const place=()=>{if(!tip)return;const r=pageRect(el),gap=12,vw=pageWidth(),vh=pageHeight();tip.style.maxHeight=(vh-16)+'px';const t=pageRect(tip);
+    let x=r.right+gap;if(x+t.width>vw-8)x=r.left-t.width-gap;
+    tip.style.left=Math.max(8,Math.min(x,vw-t.width-8))+'px';
+    tip.style.top=Math.max(8,Math.min(r.top,vh-t.height-8))+'px';};
+   place();for(const img of tip.querySelectorAll('img'))if(!img.complete)img.addEventListener('load',place,{once:true});
   },160);
  });
  root.addEventListener('pointerout',e=>{if(active&&active.contains(e.target)&&!active.contains(e.relatedTarget))clear();});

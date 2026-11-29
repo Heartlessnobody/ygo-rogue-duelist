@@ -1,15 +1,33 @@
 """Copycat's hidden, standalone championship match."""
 import storage
 
+NO_FREE_SLOT='Every save slot holds a run. Free a save slot to play this secret duel.'
+
+def free_slot():
+ """The save slot the secret match may use: the active slot when it is empty (or holds an earlier secret match),
+ otherwise the first empty one. None when all three hold runs: the secret never overwrites a saved run (Teq lost
+ slot 1 at loop 5 this way, Discord 2026-11-28)."""
+ slots={s['slot']:s for s in storage.run_slots()}
+ def usable(slot):
+  if not slots[slot]['occupied']:return True
+  run=storage.read(storage.run_path(slot))
+  return isinstance(run,dict) and run.get('secret_challenge') is True
+ active=storage.active_slot()
+ return next((slot for slot in [active]+[s for s in (1,2,3) if s!=active] if usable(slot)),None)
+
 def create(game):
+ slot=free_slot()
+ if slot is None:raise ValueError(NO_FREE_SLOT)
  # Use the normal run schema without changing the player's character unlocks.
  run=game.new_run(0)
  run.update(character=37,round=8,lp=8000,gold=0,stage='draft',opponent=0,routes=[0],artifacts=['echo_glass'],starting_relic='echo_glass',encore_active=True,secret_challenge=True,challenge_level=0,curses=[],boss_curse=None,profile_complete=True)
  game.copy_deck(run)
- # Preserve the previous run separately before entering the secret match.
+ # Preserve the previous run separately before entering the secret match (its own slot is never written).
  previous=game.load_run()
  if previous:storage.write(storage.ROOT/'before-secret-run.json',previous)
+ run['_save_slot']=slot
  game.save(run)
+ storage.select_slot(slot)
  return run
 
 

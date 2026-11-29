@@ -4,7 +4,8 @@ const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'C
 // A socket that stopped pinging this long ago is treated as gone. Hidden pages ping about once a minute.
 export const STALE_SOCKET=75000;
 // How long a Tag room must have had nobody connected before the registry may delete it (Registry.pruneEmpty).
-export const EMPTY_FOR=600000;
+// An hour since 2026-11-27 (user: only close online rooms after 1h of no activity); was 10 minutes.
+export const EMPTY_FOR=3600000;
 // A connected socket that has not pinged for this long is treated as gone by the room's presence check only.
 export const PRESENCE_SILENCE=600000;
 class Hub {

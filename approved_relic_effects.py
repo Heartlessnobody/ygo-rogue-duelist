@@ -219,7 +219,16 @@ give(EFFECT_SET_BASE_ATTACK,math.floor(math.max(0,c:GetAttack())/2)) give(EFFECT
  elif key=='dimensional_rift':
   # Macro Cosmos's rule for both players, from the start of the Duel, with its flags: without SET_AVAILABLE a Set card
   # destroyed face-down still went to the GY (flag c81f6011, 2026-11-23).
-  out.append('do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_TO_GRAVE_REDIRECT) e:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_RANGE+EFFECT_FLAG_IGNORE_IMMUNE) e:SetTargetRange(0xff,0xff) e:SetValue(LOCATION_REMOVED) Duel.RegisterEffect(e,0) end')
+  # The core refuses "send the top card of your Deck to the GY" costs under any redirect that covers the Deck (Macro
+  # Cosmos's lock), so with PaniK's Gravekeeper's Servant out the player could never declare an attack (flag c2730438,
+  # 2026-11-28). The relic says the card is banished instead, so that one check runs with the Deck out of its range,
+  # as Artifact third_banish does (flag b1e7ee57); the top card is still banished when the cost is paid.
+  out.append('do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_TO_GRAVE_REDIRECT) e:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_RANGE+EFFECT_FLAG_IGNORE_IMMUNE) e:SetTargetRange(0xff,0xff) e:SetValue(LOCATION_REMOVED) Duel.RegisterEffect(e,0)'
+   ' local discard=Duel.IsPlayerCanDiscardDeckAsCost if discard then Duel.IsPlayerCanDiscardDeckAsCost=function(...)'
+   ' e:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_IMMUNE) e:SetTargetRange(0xff&~LOCATION_DECK,0xff&~LOCATION_DECK)'
+   ' local result=table.pack(pcall(discard,...))'
+   ' e:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_RANGE+EFFECT_FLAG_IGNORE_IMMUNE) e:SetTargetRange(0xff,0xff)'
+   ' if not result[1] then error(result[2]) end return table.unpack(result,2,result.n) end end end')
  elif key=='spell_provider':
   # Only one card can hold a Spell Counter: it gets the counter without a prompt (itch.io, user 2026-11-22).
   holder='function(c) return c:IsFaceup() and c:IsCanAddCounter(COUNTER_SPELL,1) end'
@@ -235,14 +244,16 @@ give(EFFECT_SET_BASE_ATTACK,math.floor(math.max(0,c:GetAttack())/2)) give(EFFECT
   # The Gadgets' searches call Duel.SendtoHand from their resolving effect: the global function is wrapped (as Reversed
   # Remedy wraps Duel.Recover), so the summon is the last thing the effect does and the summoned Gadget's own search
   # can still activate. With no free zone, or when the core forbids the summon, the card goes to the hand as usual.
-  out.append('''do local D=(_G and _G.Duel) or Duel local send=D.SendtoHand
+  # Once per turn (Discord, 2026-11-27): after one summon, later Gadget searches that turn add to the hand.
+  out.append('''do local D=(_G and _G.Duel) or Duel local send=D.SendtoHand local used=-1
 D.SendtoHand=function(targets,player,reason,...)
+ if used==D.GetTurnCount() then return send(targets,player,reason,...) end
  local te=D.GetCurrentChain()>0 and D.GetChainInfo(0,CHAININFO_TRIGGERING_EFFECT) or nil local h=te and te:GetHandler()
  if not (h and reason and (reason&REASON_EFFECT)~=0 and te:IsActiveType(TYPE_MONSTER) and h:IsSetCard(SET_GADGET)) then return send(targets,player,reason,...) end
  local g=targets.GetCount and targets:Clone() or Group.FromCards(targets)
  local s=g:Filter(function(c) return c~=h and c:IsControler(0) and c:IsMonster() and c:IsSetCard(SET_GADGET) and not c:IsLocation(LOCATION_HAND) end,nil)
  local tc=s:GetFirst() if #s~=1 or not tc:IsCanBeSpecialSummoned(te,0,tc:GetControler(),false,false) or D.GetLocationCount(tc:GetControler(),LOCATION_MZONE)<1 then return send(targets,player,reason,...) end
- g:RemoveCard(tc) --[[relic-hint]] local n=D.SpecialSummon(tc,0,tc:GetControler(),tc:GetControler(),false,false,POS_FACEUP)
+ g:RemoveCard(tc) used=D.GetTurnCount() --[[relic-hint]] local n=D.SpecialSummon(tc,0,tc:GetControler(),tc:GetControler(),false,false,POS_FACEUP)
  if #g>0 then n=n+send(g,player,reason,...) end return n end end''')
  elif key=='vampiric_contact':
   # Its ATK as it left the field; the loss is LP lost, not damage, so damage modifiers don't change it.

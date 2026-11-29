@@ -230,7 +230,7 @@ STAPLE_SPELLS={'Pot of Greed','Graceful Charity','Raigeki','Dark Hole','Heavy St
  'Nobleman of Crossout','Smashing Ground','Fissure','Book of Moon','Scapegoat','Giant Trunade','Brain Control',
  'Lightning Vortex','Reinforcement of the Army','Enemy Controller','Mage Power','United We Stand','Megamorph',
  'Axe of Despair','Shrink','Creature Swap','Limiter Removal','Level Limit - Area B','Messenger of Peace',
- 'Mirage of Nightmare','Magical Mallet','Hammer Shot','Dimension Fusion','Soul Exchange','Tribute to the Doomed',
+ 'Mirage of Nightmare','Magical Mallet','Hammer Shot','Soul Exchange','Tribute to the Doomed',
  'Emergency Provisions','Mass Driver','Gold Sarcophagus','Card of Safe Return','Shield Crush','Rush Recklessly',
  'Black Pendant','Monster Recovery','Swords of Concealing Light','Heart of the Underdog','Terraforming','Big Bang Shot',
  'Offerings to the Doomed','Polymerization','Reload','Different Dimension Capsule','The Shallow Grave','Malevolent Nuzzler'}
@@ -587,7 +587,9 @@ def route_relics(keys,weighted,runs,rng):
  if not runs or 'artifacts' not in runs[0] or 'character' not in runs[0]:return [None]*len(keys)
  import campaign as g,archetype_relics
  if not hasattr(g,'shop_relic_pool'):return [None]*len(keys)
- run=runs[0];pool=list(g.shop_relic_pool(run))
+ run=runs[0];locked={k for x in runs for k in (x.get('relic_locks') or [])}
+ # A locked relic already returns in the next shop, so no opponent previews it (Nori, Discord 2026-11-28).
+ pool=[a for a in g.shop_relic_pool(run) if a not in locked]
  if not pool:return [None]*len(keys)
  base={k:v[0] for k,v in archetype_relics.offer_weights(pool,run,shop=True).items()}
  out=[]
@@ -602,6 +604,33 @@ def route_relics(keys,weighted,runs,rng):
    out.append(rng.choices(left,weights=w if sum(w)>0 else None,k=1)[0])
  return out
 
+
+def fill_route_relics(run,rng):
+ """Opponents on the encounter screen without a guaranteed relic (a screen saved before v0.2.47, or one entry rebuilt
+ without it) get one, never one another opponent already shows. True when something changed."""
+ rewards=run.get('route_rewards') or {}
+ gaps=[k for k in run.get('routes') or [] if str(k) in rewards and not rewards[str(k)].get('relic')]
+ if not gaps:return False
+ taken={v['relic'] for v in rewards.values() if v.get('relic')}|set(run.get('relic_locks') or []);changed=False
+ for k in gaps:
+  for _ in range(4):
+   rel=(route_relics([rewards[str(k)].get('key')],[False],run,rng) or [None])[0]
+   if rel and rel not in taken:rewards[str(k)]['relic']=rel;taken.add(rel);changed=True;break
+ return changed
+
+def refresh_route_relics(run,rng):
+ """Re-roll the guaranteed shop relic of every opponent whose relic the shop can no longer offer as new (bought, banished)
+ or that is locked (it returns anyway). Called after a relic is bought, locked or banished in the shop (Nori, Discord
+ 2026-11-28: the encounter screen previewed Earth Orb right after it was bought). True when something changed."""
+ rewards=run.get('route_rewards') or {}
+ if not rewards or 'artifacts' not in run:return False
+ import campaign as g
+ if not hasattr(g,'shop_relic_pool'):return False
+ pool=set(g.shop_relic_pool(run));locked=set(run.get('relic_locks') or [])
+ stale=[k for k,v in rewards.items() if v.get('relic') and (v['relic'] not in pool or v['relic'] in locked)]
+ for k in stale:rewards[k].pop('relic',None)
+ if stale:fill_route_relics(run,rng)
+ return bool(stale)
 
 def guarantee_exodia(offers,pool,rng,slots=None):
  """Force one Forbidden One piece into the featured stock when Exodia is offered."""

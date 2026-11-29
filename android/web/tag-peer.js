@@ -14,7 +14,8 @@ export class TagPeer {
   const response=await fetch(`${this.endpoint}/v2/${action}`,{method:'POST',headers:{'Content-Type':'application/json',...(this.token?{Authorization:`Bearer ${this.token}`}:{})},body:JSON.stringify({code:this.code,...body}),signal:AbortSignal.timeout(10000)});
   const result=await response.json();if(!response.ok){const error=Error(result.error||'Room service unavailable.');error.status=response.status;throw error}return result;
  }
- async host(){return this.open(await this.request('create'))}
+ // A listed room (room-list.js) sends its name, version, duelist and level; a private one sends nothing extra.
+ async host(listing={}){return this.open(await this.request('create',listing))}
  // A saved seat token the room no longer knows (its lobby seat went to someone else) is dropped, and the join is tried
  // once more as a new player.
  async join(code){

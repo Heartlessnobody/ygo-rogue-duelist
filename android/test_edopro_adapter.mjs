@@ -14,7 +14,8 @@ const root=new URL('../',import.meta.url);
 const json=path=>JSON.parse(fs.readFileSync(new URL(path,root),'utf8').replace(/^\uFEFF/,''));
 const ydk=path=>{const deck={main:[],extra:[]};let section=null;for(const line of fs.readFileSync(new URL(path,root),'utf8').split(/\r?\n/).map(x=>x.trim())){if(line==='#main'||line==='#extra')section=line.slice(1);else if(line.startsWith('!'))section=null;else if(section&&/^\d+$/.test(line))deck[section].push(Number(line));}return deck};
 
-const cards=json('data/cards.json'),engineData=json('android/web/engine-data.json'),scripts=json('android/web/scripts.json');
+// data/era-cards.json, the bridge's default: the old data/cards.json lacked Monster Reborn 83764718 and 141 more (2026-11-29).
+const cards=json('data/era-cards.json'),engineData=json('android/web/engine-data.json'),scripts=json('android/web/scripts.json');
 const reference=await new MobileDuel(cards).init([engineData,scripts]);
 const duels=[
  ['data/decks/bonz-tier-1.ydk','data/decks/espa-roba-tier-1.ydk',11,1],

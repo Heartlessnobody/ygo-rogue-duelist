@@ -27,10 +27,10 @@ const decks = [readYdk(deckA), readYdk(deckB)];
 const seed = Number(seedArg ?? Date.now()) >>> 0;
 
 // 1. Card metadata: names, text and stats. The AI reads names and text to recognise cards.
-const cards = readJson('data/cards.json');
+const cards = readJson('data/era-cards.json');
 const known = new Set(cards.map(card => card.id));
 const missing = decks.flatMap(deck => [...deck.main, ...deck.extra]).filter(id => !known.has(id));
-if (missing.length) throw new Error(`These card IDs are not in data/cards.json: ${[...new Set(missing)].join(', ')}`);
+if (missing.length) throw new Error(`These card IDs are not in data/era-cards.json: ${[...new Set(missing)].join(', ')}`);
 
 // 2. Engine resources: per-card engine data and the Lua card scripts.
 const resources = [readJson('android/web/engine-data.json'), readJson('android/web/scripts.json')];

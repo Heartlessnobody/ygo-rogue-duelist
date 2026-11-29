@@ -26914,5 +26914,89 @@
   "en": "Robotic Precision",
   "kind": "exact",
   "ctx": "main loadout title of character 38"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.",
+  "kind": "exact",
+  "ctx": "relic effect (final_message)"
+ },
+ {
+  "group": "ui",
+  "en": "A biker Zombie deck that brings out Dokurorider with Revival of Dokurorider and arms it with Ritual Weapon.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-29 (Ethan Shark, Sergei Ivanoff, Paul McGregor, Pharaoh Aknamkanon)"
+ },
+ {
+  "group": "ui",
+  "en": "A strongman deck of powerful monsters with drawbacks, led by Giant Orc equipped with Second Goblin.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-29 (Ethan Shark, Sergei Ivanoff, Paul McGregor, Pharaoh Aknamkanon)"
+ },
+ {
+  "group": "ui",
+  "en": "A detective deck that takes cards from the opponent's hand with White Magical Hat and Great Phantom Thief, backed by Shrink and Magical Dimension.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-29 (Ethan Shark, Sergei Ivanoff, Paul McGregor, Pharaoh Aknamkanon)"
+ },
+ {
+  "group": "ui",
+  "en": "A servants deck that opens The First, Second and Third Sarcophagus to call Spirit of the Pharaoh, while Great Dezard rises into Fushioh Richie.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-29 (Ethan Shark, Sergei Ivanoff, Paul McGregor, Pharaoh Aknamkanon)"
+ },
+ {
+  "group": "ui",
+  "en": "Shadow Betting",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bet on CPU duels. Grow your winnings.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Lose to the weakest opponent in the game.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Unlock minigame",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Unlocked Shadow Betting",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Regress and skill tree",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "CPU deck stats",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Income ×{0} · {1}s",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Cheer {0}%",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame unlock, 2026-11-29"
  }
 ]

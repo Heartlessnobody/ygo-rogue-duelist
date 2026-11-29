@@ -39,17 +39,60 @@ function exact(s){
  if(cardMaps){const c=cardMaps.get(s);if(c!==undefined)return c}
  return undefined;
 }
-// Randomized cards' effect texts stay whole and English until they are translated as a whole (Discord 2026-11-22,
-// German: "…declares an attack: Eig. opponent shuffles…": the "Name: text" fallback and the "Your {0}" pattern
-// translated one word of an English effect). random-cards.js registers each text and each of its lines.
-const keptEnglish=new Set();
+// Randomized cards' effect texts are never translated piece by piece by the dictionary (Discord 2026-11-22, German:
+// "…declares an attack: Eig. opponent shuffles…": the "Name: text" fallback and the "Your {0}" pattern translated one
+// word of an English effect). random-cards.js registers each text and each of its lines. They are translated as a whole
+// (a real card's own text) or clause by clause from the randomized-card table (random-text.js, 2026-11-29), where a
+// sentence the table cannot fully translate stays English. The table (i18n/random/<lang>.json) loads only once a
+// randomized card is registered, so runs without them never fetch it.
+const keptEnglish=new Set(),keptLines=new Map();   // keptLines: a text with line breaks, as the screen reads it -> as written
+let randomTable=null,randomLoading=null,translateRandom=null;const randomListeners=new Set();
 export function keepEnglish(text){
  const s=String(text??'');if(!s)return;
- keptEnglish.add(norm(s));for(const line of s.split(/\r?\n/))if(LETTER.test(line))keptEnglish.add(norm(line));
+ // a lookup made before the text was registered (the dictionary's partial guess) must not be reused
+ keptEnglish.add(norm(s));memo.delete(norm(s));if(/\n/.test(s.trim()))keptLines.set(norm(s),s);
+ for(const line of s.split(/\r?\n/))if(LETTER.test(line)){keptEnglish.add(norm(line));memo.delete(norm(line))}
+ if(lang!=='en'&&!randomTable)loadRandomTable();
+}
+function loadRandomTable(){
+ const code=lang;if(randomLoading?.code===code)return;
+ // random-text.js comes with the table, so this module keeps no static imports (tests load it from a data: URL)
+ const job=Promise.all([fetch(`i18n/random/${code}.json`).then(r=>r.ok?r.json():null).catch(()=>null),
+  translateRandom?null:import('./random-text.js').then(m=>{translateRandom=m.translateText}).catch(()=>{})]).then(([table])=>{
+  if(lang!==code||randomLoading!==job)return;
+  randomTable=table?.units&&translateRandom?table:{units:{}};memo.clear();searchMemo.clear();
+  if(globalThis.document?.body)translateTree(document.body);
+  randomChanged();
+ });
+ job.code=code;randomLoading=job;
+}
+const randomChanged=()=>{for(const fn of randomListeners)try{fn()}catch(error){console.warn(error)}};
+// Randomized card pictures carry their name and text (random-cards.js): told when the language or its table changes.
+export function onRandomText(fn){randomListeners.add(fn);return ()=>randomListeners.delete(fn)}
+// Resolves once the current language's table has loaded (or failed); at once when none is loading. For tests.
+export const randomTextReady=()=>randomLoading??Promise.resolve();
+const randomMisses=new Set();
+function randomText(s){
+ if(!randomTable||!translateRandom)return undefined;
+ // A Fusion Monster's materials line and its effect are separate lines: cut at the line break, not across it.
+ s=keptLines.get(s)??s;
+ return translateRandom(s,randomTable,name=>exact(norm(name)),key=>{if(randomMisses.size<500&&!randomMisses.has(key)){randomMisses.add(key);console.debug('Randomized card clause without a translation:',key)}});
+}
+// A randomized card's text in the current language, for code that draws it itself (the card picture).
+export function randomCardText(text){
+ if(!active()||text==null)return text;
+ const s=String(text);if(!LETTER.test(s))return s;
+ const whole=exact(norm(s));if(whole!==undefined)return whole;
+ return randomText(s)??s;
 }
 // Translates one text run; returns undefined when nothing applies.
 function lookup(s){
- if(keptEnglish.has(s))return exact(s);   // a whole translation is fine (a real card's own text), a partial one never
+ if(keptEnglish.has(s)){   // a whole translation (a real card's own text), or the randomized-card table; never a partial one
+  if(memo.has(s))return memo.get(s);
+  const out=exact(s)??randomText(s);
+  if(randomTable||out!==undefined)memo.set(s,out);
+  return out;
+ }
  if(memo.has(s))return memo.get(s);
  let out=exact(s);
  if(out===undefined){
@@ -163,7 +206,7 @@ const searchMemo=new Map();
 export const foldSearch=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function cardSearchText(c){
  if(!c)return '';const hit=searchMemo.get(c.id);if(hit&&hit[0]===c.desc&&hit[1]===c.name)return hit[2];
- const local=lang==='en'?null:localCardText(c),text=foldSearch(c.name+' '+(c.desc||'')+(local?' '+local.name+' '+local.desc:''));
+ const local=lang==='en'?null:c.randomized?{name:exact(norm(c.name))??'',desc:randomCardText(c.desc||'')}:localCardText(c),text=foldSearch(c.name+' '+(c.desc||'')+(local?' '+local.name+' '+local.desc:''));
  searchMemo.set(c.id,[c.desc,c.name,text]);return text;
 }
 // Every word of the query must appear (in either language).
@@ -175,13 +218,16 @@ export async function setLanguage(code,{remember=true}={}){
  if(!codes.has(code))code='en';
  if(remember){try{localStorage.setItem(KEY,code)}catch{}}
  document.documentElement.lang=LANGUAGES.find(l=>l[0]===code)[2];
- if(code==='en'){lang='en';locale='en-US';ui=new Map();patterns=[];cards=null;cardMaps=null;names=japanese?namesFor('en'):new Map();memo.clear();searchMemo.clear();observe();return}
+ randomTable=null;randomLoading=null;
+ if(code==='en'){lang='en';locale='en-US';ui=new Map();patterns=[];cards=null;cardMaps=null;names=japanese?namesFor('en'):new Map();memo.clear();searchMemo.clear();observe();randomChanged();return}
  const bundle=await fetch(`i18n/${code}.json`).then(r=>{if(!r.ok)throw Error(`Language file missing (${r.status})`);return r.json()});
  const nextUi=new Map(),nextPatterns=[];
  for(const [en,local] of Object.entries(bundle.ui||{})){if(/\{\d+\}/.test(en))nextPatterns.push(compile(en,local));else nextUi.set(en,local)}
  nextPatterns.sort((a,b)=>b.weight-a.weight);
  lang=code;locale=LANGUAGES.find(l=>l[0]===code)[2];ui=nextUi;patterns=nextPatterns;cards=bundle.cards||null;if(cards&&bundle.setnames)cards.setnames=bundle.setnames;names=japanese?namesFor(code):new Map();memo.clear();
  buildCardMaps();observe();
+ if(keptEnglish.size)loadRandomTable();
+ randomChanged();
 }
 // Native dialogs cannot be observed, so their message is translated on the way in.
 if(globalThis.window)for(const name of ['alert','confirm']){const native=window[name]?.bind(window);if(native)window[name]=message=>native(t(message))}

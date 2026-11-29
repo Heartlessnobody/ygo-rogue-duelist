@@ -65,6 +65,13 @@ BAD = [
     # whimsy (Nov 24): a twist that took the timing an action speaks about, a rule said twice
     (re.compile(r'(?:^|\. )(?:Once per turn: )?You can [^.:]*\bthis card is (?:attacking|battling)'), 'speaks about an attack with no attack timing'),
     (re.compile(r'Cannot be Special Summoned\.[^\n]*cannot be Special Summoned'), '"cannot be Special Summoned" twice'),
+    # found while translating randomized cards (Nov 29)
+    (re.compile(r'\bYou can cannot\b|, then cannot be\b'), 'an always-on piece in an activated effect'),
+    (re.compile(r'\bSummons [^:;.]*when Summoned\b'), 'a summon timing written twice'),
+    (re.compile(r'[;:] (?:Monster|Spell|Trap), (?:inflict|target|Special Summon|destroy|draw|add)\b'), 'a dangling card-type fragment'),
+    (re.compile(r'\b(?:gain|lose)s? \d+ (ATK|DEF) and (?:gain|lose)s? \d+ \1\b|\b(gains?|loses?) \d+ (?:ATK|DEF) and \2 \d+'), 'stat clauses not merged'),
+    (re.compile(r'you have (?:no|\d+ or fewer) cards in your hand and you have (?:no|\d+ or fewer) cards in your hand'
+                r'|your opponent has \d+ or fewer cards in their hand and your opponent has \d+ or fewer'), 'a hand-size condition said twice'),
 ]
 SETUP_ALONE = re.compile(r'^Place 1 counter on this card during each of your Standby Phases\.$')
 problems = []
@@ -172,6 +179,26 @@ for booster_seed in range(60):
                     for code in list(p.get('codes') or []) + ([p['code']] if isinstance(p.get('code'), int) else []):
                         if code >= R.FIRST_ID and code not in own:
                             problems.append((card['id'], card['name'], 'draft booster', f'names card {code}, not in its booster'))
+
+# The Nov 29 wording fixes, checked on their own (a single deal may not make each of them)
+X = {'slot': 'm_main', 'name': 'X'}
+DIRECT = [
+    (R._merge_sentences('All Warrior monsters gain 300 ATK. All Warrior monsters gain 200 ATK.'), 'All Warrior monsters gain 500 ATK.'),
+    (R._merge_sentences('All Dinosaur monsters gain 200 DEF. All Dinosaur monsters gain 300 ATK.'), 'All Dinosaur monsters gain 300 ATK and 200 DEF.'),
+    (R._merge_sentences('All LIGHT monsters gain 500 ATK. All LIGHT monsters lose 400 DEF.'), 'All LIGHT monsters gain 500 ATK and lose 400 DEF.'),
+    (R._merge_sentences('This card gains 500 ATK. This card loses 200 ATK.'), 'This card gains 300 ATK.'),
+    (R._tidy('When either player Normal, Flip or Special Summons monsters when Summoned: You can change the Summoned monsters to face-up Defense Position.'),
+     'When either player Normal, Flip or Special Summons monsters: You can change the Summoned monsters to face-up Defense Position.'),
+    (R.effect_text({'slot': 's_normal', 'name': 'X', 'parts': {'conds': [{'k': 'hand_count', 'side': 'you', 'mode': 'max', 'n': 0},
+        {'k': 'hand_count', 'side': 'you', 'mode': 'max', 'n': 2}], 'costs': [], 'acts': [{'k': 'draw', 'n': 2}], 'limits': [], 'others': []}}),
+     'Activate only if you have no cards in your hand. Draw 2 cards.'),
+    (R._text_problem({'conds': [], 'costs': [], 'acts': [{'k': 'satellite_cannon'}], 'limits': [{'k': 'opt'}], 'others': []}, 'm_main'),
+     'an always-on piece in an activated effect'),
+    ('Monster: Special Summon 1 monster from your GY.' in R._rule_text({'kind': 'rule', 'acts': [{'k': 'vandalgyon'}]}, X), True),
+]
+for i, (got, want) in enumerate(DIRECT):
+    if got != want:
+        problems.append(('-', f'direct check {i}', '', f'{got!r} (expected {want!r})'))
 
 for p in problems[:40]:
     print('FAIL', *p)

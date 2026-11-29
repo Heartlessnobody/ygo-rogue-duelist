@@ -39,7 +39,7 @@ function duelTab(duel){
 }
 
 // Relics in three groups (user, 2026-11-29): normal, shadow (cursed_* ids) and fused relics.
-const relicKind=(content,id)=>(content.fusedRelics||[]).includes(id)?'fusion':/^cursed_/.test(id)?'shadow':'normal';
+const relicKind=(content,id)=>(content.fusedRelics||[]).includes(id)?'fusion':/^cursed_/.test(id)||content.artifactInfo?.[id]?.parts?.length?'shadow':'normal';
 const RELIC_GROUPS=[['normal','Relics'],['shadow','Shadow relics'],['fusion','Fused relics']];
 function relicsTab(content,run){
  const owned=new Set(run?.artifacts||[]),q='';

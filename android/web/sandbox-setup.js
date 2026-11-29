@@ -3,6 +3,7 @@
 // with "You" and "Opponent" seats and a relic picker; mobile.js plays the duel (startSandbox) and saves nothing.
 import {CPUViewer} from './cpu-viewer.js';
 import {relicImage,relicArtwork} from './ui-art.js';
+import {relicCard} from './relic-inspect.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Relics per side (sandbox.py LIMIT).
 export const SANDBOX_LIMIT=30;
@@ -67,14 +68,25 @@ export class SandboxSetup extends CPUViewer{
   this.relicPicker?.remove();
   const content=this.content,picked=new Set(this.relics[side]),keys=this.allowed().sort((a,b)=>content.artifacts[a][0].localeCompare(content.artifacts[b][0]));
   const d=document.createElement('dialog');d.className='cpu-test-picker sandbox-relic-picker';this.relicPicker=d;let only=false;
-  d.innerHTML=`<header><h2>${side?'Opponent relics':'Your relics'}</h2><button type="button" data-relic-done>Done</button></header><div class="sandbox-relic-tools"><input type="search" aria-label="Search relics" placeholder="Relic name or effect" autocomplete="off"><button type="button" data-relic-only aria-pressed="false">Chosen only</button><button type="button" data-relic-clear>Clear</button></div><p class="sandbox-relic-count" role="status"></p><div class="sandbox-relic-list">${keys.map(k=>`<button type="button" class="sandbox-relic" data-relic="${esc(k)}" aria-pressed="${picked.has(k)}">${relicArtwork(relicImage(content.artifactInfo?.[k]?.art),'loading="lazy" decoding="async"')}<span><strong>${esc(content.artifacts[k][0])}</strong><small>${esc(content.artifacts[k][2]||'')}</small></span></button>`).join('')}</div>`;
+  d.innerHTML=`<header><h2>${side?'Opponent relics':'Your relics'}</h2><button type="button" data-relic-done>Done</button></header><div class="sandbox-relic-tools"><input type="search" aria-label="Search relics" placeholder="Relic name or effect" autocomplete="off"><button type="button" data-relic-only aria-pressed="false">Chosen only</button><button type="button" data-relic-clear>Clear</button></div><p class="sandbox-relic-count" role="status"></p><p class="sandbox-relic-hint">Hold or right-click a relic to read its full effect.</p><div class="sandbox-relic-list">${keys.map(k=>`<button type="button" class="sandbox-relic" data-relic="${esc(k)}" aria-pressed="${picked.has(k)}" title="${esc(this.relicTip(k))}">${relicArtwork(relicImage(content.artifactInfo?.[k]?.art),'loading="lazy" decoding="async"')}<span><strong>${esc(content.artifacts[k][0])}</strong><small>${esc(content.artifacts[k][2]||'')}</small></span></button>`).join('')}</div>`;
   const input=d.querySelector('input'),count=d.querySelector('.sandbox-relic-count'),tiles=[...d.querySelectorAll('.sandbox-relic')];
   const status=(note='')=>{count.textContent=note||`${picked.size}/${SANDBOX_LIMIT} chosen`};
   // Only the hidden flags change while searching: no re-render of the list.
   const filter=()=>{const q=input.value.trim().toLowerCase();for(const t of tiles)t.hidden=(only&&!picked.has(t.dataset.relic))||(!!q&&!t.textContent.toLowerCase().includes(q))};
   input.oninput=filter;
+  // Long effects are cut to three lines (Sigma, Discord 2026-11-29), so the whole relic opens like the Draft screen's
+  // tiles do: hover shows a tooltip, a 500 ms press (touch, or a controller's X) or a right-click opens the relic card.
+  // The tap that ends a hold does not choose the relic.
+  let hold=null,heldAt=0;const cancelHold=()=>{if(hold){clearTimeout(hold.timer);hold=null}};
+  const inspect=key=>{cancelHold();heldAt=Date.now();this.inspectRelic(key)};
+  d.addEventListener('pointerdown',e=>{cancelHold();const tile=e.target.closest('[data-relic]');if(!tile||e.button!==0)return;hold={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{hold=null;inspect(tile.dataset.relic)},500)}});
+  d.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>14)cancelHold()},{passive:true});
+  for(const type of ['pointerup','pointercancel'])d.addEventListener(type,cancelHold,{passive:true});
+  d.querySelector('.sandbox-relic-list').addEventListener('scroll',cancelHold,{passive:true});
+  d.addEventListener('contextmenu',e=>{const tile=e.target.closest('[data-relic]');if(!tile)return;e.preventDefault();inspect(tile.dataset.relic)});
   d.addEventListener('click',e=>{
    e.stopPropagation();
+   if(Date.now()-heldAt<800&&e.target.closest('[data-relic]'))return;
    if(e.target.closest('[data-relic-done]')){d.close();return}
    if(e.target.closest('[data-relic-clear]')){picked.clear();for(const t of tiles)t.setAttribute('aria-pressed','false');status();filter();return}
    const toggle=e.target.closest('[data-relic-only]');if(toggle){only=!only;toggle.setAttribute('aria-pressed',String(only));filter();return}
@@ -85,6 +97,8 @@ export class SandboxSetup extends CPUViewer{
   d.onclose=()=>{d.remove();if(this.relicPicker===d)this.relicPicker=null;this.relics[side]=[...picked];this.setup()};
   document.body.append(d);status();d.showModal();
  }
+ relicTip(key){const a=this.content.artifacts[key];return a?`${a[0]}: ${a[2]||''}`:key}
+ inspectRelic(key){if(this.content.artifacts[key])this.dialog('',relicCard(this.content,key))}
  back(){if(this.relicPicker?.open){this.relicPicker.close();return}return super.back()}
  destroy(){this.relicPicker?.remove();this.relicPicker=null;super.destroy()}
 }

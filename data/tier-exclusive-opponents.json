@@ -1049,6 +1049,7 @@
       "tier": 2,
       "deck": "opponent-122-tier-2",
       "tier_decks": {
+        "1": "opponent-122-tier-1",
         "2": "opponent-122-tier-2"
       },
       "sprite": "opponents/ethan-shark.png",
@@ -1062,7 +1063,7 @@
         "graveyard",
         "summon"
       ],
-      "source": "Player decklist (Kyky, Discord #Ethan Shark T1, 2026-11-28; CPU deck review 2026-11-28), placed by the user as Ethan Shark Tier 2, 2026-11-29",
+      "source": "Player decklist (Kyky, Discord #Ethan Shark T1, 2026-11-28; CPU deck review 2026-11-28), placed by the user as Ethan Shark Tier 2, 2026-11-29; Tier 1 list (Kyky, Discord #Ethan Shark T1, 2026-11-28; CPU deck review 2026-11-29) added by the user, 2026-11-29",
       "fixed": true,
       "reward_pack": "WC4-23"
     },
@@ -1132,6 +1133,29 @@
         "highlevel"
       ],
       "source": "Player decklist (Badaaron, Discord #Pharaoh Aknamkanon, 2026-11-28; CPU deck review 2026-11-28), placed by the user as Pharaoh Aknamkanon Tier 1, 2026-11-29",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 134,
+      "name": "The Vagabond",
+      "tier": 1,
+      "deck": "opponent-134-tier-1",
+      "tier_decks": {
+        "1": "opponent-134-tier-1"
+      },
+      "sprite": "opponents/the-vagabond.png",
+      "background": "character-backgrounds/44.jpg",
+      "theme": "A space shooter deck that sends Gradius into battle with Gradius' Option, equip Spells and battle Traps.",
+      "reward_themes": [
+        "Machine",
+        "equip",
+        "union",
+        "LIGHT",
+        "trap",
+        "battle"
+      ],
+      "source": "Player decklist (Nazz, Discord #The Vagabond (Tag Force/Konami Guy) T1, 2026-11-29; CPU deck review 2026-11-29), placed by the user as The Vagabond Tier 1, 2026-11-29; portrait: Nazz's picture with the bottom half cropped",
       "fixed": true,
       "reward_pack": "WC4-23"
     }

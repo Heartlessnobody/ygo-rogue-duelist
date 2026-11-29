@@ -46,6 +46,33 @@ export function comboPlanner(x){
   const start=useStep('Ancient Lamp');if(!start)return [];
   return [{id:'ancient-lamp',start,payoff:jinns.slice(0,free),normal:false,lost:[]}];
  }
+ // Gradius lines (Nazz's Vagabond deck, Discord 2026-11-29; user: "teach it combos with gradius so it summons it sometimes").
+ // Gradius' Option comes from the hand for free beside a face-up Gradius and copies its ATK/DEF: with Gradius face-up, bring
+ // the Options. Otherwise flip a Set Gradius or Normal Summon one (face-up Attack Position) when the hand and back row make it
+ // count, judged by the board it ends on:
+ // - attack: Gradius's projected ATK (7 Completed and Cyclon Laser in hand are already in it), +500 from a face-up Heavy Mech
+ //   Support Platform on the field that equips to it, +500 from a Set Rare Metalmorph;
+ // - it wins: that ATK beats their strongest face-up monster; it holds: no visible Attack Position monster of theirs beats it
+ //   once a Set Covering Fire lends the ATK of another of ours (an Option counts); Limiter Removal (hand or Set) doubles it for
+ //   lethal. A Set Riryoku Field only answers targeting Spells, so it changes nothing here.
+ // Gradius is still Set when no line works, or when a tribute-free summon in hand hits as hard as the whole line.
+ function gradiusLine(){
+  const options=hand.filter(c=>name(c)==="Gradius' Option"&&specialOk(c));
+  const g=up('Gradius');
+  if(g){if(!options.length)return [];const start=specialStep("Gradius' Option");return start&&free>0?[{id:'gradius-option',start,payoff:options.slice(0,free),normal:false,lost:[],strikers:options.slice(0,free).map(()=>Math.max(0,atk(g)))}]:[];}
+  const down=set('Gradius'),body=down||hand.find(c=>name(c)==='Gradius');if(!body||!down&&free<1)return [];
+  const n=Math.min(down?free:free-1,options.length),setTrap=t=>back.some(b=>!face(b)&&b.sequence<5&&name(b)===t);
+  const strength=power(body)+(own.some(x=>face(x)&&name(x)==='Heavy Mech Support Platform')?500:0)+(setTrap('Rare Metalmorph')?500:0);
+  if(strength<=0)return [];
+  const lend=setTrap('Covering Fire')?Math.max(0,...own.filter(x=>face(x)&&!same(x,body)).map(x=>Math.max(0,atk(x))),...(n?[strength]:[])):0;
+  const shown=enemy.filter(face),top=Math.max(0,...shown.map(x=>x.position&1?atk(x):(x.defense??0)));
+  const wins=shown.length>0&&strength>top,holds=!shown.some(x=>(x.position&1)&&atk(x)>strength+lend);
+  const strikers=Array(1+n).fill(strength),doubled=(spellsOk&&has(hand,'Limiter Removal')||setTrap('Limiter Removal'))&&planDamage(strikers.map(v=>v*2))>=e.lp[1-p];
+  if(!wins&&!holds&&!doubled)return [];
+  if(!doubled&&list('summons').some(c=>tributes(c)===0&&name(c)!=='Gradius'&&power(c)>=strikers.reduce((a,b)=>a+b,0)))return [];
+  const start=reveal('Gradius');if(!start)return [];
+  return [{id:n?'gradius-option':'gradius',start,payoff:options.slice(0,n),kept:down?[]:[body],normal:start.kind==='summon',lost:[],strikers:doubled?strikers.map(v=>v*2):strikers}];
+ }
  function fluteLine(){
   if(!spellsOk||!has(hand,'The Flute of Summoning Dragon'))return [];
   const lord=up('Lord of D.'),room=lord?free:free-1,dragons=bestOf(hand.filter(c=>monster(c)&&race(c)==='Dragon'&&name(c)!=='Lord of D.'&&specialOk(c)&&atk(c)>=1200)).slice(0,Math.min(2,room));
@@ -471,14 +498,14 @@ export function comboPlanner(x){
   if(cached)return cached;cached=[];
   if(!prompt||!Array.isArray(prompt.summons)||e.player!==p||!(e.phase===4||e.phase===256))return cached;
   const main=e.phase===4,spells=[waveMotionLine,metamorphosisLine,fluteLine,levelUpLine,egotistLine,arcanaLine,fusionLine,dimensionLine,burstLine,mirrorLine,mummyLine,oceanLine,soulExchangeLine,reviveTributeLine];
-  const monsters=effectsEnabled(p)?[kaibamanLine,ancientLampLine,contactLine,fodderLine,captainLine,kaiserLine,firePrincessLine,lavaGolemLine,gadgetLine,valkyrionLine,saturnLine,burnLine,legionLine,boarWillLine,goblinEquipLine,ritualSearchLine,...(main?[snipeLine,scientistSwapLine]:[])]:[contactLine];
+  const monsters=effectsEnabled(p)?[kaibamanLine,ancientLampLine,gradiusLine,contactLine,fodderLine,captainLine,kaiserLine,firePrincessLine,lavaGolemLine,gadgetLine,valkyrionLine,saturnLine,burnLine,legionLine,boarWillLine,goblinEquipLine,ritualSearchLine,...(main?[snipeLine,scientistSwapLine]:[])]:[contactLine,gradiusLine];
   for(const build of [...spells,...monsters,...(main?[spiritSwapLine]:[])])cached.push(...build());
   for(const line of cached){line.kept??=[];line.lost??=[];line.strikers??=[...line.payoff.map(power),...line.kept.map(power)].filter(v=>v>0);line.gain=line.strikers.reduce((a,b)=>a+b,0)-line.lost.reduce((a,c)=>a+Math.max(0,atk(c)),0)+(line.bonus||0)+(line.burn||0)}
   return cached;
  }
  // Lethal first, then the line ending on the biggest board. These lines are justified by what they do,
  // not by the size of the monster they leave behind.
- const selfJustified=new Set(['fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','snipe','scientist-swap','boar-will','goblin-equip']);
+ const selfJustified=new Set(['gradius','gradius-option','fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','snipe','scientist-swap','boar-will','goblin-equip']);
  function choose(useful){
   const direct=Math.max(0,...list('summons').filter(c=>tributes(c)===0).map(power));
   const candidates=lines().map(line=>({...line,lethal:(line.burn||0)>=e.lp[1-p]||line.strikers.length>0&&planDamage(line.strikers,line.removed||[],line.lost)>=e.lp[1-p]})).filter(line=>{

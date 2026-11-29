@@ -42,7 +42,8 @@ FAMILY_BASE,FAMILY_PER_CARD,FAMILY_CAP=.25,1.0,10.0
 # (relic_affinity.card_multipliers), the product capped at FUSED_STOCK_CAP.
 FUSED_STOCK={'harpie_nest':'harpie_feather','zaloog_hideout':'scorpion_emblem','amazoness_village':'amazoness_standard',
  'necrovalley_throne':'necrovalley_tablet','fusion_gate':'fusion_chamber','union_buster':'union_dock',
- 'guardians_armory':'guardian_arsenal','terrorking_magnus':'archfiend_contract','toon_kingdom':'toon_world','final_message':'destiny_hourglass'}
+ 'guardians_armory':'guardian_arsenal','terrorking_magnus':'archfiend_contract','toon_kingdom':'toon_world','final_message':'destiny_hourglass',
+ 'ocean_dominion':'ocean_relic'}  # Ocean Dominion (user, 2026-11-29): Umi cards weigh more, not said in its text
 FUSED_STOCK_BOOST,FUSED_STOCK_CAP=4.0,30.0
 def is_archfiend(c):return 'archfiend' in c['name'].lower() or _setcode(c,0x45)
 def fused_stock_test(run):
@@ -104,6 +105,8 @@ SPECIFIC_CARDS={
  'shadow_of_anubis':(('Andro Sphinx','Sphinx Teleia'),1),
  'bond_of_egypt':(('Andro Sphinx','Sphinx Teleia','Guardian Sphinx','Criosphinx','Hieracosphinx'),1),
  'sealed_fate':(('Destiny Board',),1),
+ # Herald of Heaven only works while The Sanctuary in the Sky is face-up (relic weight review, user 2026-11-29).
+ 'herald_of_heaven':(('The Sanctuary in the Sky',),1),
 }
 NOT_OWNED=.3
 def owns_named_cards(key,run):
@@ -164,6 +167,13 @@ def loadout_relics(run):
  except (TypeError,ValueError):return set()
  return _loadout_relics.get(key,set())
 LOADOUT_MIN=2.0
+# Shop relics (user, 2026-11-29): relics that work on the shop itself (prices, extra stock, rerolls, packs, refunds) and the
+# two pickers always weigh x2 in every relic roll: the weighted shop slots, the random shop slots, Relic Picker's choices and
+# any other offer. Nothing about the Deck, the card pool, the category picked after a Duel, themes, skips or prices changes
+# them (a Discord player bought 105 relics before Card Picker came up).
+SHOP_RELICS=frozenset({'bargain','map','receipt','stamp','faulty_printer','carbon_copy','dice_jar','morphing_jar_2',
+ 'duelist_catalogue','booster_shelf','prospector_lens','relic_picker','card_picker'})
+SHOP_RELIC_WEIGHT=2.0
 
 def offer_weights(options,run,favored=(),favor=1,prices=None,shop=False):
  """{key:(base,boost,giver)}; in Tag each player's Deck (and hidden loadout list) adds half of its boost change."""
@@ -188,6 +198,7 @@ def _offer_weights_one(options,run,favored=(),favor=1,prices=None,shop=False):
   rule,matches=detail[key]
   # The Deck's themes act through theme chances (relic_affinity.theme_chances, themed_picks), not by multiplying weights,
   # so the per-roll chances the user set are not exceeded (user, 2026-11-14).
+  if key in SHOP_RELICS:boost[key]=1.0;continue
   if key in loadout:
    value=LOADOUT_MIN*(favor if key in favored else 1);givers.add(key)
    boost[key]=min(BOOST_CAP,value);continue
@@ -200,6 +211,7 @@ def _offer_weights_one(options,run,favored=(),favor=1,prices=None,shop=False):
  early=shop and prices is not None and int(run.get('round',0) or 0)<EARLY_SHOPS
  gold=int(run.get('gold',0) or 0);out={}
  for key in options:
+  if key in SHOP_RELICS:out[key]=(SHOP_RELIC_WEIGHT,1.0,False);continue
   base=(family_weight(detail[key][1]) if key in FAMILY else 1.0)*RARITY.get(key,1.0)
   if not owns_named_cards(key,run):base*=NOT_OWNED
   base*=low_lp_factor(key,run)

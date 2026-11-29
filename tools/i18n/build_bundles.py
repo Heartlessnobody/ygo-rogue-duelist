@@ -33,6 +33,11 @@ def build():
         # even when a translator intentionally leaves a technical term in English.
         bundle = {'ui': ui, 'cards': cards, 'setnames': system.get('setnames', {})}
         (out_dir / f'{lang}.json').write_text(json.dumps(bundle, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
+    # Randomized cards' clause tables (android/web/i18n/random/<lang>.json), loaded only when such a card is shown.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from add_nov29_randomizer_terms import build as build_random_tables
+    build_random_tables(out_dir / 'random')
     return out_dir
 
 

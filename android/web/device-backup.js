@@ -3,7 +3,9 @@ import {quotaExhausted,pauseForQuota,quotaPausedUntil,clearQuotaPause} from './q
 const OPT_IN='ygo-cloud-saves-enabled';
 export function hasEarnedUnlock(profile){return (profile.unlocked||[]).some(id=>Number(id)!==0&&Number(id)!==1)||Object.values(profile.character_levels||{}).some(level=>Number(level)>=0)||['gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked','shadow_betting_unlocked'].some(k=>profile[k]===true);}
 // LEGACY is the pre-v0.2.10 unencrypted backup identity; it is only read to delete that backup after migrating.
-const LEGACY='ygo-device-backup-v1',EXTRAS=['ygo-global-stats-v1','cpu-deck-suggestions-v1'];
+// Shadow Betting's save (idle-bets-model.js SAVE_KEY) rides along in the cloud save (user, 2026-11-29). A backup without it
+// leaves this device's minigame progress alone when restored.
+const LEGACY='ygo-device-backup-v1',DUEL_BETS_SAVE='ygo-duel-bets-v1',EXTRAS=['ygo-global-stats-v1','cpu-deck-suggestions-v1',DUEL_BETS_SAVE];
 export const NOT_UPLOADED="This is this device's own code, and its save has not reached the cloud yet. Stay online for a minute, then try again.";
 const CODE='ygo-cloud-save-code-v1',STATE='ygo-cloud-save-state-v1',NOTICE='ygo-cloud-save-code-notice',SENT='ygo-cloud-save-sent-v1';
 // What decides whether a save is worth re-sending (2026-11-11): the save files and extras, minus the play-time
@@ -106,8 +108,8 @@ export function createBackupClient({storage=localStorage,online=()=>navigator.on
   setUploadGuard(fn){uploadGuard=fn;},
   queue(text){if(!optedIn())return;if(!worthSaving(JSON.parse(text)))return;latest=text;schedule(last?30000:2000)},
   wake(){clearTimer(timer);timer=null;schedule(1000)},flush,
-  // A won run uploads at once (user, 2026-11-11): no waiting for the timer or the 30 seconds between uploads, so the
-  // clear is in the cloud even if the player goes straight on to loop or closes the game. A failed try keeps the
+  // A finished duel uploads at once (user, 2026-11-11 for won runs; every duel since 2026-11-29): no waiting for the timer or the 30 seconds between uploads, so the
+  // result is in the cloud even if the player goes straight on or closes the game. A failed try keeps the
   // usual retries.
   saveNow(){clearTimer(timer);timer=null;last=0;return flush()},
   status(){return {code:optedIn()?code():null,updatedAt:state().updatedAt,error:lastError}},
@@ -146,6 +148,6 @@ export async function restoreRecovery(value,{loadSave,storeSave,storage=localSto
  // The current save is read only to put it back if the import fails: an unreadable one must not block the import
  // (v0.2.44 web: an empty save made this throw "This backup is empty.", so Settings › Devices & App imports failed).
  const {files,extras}=validateRecovery(value),before=await Promise.resolve().then(loadSave).catch(()=>null),previous=Object.fromEntries(EXTRAS.map(k=>[k,storage.getItem(k)]));
- try{if(!value.keepExtras)for(const key of EXTRAS){if(key in extras)storage.setItem(key,extras[key]);else storage.removeItem(key)}let own=null;try{own=before&&JSON.parse(before)['device-sync.json']}catch{}const restored={...files};delete restored['device-sync.json'];if(own)restored['device-sync.json']=own;await storeSave(JSON.stringify(restored));}
+ try{if(!value.keepExtras)for(const key of EXTRAS){if(key in extras)storage.setItem(key,extras[key]);else if(key!==DUEL_BETS_SAVE)storage.removeItem(key)}let own=null;try{own=before&&JSON.parse(before)['device-sync.json']}catch{}const restored={...files};delete restored['device-sync.json'];if(own)restored['device-sync.json']=own;await storeSave(JSON.stringify(restored));}
  catch(error){for(const [key,text] of Object.entries(previous)){try{if(text===null)storage.removeItem(key);else storage.setItem(key,text)}catch{}}if(before!==null)try{await storeSave(before)}catch{}throw error}
 }

@@ -2,7 +2,7 @@
 // and the duel engine, and get their picture drawn the first time it is needed (behind the hat animation, hatLoading),
 // then kept for the rest of the session so nothing is drawn twice. Until then a card shows its art donor's scan.
 import {drawRandomizedCard,donorsFor} from './randomized-card-art.js';
-import {keepEnglish} from './i18n.js';
+import {keepEnglish,onRandomText,randomCardText,currentLanguage,currentLocale,t} from './i18n.js';
 
 export const RANDOM_PACK={id:'RANDOM-PACK',name:'Random Pack',region:'EN',code:'RANDOM',common:[],rare:[],size:9,rarities:{},rare_display:[],randomized:true};
 export const RANDOM_PACK_TEXT='Nine randomized cards: new names, art, stats and effects, made for you when you open it. Randomized cards last for this run only.';
@@ -89,18 +89,31 @@ async function drawOne(id){
  await fontsReady;
  const d=donorsFor(x.card,realCards);
  const [frame,art,orb]=await Promise.all([loadImage(`assets/cards/${d.frame}.jpg`),loadImage(`assets/cards/${d.art}.jpg`),d.orb?loadImage(`assets/cards/${d.orb}.jpg`):null]);
- const canvas=drawRandomizedCard(document.createElement('canvas'),x.card,{frame,art,orb,keepStars:d.keepStars},{name:'YGO Card Name',text:'YGO Card Text'});
+ const lang=currentLanguage(),shown=inLanguage(x.card);
+ const canvas=drawRandomizedCard(document.createElement('canvas'),shown,{frame,art,orb,keepStars:d.keepStars},{name:'YGO Card Name',text:'YGO Card Text'},{lang,locale:currentLocale()});
  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.9));
  // The run changed while this was drawing: the picture belongs to a card that is gone.
  if(started!==generation||entries.get(id)!==x)return;
- ctx.cardImages.set(id,URL.createObjectURL(blob));drawn.add(id);
+ // A picture drawn again in another language replaces the old one on screen.
+ const old=drawn.has(id)?ctx.cardImages.get(id):null,url=URL.createObjectURL(blob);
+ ctx.cardImages.set(id,url);drawn.add(id);if(currentLanguage()===lang)stale.delete(id);
+ if(old&&old!==url){for(const img of document.querySelectorAll('img'))if(img.src===old||img.getAttribute('src')===old)img.src=url;URL.revokeObjectURL(old)}
 }
+// The card as its picture shows it: name, text and type line in the player's language (2026-11-29).
+function inLanguage(card){
+ if(currentLanguage()==='en')return card;
+ const r=card.randomized||{},line=r.type_line&&r.type_line.replace(/[^[\]\/]+/g,part=>{const s=part.trim();return part.replace(s,t(s)??s)});
+ return {...card,name:t(card.name)??card.name,desc:randomCardText(card.desc)??card.desc,randomized:{...r,type_line:line||r.type_line}};
+}
+// A new language, or its randomized-card table arriving, draws the pictures again (the old one shows meanwhile).
+const stale=new Set();
+onRandomText(()=>{const ids=[...drawn];if(!ids.length)return;for(const id of ids)stale.add(id);drawInBackground(ids)});
 
 // Draw these cards' pictures (each once per session). Resolves when all are ready; failures keep the donor scan.
 export function drawRandomCards(ids){
  const jobs=[];
  for(const raw of new Set(ids)){
-  const id=Number(raw);if(!isRandomCard(id)||drawn.has(id)||!entries.has(id))continue;
+  const id=Number(raw);if(!isRandomCard(id)||(drawn.has(id)&&!stale.has(id))||!entries.has(id))continue;
   if(!pending.has(id))pending.set(id,drawOne(id).catch(()=>{}).finally(()=>pending.delete(id)));
   jobs.push(pending.get(id));
  }
@@ -112,7 +125,7 @@ export const needsDrawing=ids=>ids.some(id=>isRandomCard(id)&&entries.has(Number
 // The run's own cards, a few at a time while the player is busy elsewhere, so the deck editor shows real pictures.
 let backgroundQueue=[],backgroundTimer=0;
 export function drawInBackground(ids){
- backgroundQueue=[...new Set([...backgroundQueue,...ids.map(Number).filter(id=>isRandomCard(id)&&!drawn.has(id))])];
+ backgroundQueue=[...new Set([...backgroundQueue,...ids.map(Number).filter(id=>isRandomCard(id)&&(!drawn.has(id)||stale.has(id)))])];
  if(!backgroundTimer&&backgroundQueue.length)backgroundTimer=setTimeout(step,400);
  async function step(){
   backgroundTimer=0;const batch=backgroundQueue.splice(0,3);

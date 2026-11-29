@@ -18,6 +18,8 @@ def save(data):storage.write(storage.ROOT/'collector.json',data)
 # Import refusals (also checked against the run in memory by android/mobile_backend.py).
 BETWEEN_DUELS='You can only import a run between duels, not during a duel. Finish the duel first, then import the run.'
 EMPTY_SLOT='This save slot has no run to import. Choose another saved run.'
+# Cheat mode (user, 2026-11-29): a run changed with the cheat menu is marked cheated and never enters Ultimate Collector.
+CHEATED='Runs changed with the cheat menu cannot enter Ultimate Collector.'
 RUN_OVER='This run has ended and cannot be imported. Choose a run that is still going.'
 
 def dispatch(action,value):
@@ -38,6 +40,7 @@ def dispatch(action,value):
   # Randomized cards are banned in Ultimate Collector (user, 2026-11-16): they only exist in the run that made them.
   # A Randomizer run (all of its cards randomized) cannot enter; any other run leaves its randomized cards behind.
   if content.randomized_run(source):raise ValueError('Randomizer saves cannot enter Ultimate Collector.')
+  if source.get('cheated'):raise ValueError(CHEATED)
   source_pool=[cid for cid in source['pool'] if not random_cards.is_random(cid)]
   name=str(value.get('name','')).strip()
   if not name or len(name)>32:raise ValueError('Use a duelist name with 1–32 characters.')

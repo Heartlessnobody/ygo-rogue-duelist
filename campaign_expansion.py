@@ -1137,6 +1137,9 @@ def install(g):
   run['pool']+=obtained;run['purchased']+=len(obtained);payment.pay(run,item['price'],'this item');item['sold']=True
   if ar.has(run,'cursed_cursed_restock') and not item.get('greed'):run['restock_bought']=True
   if item.get('greed'):run['greed_relic_taken']=ar.encounter_key(run)
+  # Buying a locked relic ends its lock (Prunk44, MonkehestMan, IceRain, Discord 2026-11-29). restock only dropped locks on
+  # relics that left the pool, so a used-up relic (Relic Picker, Card Picker) came back locked in every shop.
+  if item['kind']=='artifact' and item['id'] in (run.get('relic_locks') or []):run['relic_locks']=[a for a in run['relic_locks'] if a!=item['id']]
   # A bought relic is no longer an opponent's guaranteed shop relic (Nori, Discord 2026-11-28: Earth Orb bought, then previewed).
   if item['kind']=='artifact':shop_rewards.refresh_route_relics(run,rng)
   if item['kind']=='pack' and (amount(run,'pack_refund') or ar.has(run,'cursed_cursed_refund')):

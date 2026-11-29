@@ -2,6 +2,9 @@
 // duel pays, the board/bracket ladder and the bracket standings. idle-bets.js draws it; the tests import it.
 import {winKind} from './idle-bets-sim.js';
 
+// Sound (user, 2026-11-29: "add sound settings to shadow betting on all versions"): audio is {get(k)} for 'music',
+// 'sound' (0-100) and 'mute'. A muted game plays no sound effect at all; volume() is the host's sound-effect level (0-1).
+export const effectLevel=(audio,volume)=>audio?.get('mute')?0:Math.max(0,Math.min(1,Number(volume?.())||0));
 export const SAVE_KEY='ygo-duel-bets-v1';
 export const BOARD_MAX=9,BRACKET_MAX=9,BRACKET_ROUNDS=4,ROSTER_SIZE=9;
 // Test switch for this branch: the settings window offers "Infinite money". Turn off before merging.
@@ -66,7 +69,7 @@ export const ITEMS=[
  // Applause (user, 2026-11-29): every cheer tap earns coins; the first level costs 10K.
  I('cheer_coin',1,'Applause',0,2000,1.5,'simple',{text:l=>`Each cheer tap earns ${l+1} coin${l?'s':''} (now ${l}).`,show:s=>s.stats.bets>=1}),
  // Sleight of Hand (user, 2026-11-29): every 10th cheat icon taps itself, then every 9th, 8th... (100K, each level ×1000).
- I('cheer_cheat',1,'Sleight of Hand',0,20000,1000,'simple',{max:10,text:l=>`${cap(autoCheatText(l+1))} cheat icon taps itself (now: ${l?(l>=10?'every icon':autoCheatText(l)):'none'}).`,show:s=>s.stats.bets>=1}),
+ I('cheer_cheat',1,'Sleight of Hand',0,20000,1000,'simple',{max:10,text:l=>{const f=k=>11-Math.min(10,k),next=f(l+1)<=1?'Every cheat icon taps itself':`1 in ${f(l+1)} cheat icons taps itself`,now=!l?'none':f(l)<=1?'every icon':`1 in ${f(l)}`;return `${next} (now: ${now}).`},show:s=>s.stats.bets>=1}),
  // Stronger cheats (user, 2026-11-29: expensive): Fire burns and Heal mends more, Draw draws more cards.
  I('cheer_burn',1,'Wildfire',0,200000,3,'simple',{max:20,text:l=>`Fire cheats deal ${cheatAmount({items:{cheer_burn:l+1}},'fire')} damage (now ${cheatAmount({items:{cheer_burn:l}},'fire')}).`,show:s=>s.stats.bets>=1}),
  I('cheer_mend',1,'Second Breath',0,200000,3,'simple',{max:20,text:l=>`Heal cheats give ${cheatAmount({items:{cheer_mend:l+1}},'heal')} LP (now ${cheatAmount({items:{cheer_mend:l}},'heal')}).`,show:s=>s.stats.bets>=1}),
@@ -255,7 +258,8 @@ export const DESTINY_FIRST=2,DESTINY_PAYOUT=5;
 // ---- Cheer bar (user, 2026-11-28): taps on the duels fill it (150 taps at first), the Crowd upgrade fills it by itself, a
 // little and then more and more; full, it doubles all income for 10 s (Encore: longer), then empties (Afterglow keeps some). ----
 const cl=(s,id)=>s.items?.[id]||0;
-export const tapFill=s=>(1/150)*(1+.25*cl(s,'cheer_tap'));
+// 50 taps fill the bar at first (was 150; itch.io feedback 2026-11-29: "takes way too many clicks").
+export const tapFill=s=>(1/50)*(1+.25*cl(s,'cheer_tap'));
 export const autoFill=s=>{const l=cl(s,'cheer_auto');return l?.0003*l*1.08**l:0};// per second (much slower, user 2026-11-29)
 export const cheerTime=s=>10;
 export const cheerKeep=s=>.1*cl(s,'cheer_keep');

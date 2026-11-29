@@ -59,7 +59,8 @@ assert.match(polish,/const LP_BAR=8000;/);assert.match(polish,/\(v-LP_BAR\)\/LP_
 
 // 4 + 6. LP in the deck editor header, Log beside Options.
 assert.match(mobile,/class="route-lp deck-lp"/);
-assert.match(mobile,/\$\{btn\('Log','log','','duel-log-button'\)\}\$\{btn\('Options','duel-options'\)\}/);
+// Nov 29: they became square icons stacked on top of each other (Log above Options).
+assert.match(mobile,/\$\{squareBtn\('Log','log',logBoxIcon,'duel-log-button'\)\}\$\{squareBtn\('Options','duel-options',navigationIcons\.settings,'duel-options-button'\)\}/);
 
 // 7. Flag behaviour in Free Duels and Watch CPU duels.
 const replays=await import('./web/replays.js');

@@ -230,7 +230,8 @@ class TagCampaign:
 
    with self.scope(seat):results[seat]=game.buy_many(run,carts[seat],self.rng)
 
-   for key in ('gold','lp','artifacts','shop','fusion_events','greed_relic_taken'):self.shared[key]=deepcopy(run.get(key))
+   # relic_locks too: buying a locked relic ends its lock (Discord 2026-11-29), and sync() copies the shared list back.
+   for key in ('gold','lp','artifacts','shop','fusion_events','greed_relic_taken','relic_locks'):self.shared[key]=deepcopy(run.get(key))
 
    self.sync()
 
@@ -417,6 +418,10 @@ class TagCampaign:
  def view(self,seat):
 
   run=deepcopy(self.players[seat])
+
+  # The run strip's boss preview lists both seats' planned bosses (Teq, Discord 2026-11-29; run-progress.js nextBosses).
+  partner_boss=self.players[1-seat].get('next_boss')
+  if partner_boss:run['partner_next_boss']=deepcopy(partner_boss)
 
   if self.duel and self.duel.get('mode')=='pvp':
 

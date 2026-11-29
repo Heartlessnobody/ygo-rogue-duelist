@@ -310,6 +310,11 @@ def rewards(run,events,boss):
   # The client reports how far the final blow went past the opponent's remaining LP (duel.js 'overkill').
   excess=next((int(e.get('amount',0)) for e in reversed(events) if e.get('kind')=='overkill'),0)
   if excess>=1000:out['Overkill Bounty']=20*(excess//1000)*copies(run,'overkill_bounty')
+ if has(run,'overkill_streak'):
+  # XxOverkillstreak420xX (fused, user 2026-11-29): a random 20-100 coins for each full 1,000 of overkill.
+  import random
+  excess=next((int(e.get('amount',0)) for e in reversed(events) if e.get('kind')=='overkill'),0)
+  if excess>=1000:out['XxOverkillstreak420xX']=sum(random.randint(20,100) for _ in range((excess//1000)*copies(run,'overkill_streak')))
  if has(run,'cursed_golden_grave'):
   n=next((e.get('grave_monsters',0) for e in reversed(events) if e.get('kind')=='duel_metrics'),0)
   out['Golden Grave']=min(90,6*n)*copies(run,'cursed_golden_grave')

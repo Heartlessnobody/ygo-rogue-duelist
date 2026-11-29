@@ -87,6 +87,7 @@ def saved_marks(character):
 # Split Deck Editor is on until the player turns it off (user, 2026-11-25): it only splits an editor showing 10 or
 # more cards per row (card-search.js DECK_SPLIT_MIN), so small screens are unchanged. Same rule as Auto-Placement:
 # only deckSplitSet (written by the toggle) makes a saved deckSplit=False count.
+# notchSpace (Discord 2026-11-29, Hambone): on keeps the screen's safe-area insets (phone notches) free; off uses the whole screen.
 def settings():
  p=read(ROOT/'settings.json',{})
  if not isinstance(p,dict):p={}
@@ -99,7 +100,7 @@ def settings():
  resolution=p.get('resolution','1280x880')
  if resolution not in ['1024x768','1280x720','1280x880','1600x900','1920x1080']:resolution='1280x880'
  compatibility=p.get('compatibilityMode')
- return dict(pauseWhenHidden=bool(p.get('pauseWhenHidden',True)),performanceMode=bool(p.get('performanceMode',False)),fasterAnimations=bool(p.get('fasterAnimations',False)),skipPackAnimations=bool(p.get('skipPackAnimations',False)),autoPickSingle=bool(p.get('autoPickSingle',True)),spinEffects=bool(p.get('spinEffects',True)),orientation=p.get('orientation') if p.get('orientation') in ('portrait','landscape') else 'auto',autoPlacement=bool(p.get('autoPlacement',False)) if p.get('autoPlacementSet') else True,autoPlacementSet=bool(p.get('autoPlacementSet',False)),explainActions=bool(p.get('explainActions',True)),deckStacks=p.get('deckStacks') if isinstance(p.get('deckStacks'),bool) else None,reduceMotion=bool(p.get('reduceMotion',False)),japaneseNames=bool(p.get('japaneseNames',False)),duelMusic=(lambda v:v if isinstance(v,str) and 0<len(v)<=40 and all(c.isalnum() or c=='-' for c in v) else '')(p.get('duelMusic')),characterMusic=(lambda v:{str(k):t for k,t in list(v.items())[:200] if str(k).isdigit() and isinstance(t,str) and 0<len(t)<=40 and all(c.isalnum() or c=='-' for c in t)} if isinstance(v,dict) else {})(p.get('characterMusic')),opponentMusic=(lambda v:{str(k)[:60]:t for k,t in list(v.items())[:300] if isinstance(t,str) and 0<len(t)<=40 and all(c.isalnum() or c=='-' for c in t)} if isinstance(v,dict) else {})(p.get('opponentMusic')),deckTraitCounts=bool(p.get('deckTraitCounts',False)),deckSplit=bool(p.get('deckSplit',False)) if p.get('deckSplitSet') else True,deckSplitSet=bool(p.get('deckSplitSet',False)),deckColumns=bounded('deckColumns',0,0,20),duelTheme=p.get('duelTheme') if p.get('duelTheme') in ('duel-disk','shadow-realm','clean-tournament','millennium-stone','kaiba-hologram','pixel-art') else '',textSize=bounded('textSize',100,50,150),uiScale=(lambda v:v if v>=50 else 0)(bounded('uiScale',0,0,200)),fpsCap=bounded('fpsCap',120,30,120),simpleBackgrounds=bool(p.get('simpleBackgrounds',False)),compatibilityMode=None if compatibility is None else bool(compatibility),resolution=resolution,fullscreen=bool(p.get('fullscreen',False)),master=volume('master',100),music=volume('music',40),sound=volume('sound',30),voice=volume('voice',volume('sound',30)),menu=volume('menu',volume('sound',30)),effectsOff=[k for k in (p.get('effectsOff') if isinstance(p.get('effectsOff'),list) else []) if isinstance(k,str)][:32],favoritePacks=list(dict.fromkeys(k for k in (p.get('favoritePacks') if isinstance(p.get('favoritePacks'),list) else []) if isinstance(k,str) and len(k)<=64))[:300],manualResponseWindow=bounded('manualResponseWindow',200,0,2000),cpuDelay=bounded('cpuDelay',0,0,1000),sleeve=sleeve_setting(p.get('sleeve')),sleeveUnlockedFirst=bool(p.get('sleeveUnlockedFirst',False)),characterSettings=character_settings(p.get('characterSettings')),hotkeys=hotkeys_setting(p.get('hotkeys')))
+ return dict(pauseWhenHidden=bool(p.get('pauseWhenHidden',True)),performanceMode=bool(p.get('performanceMode',False)),fasterAnimations=bool(p.get('fasterAnimations',False)),skipPackAnimations=bool(p.get('skipPackAnimations',False)),autoPickSingle=bool(p.get('autoPickSingle',True)),spinEffects=bool(p.get('spinEffects',True)),orientation=p.get('orientation') if p.get('orientation') in ('portrait','landscape') else 'auto',autoPlacement=bool(p.get('autoPlacement',False)) if p.get('autoPlacementSet') else True,autoPlacementSet=bool(p.get('autoPlacementSet',False)),explainActions=bool(p.get('explainActions',True)),deckStacks=p.get('deckStacks') if isinstance(p.get('deckStacks'),bool) else None,reduceMotion=bool(p.get('reduceMotion',False)),japaneseNames=bool(p.get('japaneseNames',False)),duelMusic=(lambda v:v if isinstance(v,str) and 0<len(v)<=40 and all(c.isalnum() or c=='-' for c in v) else '')(p.get('duelMusic')),characterMusic=(lambda v:{str(k):t for k,t in list(v.items())[:200] if str(k).isdigit() and isinstance(t,str) and 0<len(t)<=40 and all(c.isalnum() or c=='-' for c in t)} if isinstance(v,dict) else {})(p.get('characterMusic')),opponentMusic=(lambda v:{str(k)[:60]:t for k,t in list(v.items())[:300] if isinstance(t,str) and 0<len(t)<=40 and all(c.isalnum() or c=='-' for c in t)} if isinstance(v,dict) else {})(p.get('opponentMusic')),deckTraitCounts=bool(p.get('deckTraitCounts',False)),deckSplit=bool(p.get('deckSplit',False)) if p.get('deckSplitSet') else True,deckSplitSet=bool(p.get('deckSplitSet',False)),deckColumns=bounded('deckColumns',0,0,20),duelTheme=p.get('duelTheme') if p.get('duelTheme') in ('duel-disk','shadow-realm','clean-tournament','millennium-stone','kaiba-hologram','pixel-art') else '',textSize=bounded('textSize',100,50,150),uiScale=(lambda v:v if v>=50 else 0)(bounded('uiScale',0,0,200)),fpsCap=bounded('fpsCap',120,30,120),simpleBackgrounds=bool(p.get('simpleBackgrounds',False)),notchSpace=bool(p.get('notchSpace',True)),compatibilityMode=None if compatibility is None else bool(compatibility),resolution=resolution,fullscreen=bool(p.get('fullscreen',False)),master=volume('master',100),music=volume('music',40),sound=volume('sound',30),voice=volume('voice',volume('sound',30)),menu=volume('menu',volume('sound',30)),effectsOff=[k for k in (p.get('effectsOff') if isinstance(p.get('effectsOff'),list) else []) if isinstance(k,str)][:32],favoritePacks=list(dict.fromkeys(k for k in (p.get('favoritePacks') if isinstance(p.get('favoritePacks'),list) else []) if isinstance(k,str) and len(k)<=64))[:300],manualResponseWindow=bounded('manualResponseWindow',200,0,2000),cpuDelay=bounded('cpuDelay',0,0,1000),sleeve=sleeve_setting(p.get('sleeve')),sleeveUnlockedFirst=bool(p.get('sleeveUnlockedFirst',False)),characterSettings=character_settings(p.get('characterSettings')),hotkeys=hotkeys_setting(p.get('hotkeys')))
 
 
 def sleeve_setting(value):
@@ -167,8 +168,41 @@ def run_slots():
   run=read(run_path(slot))
   if isinstance(run,dict) and run.get('stage')=='gameover':archive_run(run);clear_run(slot);run=None
   occupied=run_path(slot).exists() or run_path(slot).with_suffix('.bak').exists()
-  summary={k:run.get(k) for k in ('character','round','loop','stage','lp','challenge_level','easy','last_played_at')} if isinstance(run,dict) else None
+  summary={k:run.get(k) for k in ('character','round','loop','stage','lp','challenge_level','easy','last_played_at','cheated')} if isinstance(run,dict) else None
   slots.append(dict(slot=slot,run=summary,occupied=occupied and run is not None))
+ return slots
+
+
+# Tag save slots (user, 2026-11-29): the host picks one of 3 slots when starting a Tag run, like solo runs. A slot holds
+# the whole shared run as TagCampaign.checkpoint() gives it: both players' pools, decks, relics, the team's coins and LP,
+# the shop and any duel in progress. Hosting "Resume" loads it into a new room, and whoever joins plays seat 2.
+def tag_slot_path(slot):
+ if type(slot) is not int or slot not in (1,2,3):raise ValueError('Choose save slot 1, 2 or 3.')
+ return ROOT/f'tag-run-{slot}.json'
+
+def tag_run_over(data):
+ # A lost run (gameover) or a played final duel cannot continue. A won run ('complete') can still loop.
+ return not isinstance(data,dict) or data.get('phase')=='gameover' or (data.get('finale') or {}).get('status')=='finished'
+
+def clear_tag_slot(slot):
+ path=tag_slot_path(slot)
+ write(path,None);write(path.with_suffix('.bak'),None)
+
+def tag_slot_data(slot):
+ data=read(tag_slot_path(slot))
+ return None if tag_run_over(data) else data
+
+def tag_slots():
+ slots=[]
+ for slot in (1,2,3):
+  data=read(tag_slot_path(slot))
+  if data is not None and tag_run_over(data):clear_tag_slot(slot);data=None
+  players=data.get('players') if isinstance(data,dict) else None
+  summary=None
+  if isinstance(players,list) and len(players)==2:
+   shared=data.get('shared') or {}
+   summary=dict(characters=[p.get('character') for p in players],round=shared.get('round',players[0].get('round',0)),loop=shared.get('loop',0),lp=shared.get('lp',players[0].get('lp')),challenge_level=players[0].get('challenge_level',0),easy=bool(players[0].get('easy')),phase=data.get('phase'),last_played_at=data.get('saved_at'))
+  slots.append(dict(slot=slot,run=summary))
  return slots
 
 

@@ -771,9 +771,9 @@
       "parameters": {}
     },
     "attribute_light": {
-      "name": "Light Surgery",
+      "name": "Light Transplant",
       "price": 90,
-      "description": "Your monsters in your hand, Deck, GY and on the field become LIGHT. With other Surgery relics, they have all of those Attributes.",
+      "description": "Your monsters in your hand, Deck, GY and on the field become LIGHT. With other Transplant relics, they have all of those Attributes.",
       "art": "Luminous Spark",
       "effect": "attribute",
       "amount": 0,
@@ -781,9 +781,9 @@
       "filter": "LIGHT"
     },
     "attribute_dark": {
-      "name": "Dark Surgery",
+      "name": "Dark Transplant",
       "price": 90,
-      "description": "Your monsters in your hand, Deck, GY and on the field become DARK. With other Surgery relics, they have all of those Attributes.",
+      "description": "Your monsters in your hand, Deck, GY and on the field become DARK. With other Transplant relics, they have all of those Attributes.",
       "art": "Mystic Plasma Zone",
       "effect": "attribute",
       "amount": 0,
@@ -791,9 +791,9 @@
       "filter": "DARK"
     },
     "attribute_fire": {
-      "name": "Fire Surgery",
+      "name": "Fire Transplant",
       "price": 90,
-      "description": "Your monsters in your hand, Deck, GY and on the field become FIRE. With other Surgery relics, they have all of those Attributes.",
+      "description": "Your monsters in your hand, Deck, GY and on the field become FIRE. With other Transplant relics, they have all of those Attributes.",
       "art": "Molten Destruction",
       "effect": "attribute",
       "amount": 0,
@@ -801,9 +801,9 @@
       "filter": "FIRE"
     },
     "attribute_water": {
-      "name": "Water Surgery",
+      "name": "Water Transplant",
       "price": 90,
-      "description": "Your monsters in your hand, Deck, GY and on the field become WATER. With other Surgery relics, they have all of those Attributes.",
+      "description": "Your monsters in your hand, Deck, GY and on the field become WATER. With other Transplant relics, they have all of those Attributes.",
       "art": "Umi",
       "effect": "attribute",
       "amount": 0,
@@ -811,9 +811,9 @@
       "filter": "WATER"
     },
     "attribute_wind": {
-      "name": "Wind Surgery",
+      "name": "Wind Transplant",
       "price": 90,
-      "description": "Your monsters in your hand, Deck, GY and on the field become WIND. With other Surgery relics, they have all of those Attributes.",
+      "description": "Your monsters in your hand, Deck, GY and on the field become WIND. With other Transplant relics, they have all of those Attributes.",
       "art": "Rising Air Current",
       "effect": "attribute",
       "amount": 0,
@@ -821,9 +821,9 @@
       "filter": "WIND"
     },
     "attribute_earth": {
-      "name": "Earth Surgery",
+      "name": "Earth Transplant",
       "price": 90,
-      "description": "Your monsters in your hand, Deck, GY and on the field become EARTH. With other Surgery relics, they have all of those Attributes.",
+      "description": "Your monsters in your hand, Deck, GY and on the field become EARTH. With other Transplant relics, they have all of those Attributes.",
       "art": "Gaia Power",
       "effect": "attribute",
       "amount": 0,

@@ -48,30 +48,42 @@ function fitText(ctx, text, x, y, maxWidth) {
   const w = ctx.measureText(text).width;
   ctx.save(); ctx.translate(x, y); if (w > maxWidth) ctx.scale(maxWidth / w, 1); ctx.fillText(text, 0, 0); ctx.restore();
 }
-function wrap(ctx, text, width) {
+// Japanese and Chinese wrap between any two characters, except before closing marks (as localized-card-art.js does).
+const NO_START = '、。，．・：；？！ー）」』】〕〉》”’ぁぃぅぇぉっゃゅょァィゥェォッャュョ';
+function wrap(ctx, text, width, charWrap = false) {
   const lines = [];
   for (const para of text.split('\n')) {
     let line = '';
-    for (const word of para.split(' ')) {
-      const next = line ? line + ' ' + word : word;
-      if (ctx.measureText(next).width > width && line) { lines.push(line); line = word; } else line = next;
+    for (const word of charWrap ? [...para] : para.split(' ')) {
+      const next = line ? line + (charWrap ? '' : ' ') + word : word;
+      if (ctx.measureText(next).width > width && line && !(charWrap && NO_START.includes(word))) { lines.push(line); line = word; } else line = next;
     }
     lines.push(line);
   }
   return lines;
 }
+// The card fonts have Latin glyphs only (2026-11-29: randomized cards in the player's language).
+const CJK_FONT = {
+  ja: '"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",sans-serif',
+  zh: '"Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',
+  ko: '"Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif'};
 
 // images: {frame, art, orb} as loaded <img>/ImageBitmap. fonts: CSS font families for name and text.
-export function drawRandomizedCard(canvas, card, images, fonts = {name: 'Spectral SC', text: 'Spectral'}) {
+// lang/locale: the language the name and text are in (random-cards.js translates them first).
+export function drawRandomizedCard(canvas, card, images, fonts = {name: 'Spectral SC', text: 'Spectral'}, {lang = 'en', locale} = {}) {
   const {frame, art, orb, keepStars} = images, W = frame.width, H = frame.height;
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  if (locale && 'lang' in ctx) ctx.lang = locale;
+  const cjk = CJK_FONT[lang], charWrap = lang === 'ja' || lang === 'zh';
+  if (cjk) fonts = {name: fonts.name, text: fonts.text, nameCss: cjk, textCss: cjk};
+  const nameFont = fonts.nameCss || `"${fonts.name}"`, textFont = fonts.textCss || `"${fonts.text}"`;
   const r = card.randomized, isMon = card.data.type & 1;
   ctx.drawImage(frame, 0, 0, W, H);
 
   // Name: paint over the donor's name with the box colour, then write the new one (squeezed if long).
   fill(ctx, W, H, NAME);
-  ctx.font = `600 ${Math.round(H * 0.046)}px "${fonts.name}"`;
+  ctx.font = `${cjk ? 700 : 600} ${Math.round(H * (cjk ? 0.042 : 0.046))}px ${nameFont}`;
   ctx.fillStyle = isMon ? '#16110c' : '#fdfbf4';
   ctx.textBaseline = 'alphabetic';
   if (!isMon) { ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = H * 0.004; }
@@ -127,14 +139,14 @@ export function drawRandomizedCard(canvas, card, images, fonts = {name: 'Spectra
   ctx.fillStyle = '#16110c';
   let top = box[1] * H + H * 0.004;
   if (isMon) {
-    ctx.font = `600 ${Math.round(H * 0.0215)}px "${fonts.name}"`;
-    ctx.fillText(r.type_line, box[0] * W + W * 0.006, top + H * 0.019);
+    ctx.font = `600 ${Math.round(H * 0.0215)}px ${nameFont}`;
+    ctx.fillText(cjk ? r.type_line.replace(/^\[(.*)\]$/, '【$1】').replace(/\//g, '／') : r.type_line, box[0] * W + W * 0.006, top + H * 0.019);
     top += H * 0.026;
   }
   const width = (box[2] - box[0]) * W - W * 0.014, room = box[3] * H - top - H * 0.004;
   for (let size = H * 0.0215; size > H * 0.008; size *= 0.94) {
-    ctx.font = `${r.flavor ? 'italic ' : ''}500 ${size}px "${fonts.text}"`;
-    const lines = wrap(ctx, card.desc, width), lh = size * 1.12;
+    ctx.font = `${r.flavor && !cjk ? 'italic ' : ''}500 ${size}px ${textFont}`;
+    const lines = wrap(ctx, card.desc, width, charWrap), lh = size * (cjk ? 1.18 : 1.12);
     if (lines.length * lh <= room) { lines.forEach((l, i) => ctx.fillText(l, box[0] * W + W * 0.007, top + size + i * lh)); break; }
   }
   if (isMon) {

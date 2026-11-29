@@ -165,6 +165,11 @@ export function deckStats(card,run,index,info){let c=modifiedCard(card,run,index
  // 2026-11-25: neither showed outside the field, so a fused Insect Swarm looked weaker than Chitin Carapace's +800 DEF).
  else if(k==='fused_insect_swarm'&&c.race==='Insect'){a+=800;d+=800;}
  else if(k==='fused_eternal_garden'&&c.race==='Plant')a+=800;
+ // Nov 29 fused relics: their lasting bonuses (Storm Conduit's base +600 only; field-count and LP bonuses wait for the Duel).
+ else if(k==='fused_machine_kings_coating'&&c.race==='Machine'||k==='fused_storm_conduit'&&c.race==='Thunder'||k==='fused_ocean_dominion'&&['Aqua','Fish','Sea Serpent'].includes(c.race))a+=600;
+ else if(k==='fused_living_monolith'&&c.race==='Rock'){a+=600;d+=600;}
+ else if(k==='fused_rallying_banner'&&l===4){a+=500;d+=500;}
+ else if(k==='fused_labyrinth_bastion')d+=600;
 
  }
 

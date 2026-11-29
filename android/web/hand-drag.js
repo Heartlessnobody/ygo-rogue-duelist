@@ -248,7 +248,8 @@ export function installHandDrag(api){
   const pop=api.showActions(d.el,d.seq,d.code,anchor.x,anchor.y);
   if(!pop?.isConnected){drop=null;return finishHeld(true)}
   held.pop=pop;
-  pop.addEventListener('click',ev=>{if(ev.target.closest?.('button[data-act]'))choose()},true);
+  // Activate that opens the effect chooser is not a choice yet: the card goes back and the chooser's pick plays it.
+  pop.addEventListener('click',ev=>{if(ev.target.closest?.('button[data-act]:not([data-effect-chooser])'))choose()},true);
   // The pop is a direct child of <body>; watching only that list, and only while it is up, costs nothing otherwise.
   held.watch=new MutationObserver(()=>{if(!held||held.pop?.isConnected)return;held.watch.disconnect();held.watch=null;if(!held.chosen){drop=null;finishHeld(true)}});
   held.watch.observe(doc.body,{childList:true});

@@ -368,7 +368,7 @@ export function runCardData(r,{content,character,card,cardImage,relicImage,asset
  const lost=latest.find(x=>!x.won),lostDuel=lost?.duel||played;
  const counts=new Map();for(const id of r.artifacts||[])counts.set(id,(counts.get(id)||0)+1);
  // Boss rewards record their cursed picks; older runs only have the cursed_ prefix to go on.
- const cursedIds=new Set([...(r.cursed_artifacts||[]),...(r.artifacts||[]).filter(id=>id.startsWith('cursed_'))]);
+ const cursedIds=new Set([...(r.cursed_artifacts||[]),...(r.artifacts||[]).filter(id=>id.startsWith('cursed_')||content.artifactInfo?.[id]?.parts?.length)]);
  const relics=[...counts].filter(([id])=>content.artifacts[id]&&content.artifactInfo[id]).map(([id,n])=>({src:relicImage(content.artifactInfo[id].art),count:n,cursed:cursedIds.has(id)}));
  // Only the curses of the duel that ended the run (the loss, or the final win).
  const curseCounts=new Map();for(const k of latest.at(-1)?.curses||[])curseCounts.set(k,(curseCounts.get(k)||0)+1);

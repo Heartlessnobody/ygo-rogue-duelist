@@ -91,8 +91,10 @@ assert.equal(smart.preferSet(rescue),false,'keep a live Rescue Cat face-up');
 const hyena=card('Hyena',0,L.DECK),momonga=card('Nimble Momonga',0,L.DECK,1),vermin=card('Bubonic Vermin',0,L.DECK,2),cyber=card('Cyber Jar',0,L.DECK,3);
 assert.ok(smart.targetScore('Rescue Cat',hyena,{cands:[hyena,momonga,vermin,cyber]})>smart.targetScore('Rescue Cat',vermin,{cands:[hyena,momonga,vermin,cyber]}),'choose the strongest legal Rescue Cat targets');
 const fieldCat=card('Rescue Cat',0,L.MZONE);
-put(0,L.MZONE,fieldCat,card('Apprentice Magician',0,L.MZONE,1),card('Apprentice Magician',0,L.MZONE,2),card('Apprentice Magician',0,L.MZONE,3));
-assert.equal(policy().activation(fieldCat),-1,'do not activate Rescue Cat when fewer than two monster zones are open');
+// Rescue Cat's own zone frees up as its cost (Lua: ft+1), so one open zone is enough; a full field is not
+// (Animal March review, 2026-11-29: the old case with one open zone was legal in the engine).
+put(0,L.MZONE,fieldCat,card('Apprentice Magician',0,L.MZONE,1),card('Apprentice Magician',0,L.MZONE,2),card('Apprentice Magician',0,L.MZONE,3),card('Apprentice Magician',0,L.MZONE,4));
+assert.equal(policy().activation(fieldCat),-1,'do not activate Rescue Cat when its own zone is the only one it frees');
 put(0,L.MZONE,fieldCat);
 assert.equal(policy().activation(fieldCat),110,'activate Rescue Cat when two spaces and legal targets are available');
 

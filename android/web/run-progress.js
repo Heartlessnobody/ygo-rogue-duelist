@@ -15,7 +15,7 @@ const tip=x=>[`Duel ${x.n}`,x.name,{won:'Win',lost:'Loss',next:'Next duel'}[x.st
 export function runProgressMarkup(r,deps,{compact=false}={}){
  const list=runProgress(r,deps),wins=list.filter(x=>x.state==='won').length,at=list.findIndex(x=>x.state!=='won'),next=list[at]?.state==='next'?`, Duel ${at+1} next`:'';
  // With a dialog to open, the strip is the button for the next boss preview (bossPreview below).
- const preview=deps.dialog&&nextBoss(r)?` role="button" tabindex="0" data-boss-preview title="Next boss"`:` role="img"`;
+ const preview=deps.dialog&&nextBosses(r).length?` role="button" tabindex="0" data-boss-preview title="${nextBosses(r).length>1?'Next bosses':'Next boss'}"`:` role="img"`;
  return `<div class="run-strip${compact?' compact':''}${preview.includes('button')?' has-boss-preview':''}"${preview} aria-label="Run progress: ${wins} of ${list.length} victories${next}"><span class="run-strip-label">VICTORIES</span><span class="run-strip-track" style="--n:${list.length};--done:${at<0?list.length-1:at}">${list.map(x=>`<i class="${x.state}${x.boss?' boss':''}" title="${esc(tip(x))}"></i>`).join('')}</span><b class="run-strip-count">${wins} / ${list.length}</b></div>`;
 }
 
@@ -39,14 +39,21 @@ export function nextBoss(r){
  const pending=plan.curses==null,curses=pending?plan.variants?.[(r.route_curses?.[r.opponent]||[]).join(',')]:plan.curses;
  return Array.isArray(curses)?{opponent:plan.opponent,duel:plan.round+1,curses,pending}:null;
 }
-export function bossPreviewMarkup(r,{content}){
- const boss=nextBoss(r),c=boss&&content.characters[boss.opponent];if(!c)return '';
+// Tag (Teq, Discord 2026-11-29: the preview showed only 1 boss instead of both): each seat's run plans its own boss, and
+// tag_campaign.view adds the teammate's plan as run.partner_next_boss, so the preview lists both bosses of the stretch.
+export function nextBosses(r){
+ const own=nextBoss(r),partner=r?.partner_next_boss?nextBoss({...r,next_boss:r.partner_next_boss}):null;
+ return [own,partner].filter((b,i,list)=>b&&list.findIndex(x=>x?.opponent===b.opponent)===i);
+}
+export function bossPreviewMarkup(r,{content}){return nextBosses(r).map(boss=>bossMarkup(r,boss,content)).join('')}
+function bossMarkup(r,boss,content){
+ const c=content.characters[boss.opponent];if(!c)return '';
  // Later loops stack many copies of a curse: each is listed once with its count.
  const counts=new Map();for(const key of boss.curses)counts.set(key,(counts.get(key)||0)+1);
  const curses=[...counts].map(([key,n])=>`<li><img src="${curseIconFile(key)}" alt=""><div><b>${esc(content.curses[key]?.[0]||key)}${n>1?` ×${n}`:''}</b><p>${esc(curseDescription(content,key,r.challenge_level))}</p></div></li>`).join('');
  return `<div class="boss-preview"><div class="boss-preview-hero" style="background-image:url('assets/${esc(c.background||`character-backgrounds/${boss.opponent}.jpg`)}')"><img src="assets/${esc(c.sprite)}" alt=""><div><small>Duel ${boss.duel}</small><h3>${esc(c.name)}</h3></div></div>${curses?`<ul class="boss-preview-curses" aria-label="Boss curses">${curses}</ul>`:'<p class="muted">No curses.</p>'}${boss.pending?'<p class="muted">Depends on the curse you take in Duel 1.</p>':''}</div>`;
 }
-export function bossPreview(r,deps){const body=bossPreviewMarkup(r,deps);if(body)deps.dialog('Next boss',body)}
+export function bossPreview(r,deps){const body=bossPreviewMarkup(r,deps);if(body)deps.dialog(nextBosses(r).length>1?'Next bosses':'Next boss',body)}
 function bindBossPreview(page,r,deps){
  if(!deps.dialog)return;
  for(const strip of page.querySelectorAll('.run-strip[data-boss-preview]')){

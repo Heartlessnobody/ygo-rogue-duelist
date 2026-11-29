@@ -328,7 +328,7 @@
   "text": "If this card is destroyed on the field and sent to the GY, Special Summon it during the End Phase; its ATK and DEF become 1000. You can only use this effect once per Duel."
  },
  "vandalgyon": {
-  "text": "If a Counter Trap negates your opponent's Spell, Trap, or monster effect, Special Summon this card from your hand. Then apply the effect for each type of card negated: Spell, inflict 1500 damage to your opponent; Trap, target 1 card on the field and destroy it; Monster, Special Summon 1 monster from your GY."
+  "text": "If a Counter Trap negates your opponent's Spell, Trap, or monster effect, Special Summon this card from your hand. Then apply the effect for each type of card negated. Spell: Inflict 1500 damage to your opponent. Trap: Target 1 card on the field and destroy it. Monster: Special Summon 1 monster from your GY."
  },
  "witch_search_lock": {
   "text": "add 1 monster with 1500 or less DEF from your Deck to your hand; cards and effects with that name cannot be activated for the rest of this turn"

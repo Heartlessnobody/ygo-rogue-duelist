@@ -115,6 +115,10 @@ def sync():
  for card in (78637313,53119267,93599951,85562745,94585852,49511705,29389368,17078030,5703682):
   scripts[f'c{card}.lua']=(ROOT/f'runtime/script/official/c{card}.lua').read_text(encoding='utf8')
  if 'Duel.LoadScript("rogue-rng.lua")' not in scripts['utility.lua']:scripts['utility.lua']+='\nDuel.LoadScript("rogue-rng.lua")\n'
+ # Negated Equip Spells still equip, as in EDOPro (user, 2026-11-29: a game-wide "never equips" rule was reverted). Local
+ # builds made with it carried rogue-rules.lua and Silent Swordsman LV3's patched script; both are taken back out here.
+ scripts.pop('rogue-rules.lua',None);scripts['utility.lua']=scripts['utility.lua'].replace('Duel.LoadScript("rogue-rules.lua")\n','')
+ scripts['c1995985.lua']=(ROOT/'runtime/script/official/c1995985.lua').read_text(encoding='utf8')
  # scripts.json builds on its last version, so a card taken off the pre-errata list gets its official script back.
  pre_errata=json.loads((ROOT/'data/pre-errata.json').read_text(encoding='utf8'))['cards']
  for name,text in list(scripts.items()):

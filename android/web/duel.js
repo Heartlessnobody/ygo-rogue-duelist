@@ -36,27 +36,34 @@ export class MobileDuel extends DuelEngine {
  unknownDefense(c){return this.tributeSets?.has(this.fieldKnowledge.key(c))?2000:1000}
  knownFieldCard(viewer,c){return this.fieldKnowledge?.known(viewer,c)||c?.rememberedCode||0}
  wasReborn(c){return this.rebornMonsters.get(this.fieldKnowledge.key(c))===c.code}
- returnsAtEnd(c){return !!c&&this.scientistMonsters?.get(this.fieldKnowledge.key(c))===c.code}
+ // A monster Summoned onto its zone that has not changed control since (trackReborn summonedMonsters).
+ summonedHere(c){return !!c&&this.summonedMonsters?.get(this.fieldKnowledge.key(c))===c.code}
+ returnsAtEnd(c){if(!c)return false;const k=this.fieldKnowledge.key(c);return this.scientistMonsters?.get(k)===c.code||this.rescueCatMonsters?.get(k)===c.code}
  trackReborn(m){
   const key=c=>this.fieldKnowledge.key(c);
   if(m.type===M.CHAIN_SOLVING){const link=this.activeChain?.find(c=>c.link===m.chain_size);this.resolvingChain=link&&!link.inactive?link.code:0;if(link&&!link.inactive)this.effect={code:link.code,player:link.player};}
   if([M.CHAIN_SOLVED,M.CHAIN_END].includes(m.type))this.resolvingChain=0;
   // Magical Scientist's Fusions go back to the Extra Deck at the End Phase, so they are free to give away with
   // Creature Swap or to Tribute: tracked the same way as Monster Reborn's monsters (World Championship deck, 2026-11-22).
-  for(const [memory,source] of [[this.rebornMonsters,83764718],[this.scientistMonsters??=new Map(),34206604]]){
-  if([M.SUMMONING,M.SPSUMMONING,M.FLIPSUMMONING].includes(m.type)){
+  // Rescue Cat's two Beasts are destroyed at the End Phase: the same (Animal March review, 2026-11-29: Beast Fangs went
+  // on one, and was lost with it).
+  // summonedMonsters (source -1): every monster Summoned onto its zone that has not changed control since. One the
+  // opponent owns is ours for good then (Monster Reborn from their GY), unlike a Brain Control or Snatch Steal one
+  // (flag e21a2f1d, 2026-11-29: a revived Blue-Eyes White Dragon was Tributed as "borrowed" for a Set Jinzo).
+  for(const [memory,source] of [[this.rebornMonsters,83764718],[this.scientistMonsters??=new Map(),34206604],[this.rescueCatMonsters??=new Map(),14878871],[this.summonedMonsters??=new Map(),-1]]){
+  if([M.SUMMONING,M.SPSUMMONING,M.FLIPSUMMONING].includes(m.type)&&!(source===-1&&m.type===M.FLIPSUMMONING)){
    memory.delete(key(m));
-   if(m.type===M.SPSUMMONING&&this.resolvingChain===source)memory.set(key(m),m.code);
+   if(m.type===M.SPSUMMONING&&this.resolvingChain===source||source===-1)memory.set(key(m),m.code);
   }
   if(m.type===M.MOVE){
    const code=memory.get(key(m.from));memory.delete(key(m.from));memory.delete(key(m.to));
-   if(code&&m.from.location===L.MZONE&&m.to.location===L.MZONE)memory.set(key(m.to),code);
+   if(code&&m.from.location===L.MZONE&&m.to.location===L.MZONE&&(source!==-1||m.from.controller===m.to.controller))memory.set(key(m.to),code);
   }
   if(m.type===M.SWAP){const a=key(m.card1),b=key(m.card2),ca=memory.get(a),cb=memory.get(b);memory.delete(a);memory.delete(b);if(ca)memory.set(b,ca);if(cb)memory.set(a,cb);}
   if(m.type===M.SHUFFLE_SET_CARD)for(const c of m.cards||[]){memory.delete(key(c.from));memory.delete(key(c.to));}
   }
  }
- start(...args){this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;return super.start(...args)}
+ start(...args){this.metalmorphShields=null;this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.summonedMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;return super.start(...args)}
  // Ordeal of a Traveler shows its controller's random hand card to the attacker, and the hand is shuffled after.
  // ordealKnown[side] holds codes of distinct cards in that side's hand the other side has seen this way. Cards that
  // join the hand only add unknowns; a card leaving face-up drops its code; one leaving unseen (Set, to the deck,
@@ -188,13 +195,21 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.SET&&m.location===L.MZONE){if(this.releasedForSet[m.controller])this.tributeSets.add(this.fieldKnowledge.key(m));this.releasedForSet[m.controller]=0;}
   if([M.SUMMONING,M.SPSUMMONING,M.CHAIN_END].includes(m.type))this.releasedForSet=[0,0];
   const feedback=effectMessageCue(this,m,M,L);if(feedback){this.visuals.push(feedback);this.logs.unshift((feedback.player===0?"You · ":feedback.player===1?"Opponent · ":"")+feedback.text);}
-  if(m.type===M.NEW_TURN){this.limiterDoom=new Set();this.piercingTurn={};this.piercingCards=new Map();this.attacksThisTurn=new Map();this.extraAttacks=new Map();}
+  if(m.type===M.NEW_TURN){this.limiterDoom=new Set();this.piercingTurn={};this.piercingCards=new Map();this.attacksThisTurn=new Map();this.extraAttacks=new Map();this.directAttackers=new Set();}
   // Last Will: a monster went from its controller's field to their GY this turn. A monster whose
   // Summon was negated (Horn of Heaven, Solemn Judgment) never was on the field, and the card ignores it.
   const negatedSummon=m.type===M.MOVE&&this.summoningPlayer===m.from?.controller&&this.lastSummoned?.some(x=>x.controller===m.from.controller&&x.location===m.from.location&&x.sequence===m.from.sequence);
   if(m.type===M.MOVE&&m.from?.location===L.MZONE&&m.to?.location===L.GRAVE&&m.to.controller===m.from.controller&&!negatedSummon)(this.fieldToGraveTurn??=[0,0])[m.from.controller]=this.turn;
-  if(m.type===M.MOVE&&m.from?.location===L.MZONE){this.piercingCards?.delete(`${m.from.controller}:${m.from.sequence}`);this.attacksThisTurn?.delete(`${m.from.controller}:${m.from.sequence}`);this.extraAttacks?.delete(`${m.from.controller}:${m.from.sequence}`);this.attackLocks?.delete(`${m.from.controller}:${m.from.sequence}`);this.limiterDoom?.delete(`${m.from.controller}:${m.from.sequence}`);}
-  if(m.type===M.CHAIN_SOLVED){const link=this.activeChain?.find(c=>c.link===m.chain_size);if(link&&!link.inactive){const n=this.name(link.code);if(n==='Meteorain')(this.piercingTurn??={})[link.player]=this.turn;if(n==='Exarion Universe')(this.piercingCards??=new Map()).set(`${link.player}:${link.sequence}`,link.code);if(link.location===L.MZONE&&/can attack twice/i.test(this.cards.get(link.code)?.desc||''))(this.extraAttacks??=new Map()).set(`${link.player}:${link.sequence}`,link.code);if(['Spellbinding Circle','Nightmare Wheel','Shadow Spell','Fiendish Chain'].includes(n))for(const t of link.targets||[])if(t.location===L.MZONE)this.attackLocks.set(`${t.controller}:${t.sequence}`,{code:link.code,controller:link.player,location:link.location,sequence:link.sequence});if(n==='Limiter Removal')for(const c of this.query(link.player,L.MZONE).filter(Boolean))if(this.cards.get(c.code)?.race==='Machine')this.limiterDoom.add(`${link.player}:${c.sequence}`);}}
+  if(m.type===M.MOVE&&m.from?.location===L.MZONE){this.piercingCards?.delete(`${m.from.controller}:${m.from.sequence}`);this.attacksThisTurn?.delete(`${m.from.controller}:${m.from.sequence}`);this.extraAttacks?.delete(`${m.from.controller}:${m.from.sequence}`);this.attackLocks?.delete(`${m.from.controller}:${m.from.sequence}`);this.limiterDoom?.delete(`${m.from.controller}:${m.from.sequence}`);this.directAttackers?.delete(`${m.from.controller}:${m.from.sequence}`);}
+  // Rare Metalmorph negates the first Spell that targets its monster, ours included: remember the shield until a Spell
+  // targeting that monster resolves or either card leaves (Vagabond deck review, 2026-11-29: our own Rush Recklessly was
+  // negated by it and Gradius lost the battle). smart_policy metalmorphShielded reads it.
+  if(m.type===M.CHAIN_SOLVED){const link=this.activeChain?.find(c=>c.link===m.chain_size),mz=(link?.targets||[]).filter(t=>t.location===L.MZONE),key=t=>`${t.controller}:${t.sequence}`;if(link&&this.name(link.code)==='Rare Metalmorph'&&!link.inactive)for(const t of mz)(this.metalmorphShields??=new Map()).set(key(t),{controller:link.player,sequence:link.sequence});else if(link&&this.metalmorphShields?.size&&(this.data?.[link.code]?.type&2))for(const t of mz)this.metalmorphShields.delete(key(t));}
+  if(m.type===M.MOVE&&this.metalmorphShields?.size&&(m.from?.location===L.MZONE||m.from?.location===L.SZONE))for(const [k,s] of this.metalmorphShields)if(m.from.location===L.MZONE?k===`${m.from.controller}:${m.from.sequence}`:s.controller===m.from.controller&&s.sequence===m.from.sequence)this.metalmorphShields.delete(k);
+  if(m.type===M.CHAIN_SOLVED){const link=this.activeChain?.find(c=>c.link===m.chain_size);if(link&&!link.inactive){const n=this.name(link.code);if(n==='Meteorain')(this.piercingTurn??={})[link.player]=this.turn;if(n==='Exarion Universe')(this.piercingCards??=new Map()).set(`${link.player}:${link.sequence}`,link.code);if(link.location===L.MZONE&&/can attack twice/i.test(this.cards.get(link.code)?.desc||''))(this.extraAttacks??=new Map()).set(`${link.player}:${link.sequence}`,link.code);if(['Spellbinding Circle','Nightmare Wheel','Shadow Spell','Fiendish Chain'].includes(n))for(const t of link.targets||[])if(t.location===L.MZONE)this.attackLocks.set(`${t.controller}:${t.sequence}`,{code:link.code,controller:link.player,location:link.location,sequence:link.sequence});if(n==='Limiter Removal')for(const c of this.query(link.player,L.MZONE).filter(Boolean))if(this.cards.get(c.code)?.race==='Machine')this.limiterDoom.add(`${link.player}:${c.sequence}`);
+   // Overpowering Eye's target can attack directly this turn; the manual switch below keeps it in Attack Position
+   // (Ethan Shark T1 deck review, 2026-11-29: Dark Assailant went to Defense right after the Eye, which was wasted).
+   if(n==='Overpowering Eye')for(const t of link.targets||[])if(t.location===L.MZONE)(this.directAttackers??=new Set()).add(`${t.controller}:${t.sequence}`);}}
 
   // Card links such as Viser Des's target: the effect only works while both cards stay where they are (flag, 2026-11-05).
   if(m.type===M.CARD_TARGET&&m.card?.location===L.MZONE&&m.target)(this.cardTargets??=new Map()).set(`${m.card.controller}:${m.card.sequence}`,{controller:m.target.controller,location:m.target.location,sequence:m.target.sequence});
@@ -677,7 +692,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    // Defense saves nothing when every visible attacker that beats its ATK also beats its DEF and pierces: it only adds
    // the piercing damage (flag e287cd5e: Nin-Ken Dog 1800/1000 went to Defense before a piercing 2300 Luster Dragon).
    const piercedAnyway=f=>{const beats=enemy.filter(x=>visible(x)&&(x.position&1)&&atk(x)>atk(f));return beats.length>0&&beats.every(x=>atk(x)>def(f)&&smart.pierce(x,1-p,true))};
-   const defend=boardLethal||attackPlan?-1:m.pos_changes.findIndex(c=>{const f=this.query(p,L.MZONE)[c.sequence];return f&&(f.position&1)&&smart.saferPosition(f)!==true&&!clearedFirst(f)&&!piercedAnyway(f)&&/* Guarded by our back row (Paul McGregor deck review, 2026-11-28). */!smart.guardedRaider({controller:p,location:L.MZONE,...f,sequence:c.sequence})&&((this.name(f.code)==='Spirit Reaper'&&!smart.reaperDirectReady(f))||(smart.attackBlocked(f,p)&&def(f)>atk(f))||enemy.some(x=>(x.position&1)&&atk(x)>atk(f)))&&(this.name(f.code)==='Spirit Reaper'?!smart.reaperBattleReady(f):!(m.to_bp&&!smart.attackBlocked(f,p)&&enemy.some(x=>atk(f)>strength(x))));});
+   const defend=boardLethal||attackPlan?-1:m.pos_changes.findIndex(c=>{const f=this.query(p,L.MZONE)[c.sequence];return f&&(f.position&1)&&smart.saferPosition(f)!==true&&!clearedFirst(f)&&!piercedAnyway(f)&&/* Guarded by our back row (Paul McGregor deck review, 2026-11-28). */!smart.guardedRaider({controller:p,location:L.MZONE,...f,sequence:c.sequence})&&/* Overpowering Eye let it attack directly (Ethan Shark T1 deck review, 2026-11-29). */!(m.to_bp&&!(f.attack_count>0)&&!smart.attackBlocked(f,p)&&this.directAttackers?.has(`${p}:${c.sequence}`))&&((this.name(f.code)==='Spirit Reaper'&&!smart.reaperDirectReady(f))||(smart.attackBlocked(f,p)&&def(f)>atk(f))||enemy.some(x=>(x.position&1)&&atk(x)>atk(f)))&&(this.name(f.code)==='Spirit Reaper'?!smart.reaperBattleReady(f):!(m.to_bp&&!smart.attackBlocked(f,p)&&enemy.some(x=>atk(f)>strength(x))));});
    if(defend>=0)return idle(I.SELECT_POS_CHANGE,defend);
    return idle(m.to_bp?I.TO_BP:I.TO_EP);
   }
@@ -699,8 +714,17 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   if(m.type===M.SELECT_SUM){
    // Keep engine legality checks, but try expendable materials before valuable bodies.
    const cost=c=>smart.expendable(c)+smart.attackReadyValue(c),order=m.selects.map((c,i)=>({c,i})).sort((a,b)=>cost(live(a.c)||a.c)-cost(live(b.c)||b.c));
-   const sorted={...m,selects:order.map(x=>x.c)};
-   const indices=this.sumSelection(sorted,c=>c.controller===p&&c.location===L.MZONE&&this.name(c.code)==='Relinquished');
+   const sorted={...m,selects:order.map(x=>x.c)},keep=c=>c.controller===p&&c.location===L.MZONE&&this.name(c.code)==='Relinquished';
+   // The first legal set in that order is not the cheapest one: Revival of Dokurorider paid Pyramid Turtle and Dark
+   // Assailant (2400) from the hand while a spare Dokurorider (1900) covered the 6 Levels alone, and no monster was left
+   // to summon (Ethan Shark T1 deck review, 2026-11-29). With few candidates, take the legal set of lowest total cost
+   // (fewer cards on a tie); larger prompts keep the ordered search.
+   let best=null;
+   if(order.length<=12){const price=order.map(x=>cost(live(x.c)||x.c));
+    for(let mask=1;mask<1<<order.length;mask++){const idx=[];let total=0;for(let i=0;i<order.length;i++)if(mask&1<<i){idx.push(i);total+=price[i];}
+     if(idx.some(i=>keep(order[i].c))||!this.sumValid(sorted,idx))continue;
+     if(!best||total<best.total||total===best.total&&idx.length<best.idx.length)best={idx,total};}}
+   const indices=best?.idx||this.sumSelection(sorted,keep);
    return {type:R.SELECT_SUM,indicies:indices.map(i=>order[i].i)};
   }
   // Patrician of Darkness lets us choose which of our monsters the opponent's attack hits:

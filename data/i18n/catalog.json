@@ -26998,5 +26998,2939 @@
   "en": "Cheer {0}%",
   "kind": "exact",
   "ctx": "Shadow Betting minigame unlock, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Continue to Endless Mode",
+  "kind": "exact",
+  "ctx": "mobile.js run end: Endless Mode wording (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Next Endless loop",
+  "kind": "exact",
+  "ctx": "mobile.js run end: Endless Mode wording (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "You conquered the final Endless Mode loop.",
+  "kind": "exact",
+  "ctx": "mobile.js run end: Endless Mode wording (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Continue to Endless Mode? Keep this deck, face {0} and take on harder and harder loops.",
+  "kind": "pattern",
+  "ctx": "mobile.js run end: Endless Mode wording (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "{0} defeated. Continue to the next Endless Mode loop? Keep your cards, coins and relics. Each loop adds 100 enemy ATK/DEF and 2,000 enemy LP.",
+  "kind": "pattern",
+  "ctx": "mobile.js run end: Endless Mode wording (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Runs changed with the cheat menu cannot enter Ultimate Collector.",
+  "kind": "exact",
+  "ctx": "Ultimate Collector import: cheated runs (collector.py, collector-ui.js, 2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Changed with cheats: cannot be imported",
+  "kind": "exact",
+  "ctx": "Ultimate Collector import: cheated runs (collector.py, collector-ui.js, 2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Opening",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "TOTAL MONEY",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap the duelist you think will win. A correct call pays more than the bet.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "You can afford an upgrade. Tap its price to buy it; hover or tap its picture to see what it does.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Skip tips",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0}× speed",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "×{0} payouts",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} board",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} boards",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} bracket",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} brackets",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Regress",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap again: start over for {0} ★",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start over and turn the {0} coins you earned this run into {1} ★.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "You keep your stars, the skill tree and your records.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Spend your stars now: what you buy applies to the new run, which starts when you close this window.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start the new run",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap a node to see what it does.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Now",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Needs {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Needs {0} level {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Your next Destiny Duel lets you choose your {0} duelist. Win it and they join this tab.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Your {0} duelist comes from a later Destiny Duel.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "New {0} slot · {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "More slots after {0} Destiny Duels ({1}/{2}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose a {0} duelist",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose your {0} duelist",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} deck",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "OWNED",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "this character",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Payout",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Each {0} win pays +{1}{2}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Spotlight",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Comes up in duels {0} as often{1}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Bet Favourite",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Bet always backs {0} when they duel.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Signature Start",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Starts every duel with {0} {1} (when it is in the deck).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Iron Will",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Starts with {0} more LP{1}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Intimidation",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opponents start with {0} fewer LP{1}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Shadow relic",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Fused relic",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "On their opponent:",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Win a bet to open the shop.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Expansion",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Cheer!",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "CHEER!",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Got it",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Cheering",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Cheats",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tiers",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "The badge under each name is their deck's tier: Opening → T1 → T2 → T3 → Endless. Higher tiers win more often; a correct call pays the same either way.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap anywhere on the duels to cheer.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Each tap fills the cheer bar above the duels.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "When it is full, all your income is multiplied for 10 seconds (×2 at first).",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "The Cheer tab has upgrades: stronger taps, a crowd that fills the bar by itself, a bigger multiplier and more.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "During duels you bet on, cheat icons pop up now and then. Tap one before it fades.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Fire: the opponent of your duelist takes {0} damage.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Heal: your duelist gains {0} LP.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Hand (rare): your duelist draws a card.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Hand (rare): your duelist draws {0} cards.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Exodia (very rare): your duelist wins the duel.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A cheat lands at the next phase change of the duel, so it takes effect almost at once.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A Fire cheat popped up! Tap it and the opponent of the duelist you bet on takes {0} damage right away.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A Heal cheat popped up! Tap it and the duelist you bet on gains {0} LP right away.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A Draw cheat popped up! These are rare. Tap it and the duelist you bet on draws a card right away.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Exodia appeared! This is very rare. Tap it and the duelist you bet on wins the duel on the spot.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Pause when tabbed out",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Coin effects",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bets placed: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Correct calls: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Exodia wins seen: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Champions called: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Money earned: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Progress",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Reset Shadow Betting",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap again to erase all Shadow Betting progress",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Language",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} · Who takes it?",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Who takes it?",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bet {0} · the CPU with the most wins after {1} rounds pays {2}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Too late!",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Destiny Duel",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "YOUR PICK",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "What is this?",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Everything stops for one duel: you bet all the coins you hold on one of the two duelists.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Call it right and you get 5× your bet back. Call it wrong and it is gone. Upgrades and items do not change this payout.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap a duelist to bet on them.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "All in: {0} coins · a right call pays {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "All in on {0}: {1} coins.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A win pays {0} and {1} joins your roster.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "They duel with all {0} coins you hold riding on them.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Win and you get 5× back and they join your roster (Characters tab), where you can upgrade them.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "All in {0} · right call pays {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "No winner · your bet comes back",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Destiny! {0} coins",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} joins your roster",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} wins · fate said no",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "DUEL!",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "CORRECT!",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "MISS",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bet {0} · win {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Board {0} · {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Board {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Shuffling decks…",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Place your bets",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Need {0} to bet",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Nobody",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} wins",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start without a bet",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "CHAMPION",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Winner",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Starting…",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Waiting for your champion bet",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Winner: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} / {1} duels",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "bet {0} · pays {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "bet {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "pays {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Your pick: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Champion {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bet on the champion",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "‹ Brackets",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Champion bet {0}, pays {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Backing {0} · win {1}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "The Big Leagues",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Card Shop Cup",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "City Qualifier",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Underground Circuit",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Invitational Open",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Masters Series",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Grand Prix",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Pharaoh's Tournament",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Shadow Games",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Millennium Cup",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bracket",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Free Table",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Pro Circuit",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Regional Finals",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "National Finals",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Continental Cup",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Lucky Calls",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Calls",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0} per correct call on board {1}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Summon Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.1 for every summon.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Battle Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.1 for every attack.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Spell Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.1 for every Spell activated.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Trap Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.2 for every Trap activated.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Megaphone",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Each tap fills the cheer bar {0}% (now {1}%).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Crowd",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "The crowd fills the cheer bar {0}% a second (now {1}%).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Encore",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Cheering pays +{0}% more: income ×{1} while the bar is full (now ×{2}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Applause",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Each cheer tap earns {0} coin (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Each cheer tap earns {0} coins (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Sleight of Hand",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Wildfire",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Fire cheats deal {0} damage (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Second Breath",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Heal cheats give {0} LP (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Draw cheats draw {0} cards (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Afterglow",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "After the double income ends, the bar keeps {0}% (now {1}%).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Bet",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bets after {0}s on the betting screen · next level {1}s.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bets on a random duelist once a board's betting screen has been up {0}s.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bets after {0}s on the betting screen.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Payout Sense",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Bet backs the duelist whose win would pay you the most, counting your character and tier upgrades.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Loyal Backer",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Bet backs the character you have upgraded the most.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Scouting Report",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Bet backs the higher-tier CPU (random when both are the same tier).",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Bet backs the higher-tier CPU (random when the tiers are equal).",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Duel Speed",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Duels play at {0}× now · next level {1}×.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Duels play at 10× speed.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opens board 2. Bets cost 10 and pay 100.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Board {0}:",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opens board {0}. Bets cost {1} and pay {2}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opens board 9. Nine boards become your first bracket.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tier 1 Upsets",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+10% on what a duel pays when a Tier 1 deck wins.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tier 2 Wins",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+7% on what a duel pays when a Tier 2 deck wins.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tier 3 Wins",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+5% on what a duel pays when a Tier 3 deck wins.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Endless Wins",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+3% on what a duel pays when an Endless deck wins.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Wreckage Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.2 for every monster destroyed.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Direct Hit Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.5 for every direct attack.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Exodia Jackpot",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Exodia wins pay {0} (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Stinker Jackpot",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opening Duel deck wins pay {0} (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "High Roller",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Everything pays ×{0} (now ×{1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Fusion Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+1 for every Fusion Summon.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Damage Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.2 for every 1,000 damage dealt.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Deck-Out Jackpot",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Deck-out wins pay {0} (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Healer's Tithe",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+0.5 for every 1,000 LP gained.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Alternate Win Jackpot",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Alternate wins (not Exodia) pay {0} (now {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Flawless Bonus",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+5 whenever the winner still has 8,000 LP or more.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Long Game",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Pays when a duel goes past turn 10.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Blitz Bonus",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+10 whenever a duel ends by turn 5.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Champion's Purse",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+50% to bracket champion payouts.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Auto Champion Bet",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Places the champion bet for you when a bracket opens for betting.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "New Bracket",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opens the {0}: nine more boards at higher stakes.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "All nine brackets are open.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "1 in {0} cheat icons taps itself (now: none).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "1 in {0} cheat icons taps itself (now: 1 in {1}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Every cheat icon taps itself (now: 1 in {0}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Every cheat icon taps itself (now: every icon).",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Payouts",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Card Fees",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "CPU Tiers",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Automation",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Cheer",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every summon",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every attack",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every Spell Card activated",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every Trap Card activated",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every monster destroyed",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every direct attack",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every Fusion Summon (on top of Summon Fees)",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every 1,000 damage dealt",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "every 1,000 LP gained",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a Tier 1 deck",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a Tier 2 deck",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a Tier 3 deck",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "an Endless deck",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "the winner still has 8,000 LP or more",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a duel ends by turn 5",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a duel ends by deck-out",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a duel ends by an alternate win (not Exodia)",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Now: …",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Next level: …",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Now: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Next level: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a call",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A correct call there pays {0} coins in total.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0} for {1}, in every duel. 15% more each level.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0}% on everything a duel pays when {1} wins it.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0} whenever {1}. 15% more each level.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Exodia wins pay a jackpot, doubled if you backed the winner. Each level doubles it.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0} when a duel goes past turn 10, +10% for each extra turn (up to double). 15% more each level.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Every duel plays 0.1× faster per level, up to 8×.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bets for you once a betting screen has been up this long. 15% shorter each level, down to 0.5 s.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Doubles everything you earn.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+50% on correct champion bets, per level.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0} whenever {1} wins a duel. 15% more each level.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Places your champion bet as soon as a bracket opens (picks like Auto Bet).",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opens the {0}: 9 more CPUs on 9 more boards, at higher stakes.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} of {1} brackets open.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "{0} Wins",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Pays whenever {0} wins a duel.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Ultimate Collector Wins",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Pays whenever any Ultimate Collector wins a duel.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "an Ultimate Collector",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Fire: {0} damage",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Heal: +{0} LP",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Draw: +{0} card",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Draw: +{0} cards",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Exodia: instant win",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Correct call",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "EXODIA JACKPOT",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "STINKER JACKPOT",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Deck-out jackpot",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Alternate win jackpot",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Ultimate Collector wins",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Flawless",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Long game",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Blitz",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Buy 5x, 10x, 50x or MAX",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tier 1 upset",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tier 2 win",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tier 3 win",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Endless win",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Root",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Seed Money",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start every run with {0} coins.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Bankroll",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Nest Egg",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Starter Kit",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start with every Card Fee at level {0}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Haggler",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Everything in the shop costs {0}% less.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Season Pass",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start with {0} boards open.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Compound Interest",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0}% on everything you earn.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Jackpot Fever",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Jackpots pay +{0}%.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "High Stakes",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Correct calls pay +{0}%.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Underdog Fund",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0}% on everything a duel pays when an Opening or Tier 1 deck wins.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Rising Stars",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0}% on everything a duel pays when a Tier 2 deck wins.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Veterans",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0}% on everything a duel pays when a Tier 3 deck wins.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Legends",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0}% on everything a duel pays when an Endless deck wins.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Quick Start",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start with Duel Speed at level {0}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Standing Order",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start with Auto Bet at level {0}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Insider Tip",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start with Scouting Report.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Season Ticket",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Start with Auto Champion Bet.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Legacy",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Star Power",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "+{0}% stars from every regress.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Fast Learner",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Upgrades and characters appear {0}% sooner.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Old Friends",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Keep your character upgrades when you regress.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A new version is out · tap to reload",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Could not check for updates.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "No update is available.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Shadow Betting {0} is out · tap to update",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "You have the latest version.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "You have the latest version ({0}).",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Join the Discord",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Check for updates",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Download the Android app",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Could not load the game data",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Reload the page to try again.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Loading…",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Light Transplant",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Your monsters in your hand, Deck, GY and on the field become LIGHT. With other Transplant relics, they have all of those Attributes.",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Dark Transplant",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Your monsters in your hand, Deck, GY and on the field become DARK. With other Transplant relics, they have all of those Attributes.",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Fire Transplant",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Your monsters in your hand, Deck, GY and on the field become FIRE. With other Transplant relics, they have all of those Attributes.",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Water Transplant",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Your monsters in your hand, Deck, GY and on the field become WATER. With other Transplant relics, they have all of those Attributes.",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Wind Transplant",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Your monsters in your hand, Deck, GY and on the field become WIND. With other Transplant relics, they have all of those Attributes.",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Earth Transplant",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Your monsters in your hand, Deck, GY and on the field become EARTH. With other Transplant relics, they have all of those Attributes.",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Hold or right-click a relic to read its full effect.",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "Next bosses",
+  "kind": "exact",
+  "ctx": "Discord fixes, 2026-11-29 (b)"
+ },
+ {
+  "group": "ui",
+  "en": "{0} Calls",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Volume",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Background",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Full",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Light",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Off",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "stars",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Reach {0} coins to unlock",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "From {0}",
+  "kind": "pattern",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 1",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 2",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 3",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 4",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 5",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 6",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 7",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect 8",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Its own condition",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Granted by another card or relic",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Unequip",
+  "kind": "exact",
+  "ctx": "Duel effect chooser, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "A space shooter deck that sends Gradius into battle with Gradius' Option, equip Spells and battle Traps.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-29 (The Vagabond)"
+ },
+ {
+  "group": "ui",
+  "en": "Your Tag run is saved on your device in this slot. Only the host keeps the save.",
+  "kind": "exact",
+  "ctx": "Tag save slots and Resume (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Resuming the run in save slot {0}. Whoever joins plays Player 2 ({1}).",
+  "kind": "pattern",
+  "ctx": "Tag save slots and Resume (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Resuming the run in save slot {0}. Whoever joins plays Player 2.",
+  "kind": "pattern",
+  "ctx": "Tag save slots and Resume (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "That save slot has no Tag run to resume.",
+  "kind": "exact",
+  "ctx": "Tag save slots and Resume (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Sound effects",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Mute all sounds",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Save to the cloud every minute",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Your code:",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Copy",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Last cloud save: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Not saved to the cloud yet",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Keep this code: it restores your progress on any device.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Restore from a code",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Restore",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Found a save with {0} earned. Tap Restore again to replace this device's progress.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Save your progress online? It uploads once a minute while you play, and a code lets you restore it on any device.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Turn on",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "This code belongs to a save from another game.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "That code was taken, so this device has a new one. Copy it again.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Continue or overwrite",
+  "kind": "exact",
+  "ctx": "Tag save slots (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Overwrite",
+  "kind": "exact",
+  "ctx": "Tag save slots (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Save slot {0}",
+  "kind": "pattern",
+  "ctx": "Tag save slots (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "This slot already holds a Tag run. Continue it, or overwrite it with a new run?",
+  "kind": "exact",
+  "ctx": "Tag save slots (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Continuing opens a new room with a new code. Whoever joins plays Player 2 and continues their deck.",
+  "kind": "exact",
+  "ctx": "Tag save slots (2026-11-29)"
+ },
+ {
+  "group": "ui",
+  "en": "Update notes",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "What's new in Shadow Betting",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Full screen",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "No update notes yet.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap anywhere on the duels to cheer. It is optional: the duels play on by themselves.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Notch Space",
+  "kind": "exact",
+  "ctx": "Notch Space setting and Shadow Betting hint, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Keep buttons clear of a phone notch or camera cutout.",
+  "kind": "exact",
+  "ctx": "Notch Space setting and Shadow Betting hint, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Fall at the very first hurdle.",
+  "kind": "exact",
+  "ctx": "Notch Space setting and Shadow Betting hint, 2026-11-29"
+ },
+ {
+  "group": "relic",
+  "en": "Grimoire of Greed",
+  "kind": "exact",
+  "ctx": "relic name (grimoire_of_greed)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of each Duel, draw 6 cards, then discard 5 cards.",
+  "kind": "exact",
+  "ctx": "relic effect (grimoire_of_greed)"
+ },
+ {
+  "group": "relic",
+  "en": "Machine King's Coating",
+  "kind": "exact",
+  "ctx": "relic name (machine_kings_coating)"
+ },
+ {
+  "group": "relic",
+  "en": "Machine monsters you control gain 600 ATK. Once per turn, during your End Phase: You can target 1 face-up Machine monster you control; Special Summon 1 \"Clone Token\" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent's monster by battle: Special Summon 1 monster that mentions \"Metalmorph\" from your hand or Deck, ignoring its Summoning conditions.",
+  "kind": "exact",
+  "ctx": "relic effect (machine_kings_coating)"
+ },
+ {
+  "group": "relic",
+  "en": "Living Monolith",
+  "kind": "exact",
+  "ctx": "relic name (living_monolith)"
+ },
+ {
+  "group": "relic",
+  "en": "Rock monsters you control gain 600 ATK/DEF and can change their battle positions the turn they are Summoned or Set. Twice per turn, during your Main Phase: You can change 1 face-up monster you control to face-down Defense Position.",
+  "kind": "exact",
+  "ctx": "relic effect (living_monolith)"
+ },
+ {
+  "group": "relic",
+  "en": "Storm Conduit",
+  "kind": "exact",
+  "ctx": "relic name (storm_conduit)"
+ },
+ {
+  "group": "relic",
+  "en": "Thunder monsters you control gain 600 ATK, plus 300 ATK for each other face-up Thunder monster on the field. Once per turn, when a Thunder monster you control leaves the field: Special Summon 1 Thunder monster from your Deck.",
+  "kind": "exact",
+  "ctx": "relic effect (storm_conduit)"
+ },
+ {
+  "group": "relic",
+  "en": "Eye of the Typhoon",
+  "kind": "exact",
+  "ctx": "relic name (eye_of_the_typhoon)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, during your opponent's End Phase: You can target 1 Spell/Trap your opponent controls; destroy it, then look at all face-down monsters your opponent controls. They stay face-down, and their FLIP effects do not activate.",
+  "kind": "exact",
+  "ctx": "relic effect (eye_of_the_typhoon)"
+ },
+ {
+  "group": "relic",
+  "en": "Rallying Banner",
+  "kind": "exact",
+  "ctx": "relic name (rallying_banner)"
+ },
+ {
+  "group": "relic",
+  "en": "Level 4 monsters you control gain 500 ATK/DEF. While your LP are lower than your opponent's, monsters you control gain 700 ATK.",
+  "kind": "exact",
+  "ctx": "relic effect (rallying_banner)"
+ },
+ {
+  "group": "relic",
+  "en": "XxOverkillstreak420xX",
+  "kind": "exact",
+  "ctx": "relic name (overkill_streak)"
+ },
+ {
+  "group": "relic",
+  "en": "If you win the Duel, earn a random 20–100 additional coins for each 1,000 damage the final blow dealt beyond your opponent's remaining LP.",
+  "kind": "exact",
+  "ctx": "relic effect (overkill_streak)"
+ },
+ {
+  "group": "relic",
+  "en": "Duelist Kingdom Rules",
+  "kind": "exact",
+  "ctx": "relic name (duelist_kingdom_rules)"
+ },
+ {
+  "group": "relic",
+  "en": "Add 1 random Field Spell from your Deck to your starting hand. While you control a face-up Field Spell, monsters you control gain ATK/DEF equal to 30% of their original ATK/DEF. You can Normal Summon or Set Level 5 or higher monsters without Tributing.",
+  "kind": "exact",
+  "ctx": "relic effect (duelist_kingdom_rules)"
+ },
+ {
+  "group": "relic",
+  "en": "Ocean Dominion",
+  "kind": "exact",
+  "ctx": "relic name (ocean_dominion)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of each Duel, place 1 \"Umi\" or \"A Legendary Ocean\" from your Deck face-up in your Field Zone. Field Spells you control cannot be destroyed by card effects. Aqua, Fish and Sea Serpent monsters you control gain 600 ATK.",
+  "kind": "exact",
+  "ctx": "relic effect (ocean_dominion)"
+ },
+ {
+  "group": "relic",
+  "en": "Labyrinth Bastion",
+  "kind": "exact",
+  "ctx": "relic name (labyrinth_bastion)"
+ },
+ {
+  "group": "relic",
+  "en": "Defense Position monsters you control can attack, using their DEF for damage calculation. You can Normal Summon monsters in face-up Defense Position. Monsters you control gain 600 DEF. During your End Phase, gain LP equal to half the battle damage you inflicted to your opponent this turn.",
+  "kind": "exact",
+  "ctx": "relic effect (labyrinth_bastion)"
+ },
+ {
+  "group": "relic",
+  "en": "Vampire's Feast",
+  "kind": "exact",
+  "ctx": "relic name (vampires_feast)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time a monster you control destroys an opponent's monster by battle, gain LP equal to half the destroyed monster's original ATK. Each time you gain LP by an effect other than \"Vampire's Feast\", gain 200 additional LP.",
+  "kind": "exact",
+  "ctx": "relic effect (vampires_feast)"
+ },
+ {
+  "group": "ui",
+  "en": "Shuffling the decks…",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Resolving…",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opponent’s turn…",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Your move",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap a card to use it.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "End Turn",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap a monster to attack with it.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Activate {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Don’t activate",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Activate an effect?",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Yes or no?",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose an effect",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Effect {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose a position",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Defense",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Face-down Defense",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Face-down Attack",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose cards",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Total needed: {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Total needed: {0} or more",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose {0}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose {0} to {1}.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Declare a card",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Type a card name.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Rock, paper, scissors",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Paper",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Scissors",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Card name",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Opponent’s Graveyard",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Your Graveyard",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Empty.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "YOU WIN!",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "YOU LOSE",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "DRAW",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "You play {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "all in {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "a win pays {0}",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "You duel as them, with all {0} coins you hold riding on it.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Win and you get 5× back and they join your roster (Characters tab), where you can upgrade them. Skip (bottom right) lets the CPU finish the duel.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Everything stops for one duel: you bet all the coins you hold on one of the two duelists, then you duel as them.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Win and you get 5× your bet back. Lose and it is gone. Upgrades and items do not change this payout.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Tap the duelist you want to play.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame, 2026-11-29"
  }
 ]

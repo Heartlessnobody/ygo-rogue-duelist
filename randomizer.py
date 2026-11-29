@@ -2226,6 +2226,10 @@ def _text_problem(parts,slot):
  for rx,before in ORPHANS:
   m=re.search(rx,t)
   if m and not re.search(before,t[:m.start()],re.I):return 'refers to something it does not have: '+m.group(0)
+ # an always-on piece in an effect that is activated: "Once per turn: You can cannot be destroyed by battle with a Level 7
+ # or lower monster; ..." (Satellite Cannon's text, Nov 29); it stays a card's whole effect
+ if parts['acts'] and parts['acts'][0]['k'] not in AURAS and any(re.match(r'(?i)cannot\b',_act_text(p,{'slot':slot,'name':'X'})) for p in parts['acts']):
+  return 'an always-on piece in an activated effect'
  ev=_event(parts);et=CONDS.get(ev,{}).get('text','') if ev else ''
  body=t.split(':',1)[1] if ':' in t else t
  # "that Summoned monster" is the one its timing Summoned, so the timing Summons a monster other than this card (Discord
@@ -2927,6 +2931,18 @@ def _act_text(p,card,mult=False):
 def _join(items,last=' and '):
  return items[0] if len(items)==1 else ', '.join(items[:-1])+last+items[-1]
 
+def _hand_conds(conds):
+ """Conditions without a hand-size one that another of the same side already says: "Activate only if you have no
+ cards in your hand and you have 2 or fewer cards in your hand" reads "... if you have no cards in your hand" (Nov 29).
+ "N or fewer" keeps the smallest N, "at least N" the largest; both still apply in the duel, so the text means the same."""
+ hc=[p for p in conds if p['k']=='hand_count'];drop=set()
+ for i,a in enumerate(hc):
+  for j,b in enumerate(hc):
+   if i==j or (a.get('side')=='opp')!=(b.get('side')=='opp') or (a.get('mode')=='min')!=(b.get('mode')=='min'):continue
+   an,bn=a.get('n') or 0,b.get('n') or 0
+   if (an>bn if a.get('mode')=='min' else an<bn) or (an==bn and i<j):drop.add(j)
+ return [p for p in conds if not any(p is hc[j] for j in drop)]
+
 def effect_text(card):
  parts,slot,name=card['parts'],card['slot'],card['name']
  conds,costs,acts,limits,others=(parts[c] for c in CATEGORIES)
@@ -2935,7 +2951,7 @@ def effect_text(card):
  cap=lambda t:t[:1].upper()+t[1:]
  # Type names stay capitalised after "While ...," ("aqua monsters you control" read wrong, Nov 16).
  low=lambda t:t if t.split(' ')[0] in ('FLIP','Spell','Trap','Special','Tribute','Normal','Ritual','Fusion',*{r.split(' ')[0] for r in RACES}) or t.split(' ')[0].isupper() else t[:1].lower()+t[1:]
- states=[_fmt(CONDS[p['k']]['text'],p,card) for p in conds if CONDS[p['k']]['kind']=='state' and CONDS[p['k']].get('text')]
+ states=[_fmt(CONDS[p['k']]['text'],p,card) for p in _hand_conds(conds) if CONDS[p['k']]['kind']=='state' and CONDS[p['k']].get('text')]
  if not acts:pass
  elif acts[0]['k'] in AURAS:
   effects=[_act_text(p,card) for p in acts]
@@ -3010,6 +3026,8 @@ def _tidy(text):
  text=re.sub(r'\b(\d+) \1 ',r'\1 ',text)                 # "target 1 1 monster" -> "target 1 monster"
  text=re.sub(r'\b(all|All|the|The) (all|the) ',r'\1 ',text)  # "return all all Set cards" -> "return all Set cards"
  text=re.sub(r'\bSummons monster\b','Summons a monster',text)       # a summon timing with no filter
+ # the filter said the timing again: "When either player Normal, Flip or Special Summons monsters when Summoned:" (Nov 29)
+ text=re.sub(r'(\bSummons [^:;.]*?monsters?(?:\(s\))?) when Summoned\b',r'\1',text)
  text=re.sub(r'\b(control|controls) monster\b',r'\1 a monster',text)   # "If you control monster" (a condition with no filter)
  text=re.sub(r'( from your (?:Deck|GY|hand))\1\b',r'\1',text)        # "from your Deck from your Deck"
  text=re.sub(r'( from (?:your|the) [\w ]{2,30}?(?:Deck|GY|hand|field))\1\b',r'\1',text)   # "from your hand or Deck from your hand or Deck"
@@ -3145,6 +3163,21 @@ def _sum_plain(sents):
   else:out.append(s)
  return out
 
+def _stat_pair(n,m):
+ """Two _STAT_LINE sentences about one subject as one: "All Warrior monsters gain 300 ATK and gain 200 ATK" reads "gain
+ 500 ATK", "gain 200 ATK and gain 300 DEF" reads "gain 200 ATK and 300 DEF" (Nov 29); "gain 500 ATK and lose 400 DEF"
+ stays."""
+ subj=n.group(1);s='s' if n.group(2).endswith('s') else ''
+ signed=lambda g:int(g.group(3))*(-1 if g.group(2).startswith('lose') else 1)
+ word=lambda v:('gain' if v>0 else 'lose')+s
+ if n.group(4)==m.group(4):
+  v=signed(n)+signed(m)
+  if v:return f'{subj} {word(v)} {abs(v)} {n.group(4)}.'
+ elif n.group(2)==m.group(2):
+  a,d=(n,m) if n.group(4)=='ATK' else (m,n)   # ATK first, as on real cards
+  return f'{subj} {n.group(2)} {a.group(3)} ATK and {d.group(3)} DEF.'
+ return f'{subj} {n.group(2)} {n.group(3)} {n.group(4)} and {m.group(2)} {m.group(3)} {m.group(4)}.'
+
 def _merge_sentences(text):
  sents=_sum_plain(_net_equipped(re.split(r'(?<=\.) (?=[A-Z])',text)));out=[]
  for s in sents:
@@ -3157,7 +3190,7 @@ def _merge_sentences(text):
      out[i]=f'{n.group(1)} {n.group(2)} {n.group(3)} ATK and DEF.';break
    else:
     n=_STAT_LINE.match(out[-1]) if out else None
-    if n and n.group(1)==m.group(1):out[-1]=out[-1][:-1]+f' and {m.group(2)} {m.group(3)} {m.group(4)}.'
+    if n and n.group(1)==m.group(1):out[-1]=_stat_pair(n,m)
     else:out.append(s)
    continue
   out.append(s)
@@ -4119,7 +4152,7 @@ def _hand_summon_requirement(d,e,slot,log,card_id=None,force=False):
 
 def _rule_text(e,card):
  out=[]
- states=[_fmt(CONDS[p['k']]['text'],p,card) for p in e.get('conds',[]) if CONDS.get(p['k'],{}).get('kind')=='state' and CONDS[p['k']].get('text')]
+ states=[_fmt(CONDS[p['k']]['text'],p,card) for p in _hand_conds(e.get('conds',[])) if CONDS.get(p['k'],{}).get('kind')=='state' and CONDS[p['k']].get('text')]
  if states and any(HAND_SUMMON.search(CATEGORIES['acts'].get(p['k'],{}).get('text','')) for p in e.get('acts',[])):
   # "If your LP are 2000 or less, you can Special Summon this card from your hand."
   return f'If {_join(states)}, you can Special Summon this card from your hand.'

@@ -113,6 +113,11 @@ RULES={
  'armory_aid':(('equip',),NARROW),'spiritual_retribution':(('spirit',),NARROW),'cursed_vampiric_contact':(('heal',),NARROW),
  # 2026-11-15 Discord relics (the Dark Magician, Blue-Eyes and Red-Eyes ones weigh as archetypes: archetype_relics.CARD_THEMES).
  'dragon_lords_decree':(('level:7+dragon',),NARROW),'titans_charge':(('level:7+',),NARROW),'cursed_poison_of_the_old_man':(('coin',),NARROW),'cursed_graceful_skull_dice':(('dice',),NARROW),
+ # Relic weight review (user, 2026-11-29): relics that only help one kind of Deck but had no weight source. Each joins the
+ # theme its cards already share: Chaos Orb the LIGHT/DARK one (damped like Eclipse Locket), Grave Lantern the GY one,
+ # The Third Gate the banish one, Herald of Heaven the Fairy one, and the two Defense Position relics the wall one.
+ 'chaos_orb':(('attr:LIGHT','attr:DARK'),BROAD),'grave_lantern':(('graveyard',),COMMON),'third_gate':(('banish',),NARROW),
+ 'herald_of_heaven':(_races('Fairy'),COMMON),'patient_guardian':(('wall',),COMMON),'anime_rule':(('wall',),COMMON),
 }
 # Further weight groups for relics that suit more than one kind of deck (user, 2026-11-14). Each group is weighed on its own
 # and the relic takes the strongest one: a relic in two groups is never boosted by both at once.

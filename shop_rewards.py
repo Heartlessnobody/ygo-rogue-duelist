@@ -428,6 +428,8 @@ def matches(card,key):
 # Relics that suit each reward category. After a duel the chosen category makes
 # these 5 times as likely in that shop's relic slots; rerolls use normal weights.
 CATEGORY_RELIC_BOOST=5
+# Shop relics (archetype_relics.SHOP_RELICS: Dice Jar, Morphing Jar #2...) are in no category: nothing about the Deck may
+# change their weight (user, 2026-11-29).
 CATEGORY_RELICS={
  'Aqua':('shell','ocean_relic','tide'),'Beast':('fang','kindred_bond'),'Beast-Warrior':('blade','fang'),
  'Dinosaur':('fossil','earth'),'Dragon':('dragon','dragon_triumph','dragon_lords_decree','twin_eyes','dragon_blood_fusion','blue_eyes_radiance'),'Fairy':('halo','light','sanctuary_hymn'),
@@ -454,7 +456,7 @@ CATEGORY_RELICS={
  'stall':('patient_guardian','quiet_library','buckler','straw_doll','sword_and_shield'),
  'direct':('pierce','battle_proficiency','seal'),'draw':('eye','second_wind','deep_pockets'),
  'discard':('last_word','second_wind','inkwell'),'gambling':('lets_go_gambling','weighted_coins','weighted_dice'),
- 'jar':('dice_jar','cyber_jar','morphing_jar_2','jar_of_echoes'),'negation':('solemn_relic','boss_monster'),
+ 'jar':('cyber_jar','jar_of_echoes'),'negation':('solemn_relic','boss_monster'),
  'quick_counter':('solemn_relic','this_life_mine'),'continuous':('arcane_resonance','trap_weaver'),
  'trap':('returning_tide','trap_weaver'),'staple_trap':('returning_tide','patient_guardian','trap_weaver'),
  'spell':('final_hour','level_up_relic','eye'),'field':('terraforming_relic','field_amplifier','ocean_relic'),

@@ -30,7 +30,7 @@ import {rememberedLevel,alternateUnlocked} from './difficulty-preference.js';
 import {encounterPortrait,routeRelicChip,hasSpyglass,bossBanner,bossRerollPrice,playEncounterReveal,playPortraitReveal,revealCost,revealCostLabel,swordsIcon} from './encounter-reveal.js';
 
 
-import {shopRerollPrice} from './experience-ui.js';
+import {shopRerollPrice,lastPlayed} from './experience-ui.js';
 
 import {isShopUltra,announceShopUltra} from './shop-ultra.js';
 
@@ -233,7 +233,8 @@ export class TagUI {
   // The deck editor opens over the shop too, and its arrow leads back there (user, 2026-11-08).
   const inShop=v.phase==='shop';
 
-  if(inShop){if(r.cursed_offer){this.cursed();return}if(this.tab!=='deck'||fixedDeck(r,c)){this.shop();return}}
+  // Dueling Engine views its fixed deck here read-only (Discord 2026-11-29, Eriko); Copycat mirrors its teammate's deck.
+  if(inShop){if(r.cursed_offer){this.cursed();return}if(this.tab!=='deck'||c.copycat){this.shop();return}}
 
   if(c.copycat)this.tab='opponents';
 
@@ -246,7 +247,7 @@ export class TagUI {
   // Both players see one opponent list. The swords lock a player in at once; the teammate's pick is marked and closed.
   const partner=this.content.characters[v.characters?.[1-v.seat]],partnerName=esc(partner?.name||'Your teammate'),mine=locked?v.opponents[v.seat]:null,theirs=v.ready[1-v.seat]?v.opponents[1-v.seat]:null,boss=(r.round+1)%3===0,minimum=deckMinimum(r,this.content.characters[r.character]);
 
-  const ready=this.tab==='deck'?`<button class="tag-choose-opponent deck-count-arrow" data-tag="opponents" ${!validSize&&!inShop?'disabled':''} aria-label="${mainCount}/${minimum}+ main deck cards — ${inShop?'Back to shop':'Next duel'}"><span><span class="tag-next-label"><strong>${mainCount}/${minimum}+</strong></span></span></button>`:`<footer class="tag-lock-in">${c.copycat?'':button('Edit deck','deck','class="tag-edit-deck"')}<span role="status" aria-live="polite">${lockedCount}/2 players locked in</span>${mine!==null?button('Unlock','unready',`class="primary" ${waiting||this.working?'disabled':''}`):''}<small>${waiting?'Waiting for connection to your teammate.':!validSize&&mine===null?`${mainCount} main cards; you need ${minimum}–60. Edit your deck first.`:mine!==null?(theirs!==null?'Both players are locked in.':`Locked in · waiting for ${partnerName}. Editing your deck unlocks your pick.`):`Press ${swordsIcon('inline-swords')} on ${boss?'a boss':'an opponent'} to lock in your deck and pick.`}</small></footer>`;
+  const ready=this.tab==='deck'?`<button class="tag-choose-opponent deck-count-arrow" data-tag="opponents" ${!validSize&&!inShop?'disabled':''} aria-label="${mainCount}/${minimum}+ main deck cards — ${inShop?'Back to shop':'Next duel'}"><span><span class="tag-next-label"><strong>${mainCount}/${minimum}+</strong></span></span></button>`:`<footer class="tag-lock-in">${c.copycat?'':button(fixed?'View deck':'Edit deck','deck','class="tag-edit-deck"')}<span role="status" aria-live="polite">${lockedCount}/2 players locked in</span>${mine!==null?button('Unlock','unready',`class="primary" ${waiting||this.working?'disabled':''}`):''}<small>${waiting?'Waiting for connection to your teammate.':!validSize&&mine===null?`${mainCount} main cards; you need ${minimum}–60. Edit your deck first.`:mine!==null?(theirs!==null?'Both players are locked in.':`Locked in · waiting for ${partnerName}. Editing your deck unlocks your pick.`):`Press ${swordsIcon('inline-swords')} on ${boss?'a boss':'an opponent'} to lock in your deck and pick.`}</small></footer>`;
 
   const tools=`<span>${esc(c.name)} · ${r.lp.toLocaleString()} LP</span>`;
 
@@ -270,7 +271,7 @@ export class TagUI {
   const pickLine=mine!==null&&theirs!==null?'Both players are locked in':mine!==null?`Locked in · waiting for ${partnerName}`:theirs!==null?`${partnerName} is locked in on ${known(theirs)?esc(this.content.characters[theirs]?.name||'an opponent'):'an opponent'} · pick another`:boss?'Both bosses are on both screens · each player locks in one':'Choose your next opponent';
   const coinsLine=boss?`<span class="tag-boss-coins"> · Team coins ${coinLabel(r.gold)}</span>`:'';
 
-  const body=this.tab==='deck'&&fixed?`<section class="tag-hidden-deck"><img src="assets/card-back.jpg" alt="Hidden deck"><h2>${c.copycat?"Copy of opponent's deck":'Chosen reward deck'}</h2></section>${bountyBanner(r)}`:this.tab==='deck'?`<div class="scroll draft-scroll tag-deck-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${deckMinimum(r,this.content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>Number(lookup(r.pool[i])?.data.type)).filter(t=>!(t&64)))} · ${extraDeckMarkup(r.selected.length-main)} · ${r.artifacts.includes('broken_limiter')?'No copy limit (Broken Limiter).':'Maximum three copies.'}</p><p class="draft-inspect-help">${locked?'Locked in · tapping a card unlocks your pick':'Tap to select · Hold to inspect'}</p></div></div>${bountyBanner(r)}${deckToolbar(this,{searchKey:'tag-deck',sorts:TAG_DECK_SORTS,idPrefix:'tag',action:(label,name,attrs)=>button(label,name,attrs)})}${cards}</div>`:`${boss?bossBanner(r)+wallet:''}<div class="tag-draft-controls" role="status" aria-live="polite">${pickLine}${coinsLine}</div><div class="routes tag-routes">${opponents}</div>`;
+  const body=this.tab==='deck'&&c.copycat?`<section class="tag-hidden-deck"><img src="assets/card-back.jpg" alt="Hidden deck"><h2>${c.copycat?"Copy of opponent's deck":'Chosen reward deck'}</h2></section>${bountyBanner(r)}`:this.tab==='deck'?`<div class="scroll draft-scroll tag-deck-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${deckMinimum(r,this.content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>Number(lookup(r.pool[i])?.data.type)).filter(t=>!(t&64)))} · ${extraDeckMarkup(r.selected.length-main)} · ${r.artifacts.includes('broken_limiter')?'No copy limit (Broken Limiter).':'Maximum three copies.'}</p><p class="draft-inspect-help">${fixed?'Fixed deck is read-only.':locked?'Locked in · tapping a card unlocks your pick':'Tap to select · Hold to inspect'}</p></div></div>${bountyBanner(r)}${deckToolbar(this,{searchKey:'tag-deck',sorts:TAG_DECK_SORTS,idPrefix:'tag',action:(label,name,attrs)=>button(label,name,attrs)})}${cards}</div>`:`${boss?bossBanner(r)+wallet:''}<div class="tag-draft-controls" role="status" aria-live="polite">${pickLine}${coinsLine}</div><div class="routes tag-routes">${opponents}</div>`;
 
   // The shop's deck editor trades too (user, 2026-11-23; AngelSad on Discord looked for it there on 2026-11-22).
   const tradeVote=this.tab==='deck'&&r.round>0&&v.trade?.available!==false?button(v.trade?.status==='received'?'Cards received':`Trade ${v.trade?.votes.filter(Boolean).length||0}/2${v.trade?.votes[v.seat]?' ✓':''}`,v.trade?.status==='received'?'trade-receipt':'trade-vote',`class="tag-trade-vote" ${waiting||this.working?'disabled':''}`):'';
@@ -292,12 +293,27 @@ export class TagUI {
 
  // Reopening Tag after a reload or app restart goes straight back into a run in progress, with the same seat token and
  // character, so nobody has to type the room code again (2026-11-03). Leaving a room deletes its token, which ends this.
+ // Tag save slots (user, 2026-11-29): Host opens this window. An empty slot starts a new run there; a slot holding a run
+ // asks whether to continue it (a new room, whoever joins plays Player 2) or overwrite it with a new run.
+ async tagSlotsWindow(){
+  const slots=await this.backend('tag-slots');this.tagSlotList=slots;
+  const card=s=>{
+   const r=s.run,duelists=r?r.characters.map(i=>this.content.characters[i]):[];
+   const detail=r?`${duelists.map(c=>esc(c?.name||'?')).join(' & ')}<br>${r.easy?'Easy':'Level '+(r.challenge_level??0)}<br>Loop ${(r.loop||0)+1} · Duel ${Math.min(9,(r.round||0)+1)}/9<br>${Number(r.lp||0).toLocaleString()} LP<br><small>Last played: ${esc(lastPlayed(r.last_played_at))}</small>`:'Empty';
+   return `<button class="save-slot tag-save-slot" data-tag="${r?'slot-choice':'host-slot'}" data-slot="${s.slot}"><span class="slot-number">Slot ${s.slot}</span><span class="slot-portrait">${duelists.map(c=>c?`<img src="assets/${c.sprite}" alt="${esc(c.name)}">`:'').join('')}</span><span class="slot-detail">${detail}</span><b class="slot-action">${r?'Continue or overwrite':'Start here'}</b></button>`;
+  };
+  this.dialog('Choose a save slot',`<div class="save-slot-grid">${slots.map(card).join('')}</div><p>Your Tag run is saved on your device in this slot. Only the host keeps the save.</p>`);
+ }
+ slotChoiceWindow(slot){
+  const r=this.tagSlotList?.find(s=>s.slot===slot)?.run;if(!r)return;
+  this.dialog(`Save slot ${slot}`,`<p>This slot already holds a Tag run. Continue it, or overwrite it with a new run?</p><p>Continuing opens a new room with a new code. Whoever joins plays Player 2 and continues their deck.</p><div class="tag-slot-choice">${button('Back','host-pick')}${button('Overwrite','host-slot',`data-slot="${slot}"`)}${button('Continue','resume-slot',`class="primary" data-slot="${slot}"`)}</div>`);
+ }
  async autoRejoin(){
   const room=savedRoom();if(!room?.started||this.session||Date.now()-room.at>ROOM_MEMORY)return;
   let endpoint;try{endpoint=await this.endpoint()}catch{return}
   if(!localStorage.getItem(endpoint.replace(/\/$/,'')+':tag:'+room.code)){forgetRoom();return}
   if(!this.profile.unlocked.includes(room.character))return;
-  this.character=room.character;(this.variants??={})[room.character]=room.variant||0;this.level=room.level;this.easy=!!room.easy;this.status='Rejoining your Tag run…';this.render();
+  this.character=room.character;(this.variants??={})[room.character]=room.variant||0;this.level=room.level;this.easy=!!room.easy;this.hostSlot=room.slot??null;this.resumeSlot=room.resumeSlot??null;this.resumeRun=room.resumeRun??null;this.status='Rejoining your Tag run…';this.render();
   try{await this.action('rejoin',{code:room.code,dataset:{}})}catch(error){this.status='';if([400,404,410].includes(error.status)||/room|seat/i.test(error.message))forgetRoom();this.error(error)}
  }
 
@@ -342,11 +358,11 @@ export class TagUI {
 
   if(this.session){
 
-   const joined=!!this.view&&this.session.connected,seat=this.session.seat??this.session.peer.seat??0,characters=this.view?.characters||[seat===0?this.character:null,seat===1?this.character:null];
+   const joined=!!this.view&&this.session.connected,seat=this.session.seat??this.session.peer.seat??0,resuming=seat===0&&this.session.resumeSlot?this.resumeRun:null,characters=this.view?.characters||[seat===0?(resuming?.characters?.[0]??this.character):null,seat===1?this.character:null];
 
    const slots=[0,1].map(i=>characters[i]!=null&&(i===seat||joined)?this.portrait(characters[i],i===0?'Host':'Player 2'):`<div class="tag-player-portrait tag-empty"><span>Waiting for player ${i+1}…</span></div>`).join('');
 
-   this.root.innerHTML=this.header(`<section class="tag-room"><div class="tag-room-heading"><div><small>ROOM CODE</small>${roomCodeControl(this.session.code||this.session.peer?.code)}</div><h2>${joined?2:1} / 2 players</h2></div><div class="tag-room-players">${slots}</div>${seat===0?button('Start run','start',joined&&!this.working?'':'disabled'):'<p>Waiting for the host to start…</p>'}</section>`);return;
+   this.root.innerHTML=this.header(`<section class="tag-room"><div class="tag-room-heading"><div><small>ROOM CODE</small>${roomCodeControl(this.session.code||this.session.peer?.code)}</div><h2>${joined?2:1} / 2 players</h2></div><div class="tag-room-players">${slots}</div>${resuming&&!this.view?`<p>Resuming the run in save slot ${this.session.resumeSlot}. Whoever joins plays Player 2${resuming.characters?.[1]!=null?` (${esc(this.content.characters[resuming.characters[1]]?.name||'')})`:''}.</p>`:seat===0?button('Start run','start',joined&&!this.working?'':'disabled'):'<p>Waiting for the host to start…</p>'}</section>`);return;
 
   }
 
@@ -364,7 +380,7 @@ export class TagUI {
 
   const packArt=packs.length?packs.map((id,n)=>`<img data-tag="pack" data-pack="${id}" src="assets/packs/${id}.jpg" style="--n:${n}" alt="Starting pack">`).join(''):`<img src="assets/card-back.jpg" style="--n:1"><span>${c.copycat?'Borrowed deck':c.engine_deck?'Victory deck choices':'4 random packs'}</span>`;
 
-  this.root.innerHTML=this.header(`<div class="char-layout"><div class="roster tag-character-grid" style="--roster-rows:${Math.ceil(this.content.playable.length/6)}">${this.content.playable.map(i=>{const x=this.content.characters[i];return `<button class="portrait ${i===this.character?'selected':''} ${(this.profile.character_levels?.[i]??-1)>=5?'golden-complete':''} ${this.profile.unlocked.includes(i)?'':'locked'}" data-tag="character" data-id="${i}" data-completed-level="${this.profile.character_levels?.[i]??-1}" data-unlocked-level="${Math.min(6,(this.profile.character_levels?.[i]??-1)+1)}" aria-label="${esc(x.name)}" ${this.profile.unlocked.includes(i)?'':'disabled'}><img src="assets/${x.sprite}"><span>${esc(x.name)}</span></button>`}).join('')}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" style="background-image:url('assets/${c.background||`character-backgrounds/${this.character}.jpg`}')"><img src="assets/${c.sprite}"><h2>${esc(c.name)}</h2></div>${base.alternate&&!base.alternate.randomized?`<div class="variant-selector"><button data-tag="variant" data-id="0" class="${variant?'':'active'}">${esc(base.loadout_name||'Standard')}</button><button data-tag="variant" data-id="1" class="${variant?'active':''}" ${unlocked?'':'disabled'}>${esc(base.alternate.name)}</button>${unlocked?'':'<small>Beat Challenge LVL 2 or LVL -1</small>'}</div>`:''}<h3 class="loadout-heading">${c.copycat?'BORROWED DECK':c.engine_deck?'VICTORY DECK CHOICES':'GUARANTEED CARDS'}</h3><div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards">${(c.cards||[]).map(name=>{const id=this.content.cards.find(x=>x.name===name)?.id;return `<button data-tag="inspect" data-id="${id}" aria-label="Inspect ${esc(name)}"><img src="${this.image(id)}"></button>`}).join('')}</div></div><div class="starting-relic"><div class="starting-relic-art">${info?relicArtwork(relicImage(info.art)):relic==='none'?'':'<img class="random-relic" src="assets/card-back.jpg">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div></aside><label class="tag-level-label">Host LVL <select id="tag-level"><option value="easy" ${this.easy?'selected':''}>Easy</option>${this.profile.relicless_unlocked?`<option value="-1" ${!this.easy&&this.level===-1?'selected':''}>-1 · Disable all relics or curses</option>`:''}${Array.from({length:Math.min(6,(this.profile.character_levels?.[this.character]??-1)+1)+1},(_,i)=>`<option value="${i}" ${!this.easy&&i===this.level?'selected':''}>${i}</option>`).join('')}</select></label>${listingFields()}<div class="tag-connect-buttons">${button(this.working?'Creating…':'Host','host',`class="start-run" ${this.working?'disabled':''}`)}${button('Join','join',`class="start-run" ${this.working?'disabled':''}`)}</div></div></div>`,this.session?'':randomCharacterButton('data-tag="random-character"'),'character-select-page tag-offline-select');
+  this.root.innerHTML=this.header(`<div class="char-layout"><div class="roster tag-character-grid" style="--roster-rows:${Math.ceil(this.content.playable.length/6)}">${this.content.playable.map(i=>{const x=this.content.characters[i];return `<button class="portrait ${i===this.character?'selected':''} ${(this.profile.character_levels?.[i]??-1)>=5?'golden-complete':''} ${this.profile.unlocked.includes(i)?'':'locked'}" data-tag="character" data-id="${i}" data-completed-level="${this.profile.character_levels?.[i]??-1}" data-unlocked-level="${Math.min(6,(this.profile.character_levels?.[i]??-1)+1)}" aria-label="${esc(x.name)}" ${this.profile.unlocked.includes(i)?'':'disabled'}><img src="assets/${x.sprite}"><span>${esc(x.name)}</span></button>`}).join('')}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" style="background-image:url('assets/${c.background||`character-backgrounds/${this.character}.jpg`}')"><img src="assets/${c.sprite}"><h2>${esc(c.name)}</h2></div>${base.alternate&&!base.alternate.randomized?`<div class="variant-selector"><button data-tag="variant" data-id="0" class="${variant?'':'active'}">${esc(base.loadout_name||'Standard')}</button><button data-tag="variant" data-id="1" class="${variant?'active':''}" ${unlocked?'':'disabled'}>${esc(base.alternate.name)}</button>${unlocked?'':'<small>Beat Challenge LVL 2 or LVL -1</small>'}</div>`:''}<h3 class="loadout-heading">${c.copycat?'BORROWED DECK':c.engine_deck?'VICTORY DECK CHOICES':'GUARANTEED CARDS'}</h3><div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards">${(c.cards||[]).map(name=>{const id=this.content.cards.find(x=>x.name===name)?.id;return `<button data-tag="inspect" data-id="${id}" aria-label="Inspect ${esc(name)}"><img src="${this.image(id)}"></button>`}).join('')}</div></div><div class="starting-relic"><div class="starting-relic-art">${info?relicArtwork(relicImage(info.art)):relic==='none'?'':'<img class="random-relic" src="assets/card-back.jpg">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div></aside><label class="tag-level-label">Host LVL <select id="tag-level"><option value="easy" ${this.easy?'selected':''}>Easy</option>${this.profile.relicless_unlocked?`<option value="-1" ${!this.easy&&this.level===-1?'selected':''}>-1 · Disable all relics or curses</option>`:''}${Array.from({length:Math.min(6,(this.profile.character_levels?.[this.character]??-1)+1)+1},(_,i)=>`<option value="${i}" ${!this.easy&&i===this.level?'selected':''}>${i}</option>`).join('')}</select></label>${listingFields()}<div class="tag-connect-buttons">${button(this.working?'Creating…':'Host','host-pick',`class="start-run" ${this.working?'disabled':''}`)}${button('Join','join',`class="start-run" ${this.working?'disabled':''}`)}</div></div></div>`,this.session?'':randomCharacterButton('data-tag="random-character"'),'character-select-page tag-offline-select');
 
   this.root.querySelector('#tag-level').addEventListener('change',async e=>{
    // Easy (user, 2026-11-25) is a run option, not a level: it is not remembered as the duelist's level (easy_mode.py).
@@ -411,7 +427,7 @@ export class TagUI {
   // Small screens show a short form, so the chip leaves the Edit deck button uncovered.
   const short=myLock&&theirLock!==myLock?'Waiting':theirLock?press[theirLock]+' ✓':s.choosing?.[1-seat]?'Choosing':'Together';
   const turn=`<span class="tag-shop-turn ${theirLock&&theirLock!==myLock?'your-turn':'teammate-turn'}" role="status" aria-live="polite" title="Buy, Reroll and Next duel happen when both players press them">${partnerArt}<b class="tag-turn-long">${doing}</b><b class="tag-turn-short" aria-hidden="true">${short}</b></span>`;
-  this.root.innerHTML=this.header(`<div class="shop-layout">${fixed?'':`<div class="shop-stock"><h3>${esc(r.shop_rerolls>0?'General stock':r.shop_reward?.label||'Featured stock')}</h3><div class="shelf singles-featured">${singles.slice(0,5).map(({x,i})=>product(x,i)).join('')}</div><h3 class="general-stock-heading">General stock</h3><div class="shelf singles-general" style="--single-columns:${Math.max(1,singles.length-5)}">${singles.slice(5).map(({x,i})=>product(x,i)).join('')}</div><h3>Booster packs${favouritesInStock(r.shop.filter(x=>x.kind==='pack'&&!x.sold&&isFavouritePack(x.id)).length)}</h3><div class="packs" style="--pack-columns:${r.shop.filter(x=>['pack','deck'].includes(x.kind)).length}">${favouritesFirst(r.shop.map((x,i)=>({x,i})).filter(({x})=>['pack','deck'].includes(x.kind)),({x})=>x.kind==='pack'?x.id:'').map(({x,i})=>product(x,i)).join('')}</div></div>`}<aside><div class="shop-counter"><button class="keeper secret-shopkeeper" data-tag="poke" aria-label="Shopkeeper"><img src="assets/shopkeeper.png" alt="Shopkeeper"><span class="keeper-hit" data-tag="poke" aria-hidden="true"></span></button><div class="shop-balance" aria-label="${coinLabel(r.gold)} gold"><img src="assets/ui/coins.png" alt=""><strong>${coinLabel(r.gold)}</strong></div>${buyButton}${rerollButton('shop-reroll-counter')}${fixedDeck(r,c)?button('View deck','view-deck','class="shop-edit-deck"'):button('Edit deck','deck','class="shop-edit-deck"')}${nextButton}</div>${r.challenge_level===-1?'':`<h3>Relics${fixed?' — relics only':''}</h3><div class="relics">${r.shop.map((x,i)=>x.kind==='artifact'?product(x,i):'').join('')}</div>`}<div class="shop-reference-buttons">${button('Coin scorecard','scorecard')}${button('Relics','relics')}${rerollButton('shop-reroll-landscape')}</div></aside></div>`,turn+`<span class="shop-header-lp">${r.lp.toLocaleString()} LP</span>`,'shop shop-compact tag-shop'+(fixed?' relic-only-shop':'')+(r.challenge_level===-1?' relicless-shop':''));mountRunProgress(this.root.querySelector('.tag-page'),r,{content:this.content,dialog:(t,h)=>this.dialog(t,h)},{shop:true});polishShop(this.root,'tag:'+this.session?.code+':'+r.started_at,r.gold);
+  this.root.innerHTML=this.header(`<div class="shop-layout">${fixed?'':`<div class="shop-stock"><h3>${esc(r.shop_rerolls>0?'General stock':r.shop_reward?.label||'Featured stock')}</h3><div class="shelf singles-featured">${singles.slice(0,5).map(({x,i})=>product(x,i)).join('')}</div><h3 class="general-stock-heading">General stock</h3><div class="shelf singles-general" style="--single-columns:${Math.max(1,singles.length-5)}">${singles.slice(5).map(({x,i})=>product(x,i)).join('')}</div><h3>Booster packs${favouritesInStock(r.shop.filter(x=>x.kind==='pack'&&!x.sold&&isFavouritePack(x.id)).length)}</h3><div class="packs" style="--pack-columns:${r.shop.filter(x=>['pack','deck'].includes(x.kind)).length}">${favouritesFirst(r.shop.map((x,i)=>({x,i})).filter(({x})=>['pack','deck'].includes(x.kind)),({x})=>x.kind==='pack'?x.id:'').map(({x,i})=>product(x,i)).join('')}</div></div>`}<aside><div class="shop-counter"><button class="keeper secret-shopkeeper" data-tag="poke" aria-label="Shopkeeper"><img src="assets/shopkeeper.png" alt="Shopkeeper"><span class="keeper-hit" data-tag="poke" aria-hidden="true"></span></button><div class="shop-balance" aria-label="${coinLabel(r.gold)} gold"><img src="assets/ui/coins.png" alt=""><strong>${coinLabel(r.gold)}</strong></div>${buyButton}${rerollButton('shop-reroll-counter')}${fixedDeck(r,c)?button('View deck',c.copycat?'view-deck':'deck','class="shop-edit-deck"'):button('Edit deck','deck','class="shop-edit-deck"')}${nextButton}</div>${r.challenge_level===-1?'':`<h3>Relics${fixed?' — relics only':''}</h3><div class="relics">${r.shop.map((x,i)=>x.kind==='artifact'?product(x,i):'').join('')}</div>`}<div class="shop-reference-buttons">${button('Coin scorecard','scorecard')}${button('Relics','relics')}${rerollButton('shop-reroll-landscape')}</div></aside></div>`,turn+`<span class="shop-header-lp">${r.lp.toLocaleString()} LP</span>`,'shop shop-compact tag-shop'+(fixed?' relic-only-shop':'')+(fixed&&!c.copycat?' deck-editing-shop':'')+(r.challenge_level===-1?' relicless-shop':''));mountRunProgress(this.root.querySelector('.tag-page'),r,{content:this.content,dialog:(t,h)=>this.dialog(t,h)},{shop:true});polishShop(this.root,'tag:'+this.session?.code+':'+r.started_at,r.gold);
   requestAnimationFrame(()=>{keeperTalk.placeHitArea(this.root.querySelector('.secret-shopkeeper'));keeperTalk.place()});
   // He greets each shop visit once the duel's card reward is done, like in solo play.
   const visit=[this.session?.code,r.started_at,r.loop,r.round].join(':');if(visit!==this.shopVisit&&!r.reward_slots?.pending){this.shopVisit=visit;keeperTalk.say('welcome')}
@@ -586,7 +602,7 @@ export class TagUI {
 
   }
 
-  if(action==='join'){this.screen='join';this.status='';(this.roomBrowser??=new RoomBrowser()).reset();this.render();this.sceneChanged();this.loadRooms();return}
+  if(action==='join'){this.hostSlot=this.resumeSlot=this.resumeRun=null;this.screen='join';this.status='';(this.roomBrowser??=new RoomBrowser()).reset();this.render();this.sceneChanged();this.loadRooms();return}
   // Room list (room-list.js): a listed room joins like a typed code.
   if(action==='room-refresh'){this.loadRooms();return}
   if(action==='room-page'){this.roomBrowser?.setPage(el.dataset.page);this.redrawRooms();return}
@@ -605,6 +621,15 @@ export class TagUI {
 
   if(action==='start'){this.working=true;try{await this.session.request('start')}finally{this.working=false;this.render()}return}
 
+  // Tag save slots (user, 2026-11-29): Host opens the slot window (tagSlotsWindow); Continue hosts the saved run in a new
+  // room where whoever joins plays Player 2 (storage.tag_slots, tag-resume in mobile_backend.py).
+  if(action==='host-pick'){if(this.working)return;await this.tagSlotsWindow();return}
+  if(action==='slot-choice'){this.slotChoiceWindow(+el.dataset.slot);return}
+  if(action==='host-slot'||action==='resume-slot'){
+   const slot=+el.dataset.slot,saved=this.tagSlotList?.find(s=>s.slot===slot)?.run||null;if(action==='resume-slot'&&!saved)return;
+   document.querySelector('#modal')?.close();this.hostSlot=action==='host-slot'?slot:null;this.resumeSlot=action==='resume-slot'?slot:null;this.resumeRun=action==='resume-slot'?saved:null;
+   await this.action('host',el);return;
+  }
   if(['host','join-room','rejoin'].includes(action)){
    // Enter in the code box, or a second tap, used to send another join while the first was still waiting.
    if(this.working)return;
@@ -617,7 +642,8 @@ export class TagUI {
 
    const endpoint=await this.endpoint();
 
-   this.session=new TagSession({endpoint,sleeve:this.sleeve(),character:this.character,variant:this.chosenVariant(),profile:this.profile,level:this.level,easy:!!this.easy,content:this.content,backend:this.backend,onView:v=>this.update(v),onDuel:(s,c)=>this.onDuel(s,c),onAbandoned:()=>{this.status='Your tag partner abandoned you';this.dialog('Your tag partner abandoned you',`<p>Your partner left the tag room.</p>${button('Return to title','return-title','class="primary"')}`)},randomCards:this.randomCards,onPacks:event=>{this.packQueue=this.packQueue.then(async()=>{await this.onGoldenCards();return !this.alive||!this.openPacks?undefined:new Promise(resolve=>this.openPacks(event.packs,resolve,event.buyer===this.view?.seat?ownedBefore(this.view?.run?.pool,event.packs):null))}).catch(error=>this.error(error))},onStatus:(state,detail)=>{
+   const hosting=action==='host'||action==='rejoin';
+   this.session=new TagSession({endpoint,sleeve:this.sleeve(),character:this.character,variant:this.chosenVariant(),profile:this.profile,level:this.level,easy:!!this.easy,slot:hosting&&!this.resumeSlot?this.hostSlot??null:null,resumeSlot:hosting?this.resumeSlot??null:null,content:this.content,backend:this.backend,onView:v=>this.update(v),onDuel:(s,c)=>this.onDuel(s,c),onAbandoned:()=>{this.status='Your tag partner abandoned you';this.dialog('Your tag partner abandoned you',`<p>Your partner left the tag room.</p>${button('Return to title','return-title','class="primary"')}`)},randomCards:this.randomCards,onPacks:event=>{this.packQueue=this.packQueue.then(async()=>{await this.onGoldenCards();return !this.alive||!this.openPacks?undefined:new Promise(resolve=>this.openPacks(event.packs,resolve,event.buyer===this.view?.seat?ownedBefore(this.view?.run?.pool,event.packs):null))}).catch(error=>this.error(error))},onStatus:(state,detail)=>{
 
     this.status=state==='connected'||state==='waiting'?'':state==='error'?friendlyError(detail):['disconnected','failed','reconnecting'].includes(state)?'':state==='signaling-error'?'Room service unavailable — retrying':'';
 
@@ -625,9 +651,11 @@ export class TagUI {
 
    }});
 
-   const listing=action==='host'?listingBody(this.content.characters[this.character]?.name):{};
-   const room=await this.session[action==='host'?'host':'join'](...(action==='join-room'||action==='rejoin'?[code]:[listing.listed?{...listing,version:replayVersion,character:this.character,level:this.easy?0:this.level,...(this.easy?{easy:true}:{})}:{}]));localStorage.setItem('tag-last-code',room.code);
-   if(action!=='rejoin')rememberRoom({code:room.code,character:this.character,variant:this.chosenVariant(),level:this.level,easy:!!this.easy,started:false});
+   // A resumed run is listed under its own host duelist and level, not the one picked on this screen.
+   const resumed=action==='host'&&this.resumeSlot?this.resumeRun:null,listCharacter=resumed?.characters?.[0]??this.character,listEasy=resumed?resumed.easy:!!this.easy,listLevel=resumed?resumed.challenge_level:this.level;
+   const listing=action==='host'?listingBody(this.content.characters[listCharacter]?.name):{};
+   const room=await this.session[action==='host'?'host':'join'](...(action==='join-room'||action==='rejoin'?[code]:[listing.listed?{...listing,version:replayVersion,character:listCharacter,level:listEasy?0:listLevel,...(listEasy?{easy:true}:{})}:{}]));localStorage.setItem('tag-last-code',room.code);
+   if(action!=='rejoin')rememberRoom({code:room.code,character:this.character,variant:this.chosenVariant(),level:this.level,easy:!!this.easy,started:false,...(action==='host'?{slot:this.resumeSlot?null:this.hostSlot??null,resumeSlot:this.resumeSlot??null,resumeRun:this.resumeRun??null}:{})});
 
    }catch(error){this.session?.peer.suspend();this.session=null;throw error}finally{this.working=false;this.render();this.sceneChanged()}return;
 
@@ -845,9 +873,11 @@ export class TagUI {
 
  openStartingPacks(view,entrance){
 
-  const r=view.run,c=this.content.characters[r.character],key='tag-starting-packs:'+this.session.code+':'+view.seat+':'+r.started_at;
+  // Keyed by the run, not the room: a saved run continued in a new room (Tag save slots, 2026-11-29) has a new code and
+  // must not open its starting packs again. The room-code key is still read for runs that were open before.
+  const r=view.run,c=this.content.characters[r.character],key='tag-starting-packs:'+view.seat+':'+r.started_at+':'+r.character,roomKey='tag-starting-packs:'+this.session.code+':'+view.seat+':'+r.started_at;
 
-  if(c.copycat||c.engine_deck||!r.packs?.length||!this.openPacks||this.startingPacksKey===key||localStorage.getItem(key))return;
+  if(c.copycat||c.engine_deck||!r.packs?.length||!this.openPacks||(r.round||0)>0||this.startingPacksKey===key||localStorage.getItem(key)||localStorage.getItem(roomKey))return;
 
   this.startingPacksKey=key;
 

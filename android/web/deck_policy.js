@@ -211,13 +211,20 @@ export function deckPolicy(x){
   if(n==='Mokey Mokey Smackdown')return own.some(x=>face(x)&&name(x)==='Mokey Mokey')||hand.some(x=>name(x)==='Mokey Mokey')&&free>0?95:-1;
   if(n==='Ojama Delta Hurricane!!')return ['Ojama Green','Ojama Yellow','Ojama Black'].every(part=>own.some(x=>face(x)&&name(x)===part))&&enemyCards.some(Boolean)?150:-1;
   if(n==='Rescue Cat'){
-   const targets=rescueCatTargets();if(!(own.some(x=>face(x)&&!x.is_disabled&&name(x)==='Rescue Cat')&&free>=2&&targets.length>=2))return -1;
+   // Its own zone counts: it goes to the Graveyard as the cost (Lua: ft+1). With 3 Sheep Tokens and the Cat (one free
+   // zone) the CPU Summoned it and then never used it (Animal March review, 2026-11-29).
+   const targets=rescueCatTargets();if(!(own.some(x=>face(x)&&!x.is_disabled&&name(x)==='Rescue Cat')&&free+1>=2&&targets.length>=2))return -1;
    // The two Beasts are destroyed in the End Phase, so only call them for something this turn.
    const main=e.player===p&&(e.phase===4||e.phase===256),best=[...targets].sort((a,b)=>atk(b)-atk(a)).slice(0,2),missing=ojamaMissing();
    const tribute=main&&e.normalSummonTurn?.[p]!==e.turn&&hand.some(x=>monster(x)&&lvl(x)>=5);
    const hurricane=main&&has(hand,'Ojama Delta Hurricane!!')&&missing.length<=2&&missing.every(part=>has(targets,part));
    const attack=e.player===p&&e.phase===4&&e.turn>1&&!enemy.length&&best.reduce((sum,x)=>sum+atk(x),0)>=1000;
-   return tribute||hurricane||attack?110:-1;
+   // A face-up Maji-Gire Panda gains 500 ATK for good as each of the two is destroyed (Animal March review, 2026-11-29).
+   const panda=main&&own.some(x=>face(x)&&!x.is_disabled&&name(x)==='Maji-Gire Panda');
+   // Or one of the two beats a face-up monster of theirs (Rescue Cat is Summoned for this too, smart_policy rescueCatReady).
+   const strong=[...targets].sort((a,b)=>projectedAttack(b)-projectedAttack(a)).slice(0,2);
+   const beat=e.player===p&&e.phase===4&&e.turn>1&&enemy.some(t=>face(t)&&strong.some(x=>projectedAttack(x)>((t.position&1)?atk(t):(t.defense??0))));
+   return tribute||hurricane||attack||panda||beat?110:-1;
   }
   if(n==='Juragedo'){
    if(e.inDamageStep||e.phase!==8)return -1;
@@ -351,7 +358,7 @@ export function deckPolicy(x){
   if(n==='Blowback Dragon')return enemyCards.length&&best(enemyCards)>=900?95:-1;
   if(n==='Roulette Barrel')return live(enemy).some(c=>lvl(c)>=1&&lvl(c)<=6)?85:-1;
   if(n==='Cybernetic Zone')return live(own).some(c=>data(c).type&64&&race(c)==='Machine'&&threatened(c))?100:-1;
-  if(n==='Heavy Mech Support Platform')return c.location===L.SZONE?free>0&&(!live(own).some(c=>race(c)==='Machine'&&name(c)!==n))?50:-1:live(own).some(t=>!same(c,t)&&race(t)==='Machine'&&atk(t)>=1400)?75:-1;
+  if(n==='Heavy Mech Support Platform')return c.location===L.SZONE?free>0&&(!live(own).some(c=>race(c)==='Machine'&&name(c)!==n))?50:-1:live(own).some(t=>!same(c,t)&&race(t)==='Machine'&&name(t)!=="Gradius' Option"&&atk(t)>=900)?75:-1; // 900, not 1400: Gradius (1200) is the Vagabond deck's main partner; its Option copies Gradius's ATK, so the equip goes on Gradius, never on an Option (Vagabond deck review, 2026-11-29).
   if(n==='Fiendish Engine Ω')return e.phase===512?85:attacks.some(t=>same(t,c))&&(atk(c)+1000>=e.lp[1-p]&&!enemy.length||enemy.some(t=>face(t)&&atk(t)>=atk(c)&&atk(t)<atk(c)+1000)&&danger)?85:-1;
   if(n==='The Wicked Eraser')return c.location===L.GRAVE?100:enemyCards.length>own.length+back.length?95:-1;
   if(n==='Proton Blast')return spent?chain&&['Barrel Dragon','Blowback Dragon','Gatling Dragon'].includes(e.name(e.effect?.code))?110:-1:[...own,...hand].some(t=>['Barrel Dragon','Blowback Dragon','Gatling Dragon','Time Wizard'].includes(name(t)))?60:-1;
@@ -410,7 +417,7 @@ export function deckPolicy(x){
   if(n==='The A. Forces')return live(own).some(t=>race(t)==='Warrior')&&live(own).filter(t=>['Warrior','Spellcaster'].includes(race(t))).length>=2?60:-1;
   if(n==='Steel Shell')return live(own).some(water)?50:-1;
   if(n==='Power of Kaishin')return live(own).some(t=>race(t)==='Aqua')?50:-1;
-  if(n==='Cyclon Laser')return has(own,'Gradius')?60:-1;
+  if(n==='Cyclon Laser')return own.some(x=>face(x)&&name(x)==='Gradius')?60:-1; // Face-up only: it equips to a face-up Gradius (Vagabond review, 2026-11-29).
   if(n==='Cestus of Dagla')return e.player===p&&e.turn>1&&e.phase===4&&live(own).some(t=>race(t)==='Fairy'&&battleReady(t)&&(!enemy.length||enemy.some(x=>face(x)&&atk(t)+500>(x.position&1?atk(x):x.defense??0))))?65:-1;
   if(n==='Cyber-Stein')return e.lp[p]>6000&&free>0&&q(p,L.EXTRA).some(t=>atk(t)>=3000&&atk(t)>threat)?95:-1;
   if(n==='Garma Sword Oath')return has(hand,'Garma Sword')&&[...hand,...own].filter(t=>monster(t)&&name(t)!=='Garma Sword'&&!exodiaPieces.has(t.code)).reduce((v,t)=>v+lvl(t),0)>=7?90:-1;
@@ -857,7 +864,9 @@ export function deckPolicy(x){
    return tribute?(ownCard?20000-value(c):-100000):(ownCard?-100000:30000+value(c));
   }
   if(n==='The Agent of Creation - Venus')return ownCard&&name(c)==='Mystical Shine Ball'&&[L.HAND,L.DECK].includes(c.location)?50000+atk(c):-100000;
-  if(n==='Rescue Cat'){const missing=has(hand,'Ojama Delta Hurricane!!')?ojamaMissing():[],key=x=>(missing.includes(name(x))?100000:0)+atk(x);const eligible=(info.cands||[]).filter(x=>x.controller===p&&x.location===L.DECK&&monster(x)&&race(x)==='Beast'&&lvl(x)<=3).sort((a,b)=>key(b)-key(a)).filter((x,i,a)=>!missing.includes(name(x))||a.findIndex(y=>name(y)===name(x))===i);return eligible.slice(0,2).some(x=>same(x,c))?50000+atk(c):-100000;}
+  // Milus Radiant counts with the 500 ATK its aura gives itself, the other pick and our face-up EARTH monsters, less
+  // their face-up EARTH monsters it also lifts (Animal March review, 2026-11-29: it lost to Nimble Momonga on ATK alone).
+  if(n==='Rescue Cat'){const missing=has(hand,'Ojama Delta Hurricane!!')?ojamaMissing():[],earth=x=>face(x)&&hasAttribute(x,'EARTH'),aura=x=>name(x)==='Milus Radiant'&&effectsEnabled(p)?500*Math.max(0,2+own.filter(y=>earth(y)&&name(y)!=='Rescue Cat').length-enemy.filter(earth).length):0,key=x=>(missing.includes(name(x))?100000:0)+atk(x)+aura(x);const eligible=(info.cands||[]).filter(x=>x.controller===p&&x.location===L.DECK&&monster(x)&&race(x)==='Beast'&&lvl(x)<=3).sort((a,b)=>key(b)-key(a)).filter((x,i,a)=>!missing.includes(name(x))||a.findIndex(y=>name(y)===name(x))===i);return eligible.slice(0,2).some(x=>same(x,c))?50000+atk(c):-100000;}
   if(n==='Juragedo')return raBoostScore(c)>=0?30000+raBoostScore(c):-100000;
   if(n==='Human-Wave Tactics')return ownCard&&c.location===L.DECK&&lowNormal(c)?30000+atk(c):-100000;
   if(n==='Enchanting Fitting Room')return ownCard&&lowNormal(c)?30000+atk(c):-100000;
@@ -938,6 +947,10 @@ export function deckPolicy(x){
   if(n==='Call of the Earthbound')return !ownCard?-100000:['Spirit Reaper','Zoma the Spirit'].includes(name(c))?100000:(c.position&1?atk(c):c.defense??data(c).defense??0);
   if(n==='Forgotten Temple of the Deep')return ownCard&&threatened(c)?100000:-100000;
   if(n==='Overpowering Eye')return ownCard&&race(c)==='Zombie'&&atk(c)<=2000&&!targetDies(own.find(x=>same(x,c))||c)?atk(c):-100000;
+  // Heavy Mech Support Platform: never on a Gradius' Option (its ATK is set to its Gradius's); a Gradius counts once more for
+  // each Option copying it (Vagabond deck review, 2026-11-29).
+  if(n==='Heavy Mech Support Platform'&&ownCard&&name(c)==="Gradius' Option")return -50000;
+  if(n==='Heavy Mech Support Platform'&&ownCard&&name(c)==='Gradius'&&face(c))return atk(c)+500*own.filter(x=>face(x)&&name(x)==="Gradius' Option").length/Math.max(1,own.filter(x=>face(x)&&name(x)==='Gradius').length);
   if(['Fusion Weapon','Heavy Mech Support Platform','Orb of Yasaka','Mirror of Yata','Hydro Pressure Cannon'].includes(n))return ownCard?atk(c):-100000;
   // Ritual Weapon goes on our own Ritual Monster that has none yet (Ethan Shark deck review, 2026-11-28).
   if(n==='Ritual Weapon')return ownCard&&c.location===L.MZONE?atk(c)-(back.some(b=>name(b)==='Ritual Weapon'&&same(b.equipCard||b.equip_card,c))?3000:0):-100000;

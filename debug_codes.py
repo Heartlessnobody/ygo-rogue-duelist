@@ -79,7 +79,9 @@ def cheat_run(run, action):
     if not run:
         raise ValueError('Start a run first.')
     kind = (action or {}).get('kind')
-    if kind == 'coins':
+    if kind == 'mark':
+        pass  # a duel-side cheat (life points, hand, field) changed this run's duel: only the mark below
+    elif kind == 'coins':
         run['gold'] = max(0, int(run.get('gold', 0)) + int(action['amount']))
     elif kind == 'run-lp':
         run['lp'] = max(1, int(run.get('lp', 0)) + int(action['amount']))
@@ -113,6 +115,8 @@ def cheat_run(run, action):
         run.setdefault('pool', []).extend([cid] * count)
     else:
         raise ValueError('Unknown cheat action.')
+    # Runs changed with the cheat menu can never enter Ultimate Collector (user, 2026-11-29; collector.py checks it).
+    run['cheated'] = True
     return dict(coins=run.get('gold', 0), lp=run.get('lp'), relics=list(run.get('artifacts', [])), curses=list(run.get('curses', [])))
 
 

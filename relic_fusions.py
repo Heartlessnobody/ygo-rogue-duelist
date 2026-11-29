@@ -78,6 +78,20 @@ FUSED=[
  # The user's pick (2026-11-25): Sun's Judgment + This Life Is Mine, for any deck that pays LP. Half of each payment is dealt
  # to the opponent; the first payment each Duel comes back in full, later ones half (user). Solar Ray art is mine.
  ('solar_covenant','Solar Covenant','Each time you pay LP for an effect, inflict damage to your opponent equal to half the LP you paid (rounded down), then gain LP equal to half the LP you paid (rounded down). The first time you pay LP each Duel, gain LP equal to all the LP you paid instead.','Solar Ray',('sun_judgment','this_life_mine')),
+ # The user's picks from the Nov 29 fused relic ideas (exports/fused-relic-ideas-nov29), with the user's own effects.
+ # Grimoire of Greed is DeathzTheAwesome's Discord idea, rewritten by the user; Saryuja Skull Dread art (user's pick).
+ ('grimoire_of_greed','Grimoire of Greed','At the start of each Duel, draw 6 cards, then discard 5 cards.','Saryuja Skull Dread',('eye','cursed_mulligans_offer')),
+ ('machine_kings_coating',"Machine King's Coating",'Machine monsters you control gain 600 ATK. Once per turn, during your End Phase: You can target 1 face-up Machine monster you control; Special Summon 1 "Clone Token" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent\'s monster by battle: Special Summon 1 monster that mentions "Metalmorph" from your hand or Deck, ignoring its Summoning conditions.','Perfect Machine King',('gear','machine_duplication','metal_coating')),
+ ('living_monolith','Living Monolith','Rock monsters you control gain 600 ATK/DEF and can change their battle positions the turn they are Summoned or Set. Twice per turn, during your Main Phase: You can change 1 face-up monster you control to face-down Defense Position.','Megarock Dragon',('stone','restless_stone','jar_of_echoes')),
+ ('storm_conduit','Storm Conduit','Thunder monsters you control gain 600 ATK, plus 300 ATK for each other face-up Thunder monster on the field. Once per turn, when a Thunder monster you control leaves the field: Special Summon 1 Thunder monster from your Deck.','Twin-Headed Thunder Dragon',('storm_core','overcharge')),
+ ('eye_of_the_typhoon','Eye of the Typhoon',"Once per turn, during your opponent's End Phase: You can target 1 Spell/Trap your opponent controls; destroy it, then look at all face-down monsters your opponent controls. They stay face-down, and their FLIP effects do not activate.",'Heavy Storm',('mind_reader','typhoon')),
+ ('rallying_banner','Rallying Banner',"Level 4 monsters you control gain 500 ATK/DEF. While your LP are lower than your opponent's, monsters you control gain 700 ATK.",'Banner of Courage',('village_banner','desperate','twin_banner')),
+ ('overkill_streak','XxOverkillstreak420xX',"If you win the Duel, earn a random 20–100 additional coins for each 1,000 damage the final blow dealt beyond your opponent's remaining LP.",'Goblin Thief',('bounty_list','overkill_bounty')),
+ ('duelist_kingdom_rules','Duelist Kingdom Rules','Add 1 random Field Spell from your Deck to your starting hand. While you control a face-up Field Spell, monsters you control gain ATK/DEF equal to 30% of their original ATK/DEF. You can Normal Summon or Set Level 5 or higher monsters without Tributing.','Wasteland',('cursed_anime_rule_3','terraforming_relic','field_amplifier')),
+ # Also keeps Ocean Relic's Umi cards weighted in the shop, unannounced (FUSED_STOCK in archetype_relics.py; user's ask).
+ ('ocean_dominion','Ocean Dominion','At the start of each Duel, place 1 "Umi" or "A Legendary Ocean" from your Deck face-up in your Field Zone. Field Spells you control cannot be destroyed by card effects. Aqua, Fish and Sea Serpent monsters you control gain 600 ATK.','The Legendary Fisherman',('shell','ocean_relic')),
+ ('labyrinth_bastion','Labyrinth Bastion','Defense Position monsters you control can attack, using their DEF for damage calculation. You can Normal Summon monsters in face-up Defense Position. Monsters you control gain 600 DEF. During your End Phase, gain LP equal to half the battle damage you inflicted to your opponent this turn.','Labyrinth Wall',('cursed_shield_bash','patient_guardian','anime_rule')),
+ ('vampires_feast',"Vampire's Feast",'Each time a monster you control destroys an opponent\'s monster by battle, gain LP equal to half the destroyed monster\'s original ATK. Each time you gain LP by an effect other than "Vampire\'s Feast", gain 200 additional LP.','Vampire Genesis',('healing_echo','cursed_vampiric_contact','scarab')),
 ]
 RECIPES={key:pieces for key,_,_,_,pieces in FUSED}
 KEYS=frozenset(RECIPES)
@@ -98,7 +112,11 @@ DANDELION_TOKEN=190000058  # data/custom-tokens.json (Eternal Garden)
 
 NEW_KEYS=frozenset({'spell_counter_engine','level_up_chain','terrorking_magnus','spirit_sanctuary',
                     'living_traps','scorched_hourglass','guardians_armory','unstable_dna','genetic_override','chimera_sphinx','insect_swarm','final_message','eternal_garden',
-                    'sun_gods_ascension','solar_covenant'})
+                    'sun_gods_ascension','solar_covenant',
+                    'grimoire_of_greed','machine_kings_coating','living_monolith','storm_conduit','eye_of_the_typhoon',
+                    'rallying_banner','overkill_streak','duelist_kingdom_rules','ocean_dominion','labyrinth_bastion','vampires_feast'})
+CLONE_TOKEN=86871615  # Machine Duplication's token (approved_relic_effects.py)
+UMI,LEGENDARY_OCEAN=22702055,295517
 
 def have(artifacts,key):
  """Owned, or used up in a fused relic the run owns (Genetic Override holds Attribute Mutation and Unstable DNA)."""
@@ -281,7 +299,9 @@ Duel.RegisterEffect(dice,0) end'''
 """+stat('EFFECT_UPDATE_ATTACK','function() return 300*Duel.GetFieldGroupCount(0,LOCATION_MZONE,LOCATION_MZONE) end')
  if key=='attribute_mutation':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_ADD_ATTRIBUTE)
 e:SetTargetRange(LOCATION_HAND|LOCATION_DECK|LOCATION_EXTRA|LOCATION_GRAVE|LOCATION_REMOVED|LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsMonster() end) e:SetValue(ATTRIBUTE_ALL) Duel.RegisterEffect(e,0) end'''
- if key in ('bottomless_purse','grand_bazaar'):return '' # shop and coin rules only (campaign_expansion, approved_relics.price)
+ if key in ('bottomless_purse','grand_bazaar','overkill_streak'):return '' # shop and coin rules only (campaign_expansion, approved_relics.price/rewards)
+ fused=nov29(key)
+ if fused is not None:return fused
  if key=='gaia_plate':return stat('EFFECT_UPDATE_DEFENSE',1500)+'''
 do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_INDESTRUCTABLE_COUNT) e:SetTargetRange(LOCATION_MZONE,0)
 e:SetTarget(function(e,c) return c:IsDefensePos() end) e:SetCountLimit(1) e:SetValue(function(e,re,r) return (r&REASON_BATTLE)~=0 end) Duel.RegisterEffect(e,0) end'''
@@ -403,8 +423,8 @@ Duel.RegisterEffect(e,0) end'''
  if key=='level_up_chain':
   from artifact_effects import effect as base
   lv='c:IsSetCard(SET_LV)'
-  opening=base('starting_level_up',0).replace('if #g>0 then Duel.SendtoHand(g:GetFirst(),0,REASON_RULE) end',
-    'local c=g:GetFirst() or Duel.CreateToken(0,25290459) Duel.SendtoHand(c,0,REASON_RULE)')
+  # LEVEL UP's own opening already takes a new "Level Up!" from outside the Duel when the Deck has none (2026-11-29).
+  opening=base('starting_level_up',0)
   return '\n'.join([base('starting_low_level',0),opening,
     stat('EFFECT_UPDATE_ATTACK',500,lv),
     # The opponent's monster effects only (user, 2026-11-22). Immune to every monster effect, Silent Magician LV4 never
@@ -505,4 +525,107 @@ for i=1,math.min(2,Duel.GetLocationCount(p,LOCATION_MZONE)) do local pool=g:Filt
 --[[relic-hint]] if #sg>0 then Duel.SpecialSummon(sg,0,p,p,false,false,POS_FACEUP) end
 local s=Duel.GetMatchingGroup(function(c) return c:IsCode({STRONGHOLD}) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil):GetFirst() if s then Duel.SendtoHand(s,nil,REASON_EFFECT) Duel.ConfirmCards(1,s) end''',
    'eg:IsExists(function(c) return c:IsControler(0) and c:IsFaceup() and c:IsSetCard(SET_GADGET) end,1,nil)')
+ return None
+
+def _metalmorph_monsters():
+ """Monsters whose text mentions "Metalmorph" (Machine King's Coating): Zoa, Metalzoa, Red-Eyes Black Metal Dragon."""
+ import campaign as g
+ return sorted(c['id'] for c in g.CARDS if c['data']['type']&1 and 'Metalmorph' in (c.get('desc') or '') and c['name']!='Metalmorph')
+
+def nov29(key):
+ """The fused relics the user picked on 2026-11-29 (their own effects); None for every other key."""
+ from approved_relic_effects import stat,phase,event,each_card
+ from artifact_effects import effect as base
+ both=lambda v,t='true':stat('EFFECT_UPDATE_ATTACK',v,t)+'\n'+stat('EFFECT_UPDATE_DEFENSE',v,t)
+ if key=='grimoire_of_greed':
+  # Asked at the first Draw Phase of the Duel, whoever goes first, like Unstable DNA's choice (prompts need a running Duel).
+  return '''do local done=false local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_DRAW)
+e:SetCondition(function() return not done end)
+e:SetOperation(function(e) done=true e:Reset() --[[relic-hint]] Duel.Draw(0,6,REASON_EFFECT)
+ local k=math.min(5,Duel.GetFieldGroupCount(0,LOCATION_HAND,0))
+ if k>0 then --[[relic-ask]] Duel.DiscardHand(0,aux.TRUE,k,k,REASON_EFFECT|REASON_DISCARD,nil) end end)
+Duel.RegisterEffect(e,0) end'''
+ if key=='machine_kings_coating':
+  # Machine Duplication's End Phase token at full size: its original ATK/DEF are the target's, so the Machine bonus (and
+  # any other relic) lands on both alike and they show the same ATK, without a token copying a copy's bonus again.
+  machine='function(c) return c:IsFaceup() and c:IsRace(RACE_MACHINE) end'
+  metal=','.join(map(str,_metalmorph_monsters()))
+  can=f'function(c,e) return c:IsMonster() and c:IsCode({metal}) and c:IsCanBeSpecialSummoned(e,0,0,true,false) end'
+  clone=phase('END',f'''local p=Duel.GetTurnPlayer() local g=Duel.GetMatchingGroup({machine},0,LOCATION_MZONE,0,nil) --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_TARGET) local c=g:Select(0,0,1,nil):GetFirst() if not c then return end
+local t=Duel.CreateToken(0,{CLONE_TOKEN}) local reset=RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)
+local function give(code,value) local x=Effect.CreateEffect(t) x:SetType(EFFECT_TYPE_SINGLE) x:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) x:SetCode(code) x:SetValue(value) x:SetReset(reset) t:RegisterEffect(x,true) end
+give(EFFECT_SET_BASE_ATTACK,math.max(0,c:GetBaseAttack())) give(EFFECT_SET_BASE_DEFENSE,math.max(0,c:GetBaseDefense())) give(EFFECT_CHANGE_RACE,RACE_MACHINE) give(EFFECT_CHANGE_ATTRIBUTE,c:GetAttribute()) if c:GetLevel()>0 then give(EFFECT_CHANGE_LEVEL,c:GetLevel()) end
+--[[relic-hint]] Duel.SpecialSummonStep(t,0,p,p,false,false,POS_FACEUP_ATTACK) Duel.SpecialSummonComplete()''',
+   f'Duel.GetLocationCount(0,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard({machine},0,LOCATION_MZONE,0,1,nil)')
+  summon=event('EVENT_BATTLE_DESTROYING',f'--[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local g=Duel.SelectMatchingCard(0,{can},0,LOCATION_HAND|LOCATION_DECK,0,1,1,nil,e) if #g>0 then --[[relic-hint]] Duel.SpecialSummon(g,0,0,0,true,false,POS_FACEUP) end',
+   f'eg:IsExists(function(c) return c:IsControler(0) and c:IsRace(RACE_MACHINE) and c:IsStatus(STATUS_OPPO_BATTLE) end,1,nil) and Duel.GetLocationCount(0,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard({can},0,LOCATION_HAND|LOCATION_DECK,0,1,nil,e)')
+  return '\n'.join((stat('EFFECT_UPDATE_ATTACK',600,'c:IsRace(RACE_MACHINE)'),clone,summon))
+ if key=='living_monolith':
+  # Restless Stone's status clearing for every Rock you Summon or Set, with no once-per-turn spend; Jar of Echoes becomes
+  # an action on each of your monsters, shared twice per turn (an Ignition Effect, so your Main Phase only).
+  free='''do local function free(e,tp,eg) for c in eg:Iter() do if c:IsControler(0) and c:IsRace(RACE_ROCK) then
+ c:SetStatus(STATUS_SUMMON_TURN,false) c:SetStatus(STATUS_SPSUMMON_TURN,false) c:SetStatus(STATUS_FLIP_SUMMON_TURN,false) c:SetStatus(STATUS_FORM_CHANGED,false) end end end
+ for _,code in ipairs({EVENT_SUMMON_SUCCESS,EVENT_SPSUMMON_SUCCESS,EVENT_MSET,EVENT_FLIP_SUMMON_SUCCESS}) do
+  local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(code) e:SetOperation(free) Duel.RegisterEffect(e,0) end end'''
+  start,finish=each_card('c','Duel.GetMatchingGroup(Card.IsMonster,0,LOCATION_HAND|LOCATION_DECK|LOCATION_EXTRA|LOCATION_GRAVE|LOCATION_REMOVED|LOCATION_MZONE,0,nil)')
+  flip=f'''do local turn,n=-1,0
+{start}
+ local s=Effect.CreateEffect(c) s:SetDescription(1153) s:SetCategory(CATEGORY_POSITION) s:SetType(EFFECT_TYPE_IGNITION) s:SetProperty(EFFECT_FLAG_UNCOPYABLE) s:SetRange(LOCATION_MZONE)
+ s:SetCondition(function(e,tp) local h=e:GetHandler() return h:GetOwner()==tp and (turn~=Duel.GetTurnCount() or n<2) end)
+ s:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) local h=e:GetHandler() if chk==0 then return h:IsFaceup() and h:IsCanTurnSet() end
+  if turn~=Duel.GetTurnCount() then turn,n=Duel.GetTurnCount(),0 end n=n+1 Duel.SetOperationInfo(0,CATEGORY_POSITION,h,1,0,0) end)
+ s:SetOperation(function(e) local h=e:GetHandler() if h:IsRelateToEffect(e) and h:IsFaceup() then --[[relic-hint]] Duel.ChangePosition(h,POS_FACEDOWN_DEFENSE) end end)
+ c:RegisterEffect(s){finish} end'''
+  return '\n'.join((both(600,'c:IsRace(RACE_ROCK)'),free,flip))
+ if key=='storm_conduit':
+  # Leaving the field can be a Tribute or a cost in the middle of another Summon, so the Summon waits for the next
+  # adjustment outside a chain (one per turn, spent when it happens).
+  thunder='function(x) return x:IsFaceup() and x:IsRace(RACE_THUNDER) end'
+  can='function(c,e) return c:IsMonster() and c:IsRace(RACE_THUNDER) and c:IsCanBeSpecialSummoned(e,0,0,false,false) end'
+  gone='function(c) return c:IsPreviousControler(0) and c:IsPreviousLocation(LOCATION_MZONE) and (c:GetPreviousRaceOnField()&RACE_THUNDER)~=0 end'
+  return stat('EFFECT_UPDATE_ATTACK',f'function(e,c) return 600+300*Duel.GetMatchingGroupCount({thunder},0,LOCATION_MZONE,LOCATION_MZONE,c) end','c:IsRace(RACE_THUNDER)')+f'''
+do local used,pending=-1,false
+local l=Effect.GlobalEffect() l:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) l:SetCode(EVENT_LEAVE_FIELD)
+l:SetCondition(function(e,tp,eg) return used~=Duel.GetTurnCount() and eg:IsExists({gone},1,nil) end)
+l:SetOperation(function() pending=true end) Duel.RegisterEffect(l,0)
+local a=Effect.GlobalEffect() a:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) a:SetCode(EVENT_ADJUST)
+a:SetCondition(function() return pending and Duel.GetCurrentChain()==0 end)
+a:SetOperation(function(e) pending=false if used==Duel.GetTurnCount() or Duel.GetLocationCount(0,LOCATION_MZONE)<1 then return end
+ local g=Duel.GetMatchingGroup({can},0,LOCATION_DECK,0,nil,e) if #g==0 then return end used=Duel.GetTurnCount()
+ --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local s=g:Select(0,1,1,nil)
+ --[[relic-hint]] Duel.SpecialSummon(s,0,0,0,false,false,POS_FACEUP) end) Duel.RegisterEffect(a,0) end'''
+ if key=='eye_of_the_typhoon':
+  st='function(c) return c:IsSpellTrap() end'
+  return event('EVENT_PHASE_START|PHASE_END',f'''local g=Duel.GetMatchingGroup({st},0,0,LOCATION_SZONE,nil) --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_DESTROY) local s=g:Select(0,0,1,nil) if #s==0 then return end
+--[[relic-hint]] Duel.Destroy(s,REASON_EFFECT) local fd=Duel.GetMatchingGroup(Card.IsFacedown,0,0,LOCATION_MZONE,nil) if #fd>0 then Duel.ConfirmCards(0,fd) end''',
+   f'Duel.GetTurnPlayer()==1 and Duel.IsExistingMatchingCard({st},0,0,LOCATION_SZONE,1,nil)',True)
+ if key=='rallying_banner':return both(500,'c:IsLevel(4)')+'\n'+stat('EFFECT_UPDATE_ATTACK',700,'Duel.GetLP(0)<Duel.GetLP(1)')
+ if key=='duelist_kingdom_rules':
+  field='Duel.IsExistingMatchingCard(Card.IsFaceup,0,LOCATION_FZONE,0,1,nil)'
+  tribute=''.join(f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode({code}) e:SetTargetRange(LOCATION_HAND,0) e:SetTarget(function(e,c) return c:IsMonster() and c:IsLevelAbove(5) end) e:SetValue(function(e,c) return 3 end) Duel.RegisterEffect(e,0) end\n'
+    for code in ('EFFECT_DECREASE_TRIBUTE','EFFECT_DECREASE_TRIBUTE_SET'))
+  return '\n'.join((base('starting_field_spell',0,''),tribute,
+    stat('EFFECT_UPDATE_ATTACK','function(e,c) return math.floor(math.max(0,c:GetBaseAttack())*3/10) end',field),
+    stat('EFFECT_UPDATE_DEFENSE','function(e,c) return math.floor(math.max(0,c:GetBaseDefense())*3/10) end',field)))
+ if key=='ocean_dominion':
+  # The Field Zone must be empty and the Deck must hold one of them; with both in the Deck, one at random.
+  return f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
+e:SetOperation(function(e) e:Reset() if Duel.GetFieldCard(0,LOCATION_FZONE,0) then return end
+ local g=Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_DECK,0,nil,{UMI},{LEGENDARY_OCEAN}) if #g==0 then return end
+ --[[relic-hint]] Duel.MoveToField(g:RandomSelect(0,1):GetFirst(),0,0,LOCATION_FZONE,POS_FACEUP,true) end) Duel.RegisterEffect(e,0) end
+do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_INDESTRUCTABLE_EFFECT) e:SetTargetRange(LOCATION_SZONE,0)
+e:SetTarget(function(e,c) return c:IsFaceup() and c:IsType(TYPE_FIELD) end) e:SetValue(1) Duel.RegisterEffect(e,0) end
+'''+stat('EFFECT_UPDATE_ATTACK',600,'c:IsRace(RACE_AQUA|RACE_FISH|RACE_SEASERPENT)')
+ if key=='labyrinth_bastion':
+  normal_def='do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_NORMAL_SUMMON_FACEUP_DEFENSE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) Duel.RegisterEffect(e,0) end'
+  heal=('do local dealt,turn=0,-1 '+event('EVENT_BATTLE_DAMAGE','if turn~=Duel.GetTurnCount() then turn,dealt=Duel.GetTurnCount(),0 end dealt=dealt+ev','ep==1 and ev>0')
+   +' '+phase('END','local v=math.floor(dealt/2) dealt=0 if v>0 then --[[relic-hint]] Duel.Recover(0,v,REASON_EFFECT) end','turn==Duel.GetTurnCount() and dealt>=2')+' end')
+  return '\n'.join((stat('EFFECT_DEFENSE_ATTACK',1,'c:IsDefensePos()'),normal_def,stat('EFFECT_UPDATE_DEFENSE',600),heal))
+ if key=='vampires_feast':
+  # Healing Echo's label (937201) on both parts: the +200 skips this relic's own healing and never feeds itself.
+  label=lambda s,code:s.replace(f'e:SetCode({code})',f'e:SetCode({code}) e:SetLabel(937201)')
+  feast=label(event('EVENT_BATTLE_DESTROYED','local v=0 for c in eg:Iter() do if c:IsPreviousControler(1) then v=v+math.floor(math.max(0,c:GetBaseAttack())/2) end end if v>0 then --[[relic-hint]] Duel.Recover(0,v,REASON_EFFECT) end',
+   'eg:IsExists(function(c) return c:IsPreviousControler(1) end,1,nil)'),'EVENT_BATTLE_DESTROYED')
+  echo=label(event('EVENT_RECOVER','Duel.Recover(0,200,REASON_EFFECT)','ep==0 and ev>0 and re~=nil and re:GetLabel()~=937201'),'EVENT_RECOVER')
+  return feast+'\n'+echo
  return None

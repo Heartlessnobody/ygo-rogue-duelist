@@ -4,11 +4,24 @@ import campaign as g, content, storage, achievement_model, passives, random_card
 
 run=None
 tag_session=None
+# What state() last checked the encounter screen's relic previews against (see state()).
+preview_check=None
 
 def partial(result=None, persist=False, **patch):
  return json.dumps(dict(partial=True,persist=persist,result=result,**patch),ensure_ascii=False)
 
 def state():
+ # The encounter screen's relic previews follow the shop roll's rules (Chai, Discord 2026-11-29): a relic gained outside
+ # a purchase (Relic Picker, victory rewards, fusions, shadow relic choices) leaves its preview, and that opponent gets
+ # another relic the shop can still offer. Purchases, locks and banishes already refresh them. The check (a few ms on a
+ # desktop) runs only when the relics, locks, banishes or previews changed since the last state.
+ global preview_check
+ if run and run.get('stage') in ('shop','draft') and any(v.get('relic') for v in (run.get('route_rewards') or {}).values() if isinstance(v,dict)):
+  key=repr((run.get('started_at'),run.get('round'),run.get('loop'),run.get('artifacts'),run.get('relic_locks'),run.get('relic_banishes'),run.get('route_rewards')))
+  if key!=preview_check:
+   import shop_rewards
+   if shop_rewards.refresh_route_relics(run,random):g.save(run)
+   preview_check=repr((run.get('started_at'),run.get('round'),run.get('loop'),run.get('artifacts'),run.get('relic_locks'),run.get('relic_banishes'),run.get('route_rewards')))
  storage.registered_cards()
  storage.register_collection(run)
  cards=storage.registered_cards();history=storage.run_history();slots=storage.run_slots();slot=storage.active_slot();profile=storage.profile()
@@ -72,21 +85,46 @@ def dispatch(raw):
   return json.dumps({'result':progress(value['run'],value['events'],g.BY_ID,value.get('victory',False))})
  if action.startswith('tag-'):
   from tag_campaign import TagCampaign
+  # Tag save slots (storage.tag_slots, user 2026-11-29): the run is written to the slot the host chose. A lobby is not a
+  # run yet, so it never replaces what a slot holds. Runs from before slots (no slot) keep using tag-host.json.
   def checkpoint():
-   storage.write(storage.ROOT/'tag-host.json',tag_session.checkpoint())
+   import time
+   data=tag_session.checkpoint();slot=getattr(tag_session,'save_slot',None)
+   if slot is None:storage.write(storage.ROOT/'tag-host.json',data)
+   elif data.get('phase')!='lobby':data['save_slot']=slot;data['saved_at']=time.time();storage.write(storage.tag_slot_path(slot),data)
+  def slot_of(value):
+   slot=value.get('slot') if isinstance(value,dict) else None
+   if slot is None:return None
+   storage.tag_slot_path(int(slot))  # refuses anything but 1, 2 or 3
+   return int(slot)
   if action=='tag-auto-preview':
    from copy import deepcopy
    preview=deepcopy(value);g.auto_deck(preview);result=preview['selected']
   elif action=='tag-profile':storage.write(storage.ROOT/'profile.json',storage.merge_room_profile(value))
+  elif action=='tag-slots':result=storage.tag_slots()
   elif action=='tag-create':
-   tag_session=TagCampaign(value['characters'],value['profiles'],value.get('level',0),lobby=value.get('lobby',False),variants=value.get('variants',(0,0)),easy=bool(value.get('easy')));tag_session.room_code=value['code'];checkpoint();result=tag_session.view(0)
+   tag_session=TagCampaign(value['characters'],value['profiles'],value.get('level',0),lobby=value.get('lobby',False),variants=value.get('variants',(0,0)),easy=bool(value.get('easy')));tag_session.room_code=value['code'];tag_session.save_slot=slot_of(value);checkpoint();result=tag_session.view(0)
+  elif action=='tag-resume':
+   # Hosting "Resume" (user, 2026-11-29): the saved run moves to the new room, and whoever joined plays seat 2. Both
+   # profiles are the players' current ones, so the joiner never receives the previous partner's profile.
+   slot=slot_of(value);data=storage.tag_slot_data(slot)
+   if not data:raise ValueError('That save slot has no Tag run to resume.')
+   tag_session=TagCampaign.restore(data);tag_session.save_slot=slot;tag_session.room_code=value['code']
+   if all(isinstance(p,dict) for p in value.get('profiles') or []) and len(value['profiles'])==2:tag_session.profiles=[dict(p) for p in value['profiles']]
+   tag_session.paused=False;tag_session.revision+=1;checkpoint();result=tag_session.view(0)
   elif action=='tag-restore':
-   data=storage.read(storage.ROOT/'tag-host.json')
-   code=value['code'] if isinstance(value,dict) else value
-   if not data or data.get('room_code')!=code:
+   # Rejoining the same room after a reload or a drop: the slot that holds this room's run, else a pre-slot save.
+   code=value['code'] if isinstance(value,dict) else value;found=None
+   for slot in (1,2,3):
+    data=storage.tag_slot_data(slot)
+    if data and data.get('room_code')==code:found=(slot,data);break
+   if not found:
+    data=storage.read(storage.ROOT/'tag-host.json')
+    if data and data.get('room_code')==code:found=(None,data)
+   if not found:
     if not (isinstance(value,dict) and value.get('optional')):raise ValueError('This host has no saved run for that room.')
    else:
-    tag_session=TagCampaign.restore(data);result=tag_session.view(0)
+    tag_session=TagCampaign.restore(found[1]);tag_session.save_slot=found[0];result=tag_session.view(0)
   elif tag_session is None:raise ValueError('No tag run is active.')
   elif action=='tag-command':result=tag_session.command(value['seat'],value['request']);checkpoint()
   elif action=='tag-view':result=tag_session.view(int(value))

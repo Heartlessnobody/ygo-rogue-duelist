@@ -1,9 +1,9 @@
 {
-  "exclusiveAfter": "2026-11-26T21:00:00Z",
+  "exclusiveAfter": "2026-11-29T02:44:00Z",
   "scope": "YGO Rogue Duelist Discord messages, Flag behaviour reports and replay submission timestamps",
   "policy": "Review submissions strictly after this successful release cutoff. Refresh after every published update; older reports may reproduce approved fixes.",
-  "previous": "2026-11-25T21:22:53Z",
-  "release": "0.2.47",
+  "previous": "2026-11-26T21:00:00Z",
+  "release": "0.2.48",
   "ucRosterUpdatedAt": "2026-11-27T01:16:18.243721+00:00",
-  "note": "v0.2.47 published 2026-11-27 ~01:30 UTC. Set to the last flag review (2026-11-26 ~21:04Z, rounded down); Discord was reviewed up to 23:56Z, so the overlap is re-read."
+  "note": "v0.2.48 published 2026-11-29 ~05:45 UTC. Set to the last Discord review (2026-11-29 02:44Z; nothing new by 02:54Z); flags were reviewed through the 2026-11-29 export, so the overlap is re-read."
 }

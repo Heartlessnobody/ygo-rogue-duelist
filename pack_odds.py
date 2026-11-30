@@ -33,7 +33,7 @@ def inspect_pack(pid,profile):
  def unique(ids):
   out={}
   for cid in ids:
-   if unlocks.card_allowed(g.BY_ID[cid],profile):out.setdefault(g.card_identity(cid),cid)
+   if unlocks.card_allowed(g.BY_ID[cid],profile):out.setdefault(g.print_identity(cid),cid)
   return out
  common=unique(p['common']);rare=unique(p['rare']);basic=unique([cid for cid in (p['common'] if p.get('draft_only') else p['common']+p['rare']+p.get('starter_support',[])) if g.normal_starter(cid)])
  all_cards={**basic,**rare,**common};buckets={}
@@ -55,6 +55,6 @@ def inspect_pack(pid,profile):
  rows=[{'id':cid,'chance':odds[i]} for i,ids in enumerate(buckets.values()) for cid in ids]
  seen=set(all_cards)
  for cid in p['common']+p['rare']+p.get('starter_support',[]):
-  identity=g.card_identity(cid)
+  identity=g.print_identity(cid)
   if identity not in seen:rows.append({'id':cid,'chance':0,'locked':True});seen.add(identity)
  return rows

@@ -56,6 +56,10 @@ import {play3DToss} from './toss-3d.js';
 import {playWheelSpin,coinCallLabel,isCoinCall} from './time-wizard-wheel.js';
 
 import {deviceBackup,validateRecovery,restoreRecovery,recoveryFromFile} from './device-backup.js';
+// Shadow Betting's standalone app and site run this game in Shadow Betting mode (user, 2026-11-30 hotfix): straight into the
+// minigame, no main menu; Destiny Duels and the secret Free Duels use the game's own duel screen (idle-bets-standalone.js).
+import {isStandalone,standaloneOptions} from './idle-bets-standalone.js';
+const SB_MODE=isStandalone();
 import {cloudSettingsMarkup,cloudCodeMarkup,cloudRestoreMarkup,cloudFoundMarkup,cloudFirstBootMarkup,copyCloudCode,saveCloudCode} from './cloud-save-ui.js';
 
 import {characterEntrance,cancelCharacterEntrance} from './character-entrance.js';
@@ -833,7 +837,7 @@ let titleMotion=null;
 
 function render(){if(screen!=='shop')closeShopTour();if(screen!=='shop'&&(shopkeeperSmall||shopkeeperShrinking)){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}syncBackgroundAnimations();if(screen!=='duel'){clearDuelDOM(app);resetHandDrag()}if(screen!=='ending')clearShadowVictory();titleMotion?.destroy();titleMotion=null;if(screen==='tag'){tagUI?.render();return}removeActions();if(screen!=='duel')clearTimeout(aiTimer);({title:renderTitle,characters:renderCharacters,draft:renderDraft,routes:renderRoutes,shop:renderShop,achievements:renderAchievements,relics:renderRelics,settings:renderSettings,cosmetics:renderCosmetics,tutorial:renderTutorial,collection:renderCollection,stats:renderStats,gallery:renderGallery,ending:renderEnding,duel:renderDuel})[screen]();track(screenMusic())}
 
-function go(name){if(name!=='gallery'&&screen==='gallery')leaveGallery();if(name==='routes'&&state.run?.reward_slots?.pending){if(rewardDeckReturn)go(state.run.stage==='shop'?'shop':'ending');return;}if(rewardDeckReturn&&!['draft','shop','ending'].includes(name))rewardDeckReturn=false;if(name!=='duel'){clearTimeout(heldChainTimer);heldChainTimer=0;heldChainPointer=null;heldAlwaysChain=false;heldChainPrompt=null;}cancelCharacterEntrance();if(name!=='ending')clearShadowVictory();clearDuelEmotes();flushDraftTap();if(name!=='shop')keeperTalk.hush();if(name!=='shop'||screen!=='shop'){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}const pendingRewards=['shop','ending'].includes(name)&&state.run?.reward_slots?.pending;if(pendingRewards)rewardMusic=true;if(name!==screen)previousScreen=screen;screen=name;syncBackgroundAnimations();render();if(name==='shop')settleViewport();if(['draft','shop'].includes(name)&&(state.run?.artifacts.includes('dna_rewrite')&&!state.run.monster_type||pendingRelicChoice(state.run))&&!modal.open)void offerGoldenCards();if(pendingRewards){if(rewardDeckReturn){rewardDeckReturn=false;if(modal.querySelector('.reward-screen')){modal.showModal();rewardPresentation?.refresh()}else showRewardSlots()}else showVictoryReceipt()}}
+function go(name){if(name==='title'&&SB_MODE){void openDuelBets();return}if(name!=='gallery'&&screen==='gallery')leaveGallery();if(name==='routes'&&state.run?.reward_slots?.pending){if(rewardDeckReturn)go(state.run.stage==='shop'?'shop':'ending');return;}if(rewardDeckReturn&&!['draft','shop','ending'].includes(name))rewardDeckReturn=false;if(name!=='duel'){clearTimeout(heldChainTimer);heldChainTimer=0;heldChainPointer=null;heldAlwaysChain=false;heldChainPrompt=null;}cancelCharacterEntrance();if(name!=='ending')clearShadowVictory();clearDuelEmotes();flushDraftTap();if(name!=='shop')keeperTalk.hush();if(name!=='shop'||screen!=='shop'){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}const pendingRewards=['shop','ending'].includes(name)&&state.run?.reward_slots?.pending;if(pendingRewards)rewardMusic=true;if(name!==screen)previousScreen=screen;screen=name;syncBackgroundAnimations();render();if(name==='shop')settleViewport();if(['draft','shop'].includes(name)&&(state.run?.artifacts.includes('dna_rewrite')&&!state.run.monster_type||pendingRelicChoice(state.run))&&!modal.open)void offerGoldenCards();if(pendingRewards){if(rewardDeckReturn){rewardDeckReturn=false;if(modal.querySelector('.reward-screen')){modal.showModal();rewardPresentation?.refresh()}else showRewardSlots()}else showVictoryReceipt()}}
 
 let menu=baseMenu,menuPage='main',menuPageEntry=null;
 
@@ -1659,7 +1663,7 @@ async function startSandbox(setup){
   sandbox={saved,run,setup};state={...saved,run};
   coinMilestones.delete(engine);coinProgress.delete(engine);duelAnimations.delete(engine);summonMusic.delete(engine);
   const main=shuffleCPUMainDecks(setup.decks,seed);
-  snapshot=engine.start(main[0],main[1],8000,8000,relics.draw,seed,setup.decks[0].extra,setup.decks[1].extra,relics.passives,relics.enemyDraw);
+  const lps=setup.destiny?.lp||[8000,8000];snapshot=engine.start(main[0],main[1],lps[0],lps[1],relics.draw,seed,setup.decks[0].extra,setup.decks[1].extra,relics.passives+(setup.destiny?.passives?'\n'+setup.destiny.passives:''),relics.enemyDraw);
   // Free Duels are never stored as replays, but keep the record in memory so Flag behaviour can attach it (MAGIKYLE, Discord
   // 2026-11-28). replays.js saveRecording skips a record marked noStore.
   if(engine.replayRecord)engine.replayRecord.noStore=true;
@@ -1667,12 +1671,14 @@ async function startSandbox(setup){
   toast(first===1?'Coin toss: tails - opponent starts.':'Coin toss: heads - you start.');render();
   if(snapshot.finished){busy=false;await finishSandbox(snapshot.finished.player);return}
   await playDuelCues();scheduleAI();
- }catch(e){console.error('Sandbox duel could not start',e);busy=false;if(sandbox)await leaveSandbox('setup');else{state=saved;await openSandbox()}toast('Free Duel could not start: '+(e?.message||String(e)))}finally{busy=false}
+ }catch(e){console.error('Sandbox duel could not start',e);busy=false;if(sandbox)await leaveSandbox('setup');else{state=saved;if(setup.destiny)await openDuelBets();else await openSandbox()}toast('Free Duel could not start: '+(e?.message||String(e)))}finally{busy=false}
 }
 async function finishSandbox(winner){
  if(duelEnding||!sandbox)return;duelEnding=true;await waitForInspection();clearTimeout(aiTimer);await finishDuelAnimations(engine);if(!sandbox)return;
  if(isCardWin(snapshot.finished)){removeActions();if(modal.open)modal.close();engine.visuals=[];await playCardWin(snapshot.finished)}else if(winner===0){duelSound('specialsummon',.6);await duelDelay(1150)}
- if(!sandbox)return;renderDuel();await duelFinish(winner);if(!sandbox)return;if(winner!==0)track('defeat');
+ if(!sandbox)return;renderDuel();await duelFinish(winner);if(!sandbox)return;
+ if(sandbox.setup.destiny){const record=sandbox.setup.destiny.record;await leaveSandbox('destiny');await openDuelBets({destinyResult:{winner,record}});return}
+ if(winner!==0)track('defeat');
  dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done"><p>Free Duel · Nothing was saved.</p>${btn('Rematch','sandbox-rematch','','primary')}${btn('Change setup','sandbox-setup')}${btn('Main menu','sandbox-leave')}</div>`,false);
 }
 // Puts the real state back; next is 'leave' (main menu), 'setup' or 'rematch'.
@@ -1681,6 +1687,8 @@ async function leaveSandbox(next='leave'){
  document.querySelectorAll('.float-lp,.moving-card,.attack-beam,.duel-cue,.coin-toss,.dice-toss,.action-pop').forEach(el=>el.remove());
  state=s.saved;try{engine?.destroy()}catch{}snapshot=null;duelEnding=false;busy=false;preview=0;previewLocation=null;
  clearInterval(backgroundAnimationTimer);backgroundAnimationTimer=null;
+ // A Destiny Duel goes back to Shadow Betting (with its result from finishSandbox, or, left unfinished, the stake refunded).
+ if(s.setup.destiny){if(next!=='destiny')await openDuelBets();return}
  if(next==='rematch')return startSandbox(s.setup);
  if(next==='setup')return openSandbox();
  go('title');
@@ -2992,7 +3000,7 @@ async function action(a,el={dataset:{}},silent=false){
  // Sandbox duels (startSandbox) never save: their own Options, and no checkpoint, surrender result or backend curse list.
  if(a==='sandbox-leave'||a==='sandbox-setup'||a==='sandbox-rematch'){closeDialog();await leaveSandbox(a.slice(8));return}
  if(sandbox&&screen==='duel'){
-  if(['duel-options','pause','pause-title','title','surrender'].includes(a)){if(a!=='duel-options')modal.dataset.duelOptionsPause='1';clearTimeout(aiTimer);dialog('Free Duel',`<div class="duel-options-grid">${btn('Your relics','relic-ledger')}${btn('Opponent relics','active-curses')}${btn('Log','log')}${btn('Flag behaviour','flag-behaviour')}${btn('Settings','duel-settings')}${btn('Restart duel','sandbox-rematch')}${btn('Change setup','sandbox-setup')}${btn('Leave Free Duels','sandbox-leave')}</div>`);return}
+  if(['duel-options','pause','pause-title','title','surrender'].includes(a)){if(a!=='duel-options')modal.dataset.duelOptionsPause='1';clearTimeout(aiTimer);dialog('Free Duel',`<div class="duel-options-grid">${btn('Your relics','relic-ledger')}${btn('Opponent relics','active-curses')}${btn('Log','log')}${btn('Flag behaviour','flag-behaviour')}${btn('Settings','duel-settings')}${sandbox.setup.destiny?'':`${btn('Restart duel','sandbox-rematch')}${btn('Change setup','sandbox-setup')}${btn('Leave Free Duels','sandbox-leave')}`}</div>`);return}
   if(a==='active-curses'){const rows=(state.run.opponent_relics||[]).filter(id=>content.artifacts[id]).map(id=>({kind:'opponent-relic',id,name:content.artifacts[id][0],description:content.artifacts[id][2]}));dialog('Opponent relics',rows.length?modifierRowsMarkup(rows):'<p>The opponent has no relics.</p>');return}
   if(['flag-behaviour','coin-bonuses','confirm-surrender','resume-duel'].includes(a)){if(a==='resume-duel'){modal.close();scheduleAI()}return}
  }
@@ -3373,7 +3381,7 @@ async function boot(){try{
 
  })]);
 
- const preloadVisuals=await chooseStartupPreload(document.querySelector('.loading'));
+ const preloadVisuals=SB_MODE?false:await chooseStartupPreload(document.querySelector('.loading'));// Shadow Betting starts sooner, unasked
 
  document.querySelector('#loading-status').textContent='Step 3 of 6 · Starting campaign runtime…';
  // Python reads its standard library from python_stdlib.zip. It is checked first and the checked bytes are what Pyodide
@@ -3411,6 +3419,7 @@ async function boot(){try{
  if(bootDiag)bootDiag.stage='sounds';document.querySelector('#loading-status').textContent='Step 6 of 6 · Preparing sound effects…';const soundCheck=await preloadSoundEffects(effects.filter(path=>!/\/(?:kill-[a-z]+|you-lose)\.wav$|\/sfx\/lose\//.test(path)));
  if(soundCheck.undecodable||soundCheck.failed)console.warn('Sound effects unavailable:',soundCheck);
 
+ if(SB_MODE){await openDuelBets();clearRetry();window.shadowTest={command,state:()=>state,engine:()=>engine,screen:()=>screen,go,duelBets:()=>duelBets,respond};return}
  screen='title';render();await notices();document.dispatchEvent(new CustomEvent('game-startup-ready',{detail:{newDevice:Object.keys(saved).length===0}}));if(!new URLSearchParams(location.search).has('desktop'))cloudStartup(Object.keys(saved).length===0);firefoxNotice();soundNotice(soundCheck);if(new URLSearchParams(location.search).has('desktop')){if(new URLSearchParams(location.search).get('mode')==='cpu')await openCPU();else await openTag();}
  startDeviceSync();clearRetry();
 
@@ -3555,11 +3564,17 @@ function duelBetsAudio(){let saveTimer=0;const save=()=>{clearTimeout(saveTimer)
 // Every minute in Shadow Betting: the game's cloud save, which carries the minigame's save (device-backup.js EXTRAS).
 // Nothing is sent when nothing changed (the backup client compares fingerprints) or when cloud save is off.
 function duelBetsCloud(){void persist(true).then(()=>deviceBackup.saveNow()).catch(()=>{})}
-async function openDuelBets(){
+// Destiny Duels in the Free Duel screen (user, 2026-11-30 hotfix): Shadow Betting hands over its two duelists, their decks for
+// that tier and their upgrades; when the duel ends Shadow Betting reopens and settles the bet (idle-bets.js settleDestiny).
+function startDestinyDuel({characters,decks,passives='',lp=[8000,8000],record}){duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;return startSandbox({characters,decks,relics:[[],[]],destiny:{passives,lp,record}})}
+async function openDuelBets(extra={}){
+ if(duelBets&&screen==='duel-bets')return;
  screen='duel-bets';clearTimeout(aiTimer);duelBetsFrenzy=false;track(screenMusic());
  const hasBundledCPUDecks=Object.keys(content.cpuWatchDecks||{}).length>0&&Object.keys(content.cpuWatchOpponents||{}).length>0;const catalog=hasBundledCPUDecks?{cpuWatchDecks:content.cpuWatchDecks,cpuWatchOpponents:content.cpuWatchOpponents}:await command('cpu-catalog');if(screen!=='duel-bets')return;
  const {DuelBets}=await import('./idle-bets.js');if(screen!=='duel-bets')return;
- duelBets=new DuelBets({root:app,content,catalog,volume:()=>(state.settings.sound||0)/100,audio:duelBetsAudio(),onMinute:duelBetsCloud,language:currentLanguage,onFrenzy:duelBetsCheer,onExit:()=>{duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;go('title')}});
+ duelBets=new DuelBets({root:app,content,catalog,volume:()=>(state.settings.sound||0)/100,audio:duelBetsAudio(),onMinute:duelBetsCloud,language:currentLanguage,onFrenzy:duelBetsCheer,onDestinyDuel:startDestinyDuel,
+  ...(SB_MODE?{...standaloneOptions({LANGUAGES,setLanguage,currentLanguage}),onFreeDuels:()=>{duelBets=null;void openSandbox()}}:{}),...extra,
+  onExit:SB_MODE?null:()=>{duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;go('title')}});
 }
 async function openCPU(){
 

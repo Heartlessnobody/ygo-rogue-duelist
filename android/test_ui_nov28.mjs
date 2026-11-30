@@ -69,7 +69,8 @@ await replays.saveRecording(engine);// no indexedDB in node either way; must not
 const capture=replays.captureBehaviour(engine.replayRecord,{mode:'sandbox'});
 assert.equal(capture.record.noStore,undefined,'the flag copy drops the marker');assert.equal(capture.context.mode,'sandbox');
 assert.match(read('android/web/replays.js'),/if\(!engine\.replayRecord\|\|engine\.replayRecord\.noStore\)return Promise\.resolve\(\)/);
-assert.match(mobile,/btn\('Flag behaviour','flag-behaviour'\)\}\$\{btn\('Settings','duel-settings'\)\}\$\{btn\('Restart duel'/);
+// Nov 30: a Shadow Betting Destiny Duel (sandbox.setup.destiny) hides Restart / Change setup / Leave; Flag behaviour stays.
+assert.match(mobile,/btn\('Flag behaviour','flag-behaviour'\)\}\$\{btn\('Settings','duel-settings'\)\}\$\{sandbox\.setup\.destiny\?'':`\$\{btn\('Restart duel'/);
 assert.match(read('android/web/cpu-viewer.js'),/data-cpu="flag"/);
 
 // 8. Controller Input off: nothing polls, and turning it on again restarts.

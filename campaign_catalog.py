@@ -24,8 +24,8 @@ def card_sources(cid):
  import campaign as g
  cid=int(cid)
  if cid not in g.BY_ID:return dict(packs=[],opponents=[])
- identity=g.card_identity(cid)
- def includes(ids):return any(x in g.BY_ID and g.card_identity(x)==identity for x in ids)
+ identity=g.print_identity(cid)
+ def includes(ids):return any(x in g.BY_ID and g.print_identity(x)==identity for x in ids)
  packs=[dict(id=p['id'],name=p['name']) for p in content.PACKS if includes(p['common']+p['rare']+p.get('starter_support',[]))]
  catalog=watch_catalog();opponents=[]
  for i,rows in catalog['cpuWatchDecks'].items():

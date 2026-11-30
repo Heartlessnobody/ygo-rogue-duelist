@@ -12,7 +12,7 @@ for pack in PACKS:
  starter_count=len({g.card_identity(cid) for cid in starter_cards if g.normal_starter(cid)})
  for seed in range(30):
   cards=g.open_pack(pack['id'],random.Random(seed))
-  assert len(cards)==9 and len(set(map(g.card_identity,cards)))==9,pack['id']
+  assert len(cards)==9 and len(set(map(g.print_identity,cards)))==9,pack['id']
   if starter_count>=3:assert sum(g.normal_starter(cid) for cid in cards)>=3,pack['id']
 for i in PLAYABLE_IDS:
  for seed in range(8):

@@ -20,7 +20,7 @@ for p in content.PACKS:
  if p.get('draft_only'):
   rng=random.Random(86)
   for _ in range(30):
-   cards=g.open_pack(p['id'],rng);assert len(cards)==len({g.card_identity(c) for c in cards})==9
+   cards=g.open_pack(p['id'],rng);assert len(cards)==len({g.print_identity(c) for c in cards})==9
 ancient=190000050
 assert card_rarity.weight(ancient)==card_rarity.ANCIENT_TREASURE_WEIGHT
 assert [p['id'] for p in content.PACKS if ancient in p['common']+p['rare']+p.get('starter_support',[])]==['WC4-20']

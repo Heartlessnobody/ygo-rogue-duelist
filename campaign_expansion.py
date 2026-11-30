@@ -218,22 +218,22 @@ def install(g):
   def unique(pool):
    seen=set();out=[]
    for cid in pool:
-    key=g.card_identity(cid)
+    key=g.print_identity(cid)
     if key not in seen:seen.add(key);out.append(cid)
    return out
   common,rare,basic=unique(common),unique(rare),unique(basic)
   all_cards=unique(common+rare+basic)
   if len(all_cards)<9:raise ValueError('Booster needs at least nine different cards.')
-  premium=card_rarity.choose(rare or common,rng,p.get('rarity_weights'));used={g.card_identity(premium)}
-  starters=[cid for cid in basic if g.card_identity(cid) not in used]
+  premium=card_rarity.choose(rare or common,rng,p.get('rarity_weights'));used={g.print_identity(premium)}
+  starters=[cid for cid in basic if g.print_identity(cid) not in used]
   count=max(0,min(3,len(basic))-int(g.normal_starter(premium)))
   pulls=card_rarity.sample(starters,min(count,len(starters)),rng)
-  used.update(g.card_identity(cid) for cid in pulls)
+  used.update(g.print_identity(cid) for cid in pulls)
   while len(pulls)<8:
-   available=[cid for cid in common if g.card_identity(cid) not in used]
-   if not available:available=[cid for cid in all_cards if g.card_identity(cid) not in used]
+   available=[cid for cid in common if g.print_identity(cid) not in used]
+   if not available:available=[cid for cid in all_cards if g.print_identity(cid) not in used]
    # A pack's rarity_weights also tune its common draws, e.g. Polymerization in fusion packs.
-   cid=card_rarity.choose(available,rng,p.get('rarity_weights'));pulls.append(cid);used.add(g.card_identity(cid))
+   cid=card_rarity.choose(available,rng,p.get('rarity_weights'));pulls.append(cid);used.add(g.print_identity(cid))
   return pulls+[premium]
  def route_choices(run,rng=random,avoid=()):
   """Who routes() may offer on run['round']; avoid keeps a stretch's planned boss out of its ordinary duels."""

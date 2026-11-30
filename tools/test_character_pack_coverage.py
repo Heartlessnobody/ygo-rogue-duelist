@@ -24,5 +24,5 @@ for owner,groups in assignments.items():
  rng=random.Random(84)
  for _ in range(100):
   pulled=g.open_pack(pack['id'],rng)
-  assert len(pulled)==9 and len({g.card_identity(cid) for cid in pulled})==9
+  assert len(pulled)==9 and len({g.print_identity(cid) for cid in pulled})==9
 print('PASS',count,'new cards have positive pull odds; 1,200 legal nine-card character packs')

@@ -21,7 +21,7 @@ for pack in packs:
  rng=random.Random(85)
  for _ in range(30):
   cards=g.open_pack(pack['id'],rng)
-  assert len(cards)==9 and len({g.card_identity(cid) for cid in cards})==9
+  assert len(cards)==9 and len({g.print_identity(cid) for cid in cards})==9
 assert count==len(additions)
 assert g.BY_NAME['Ultimate Insect LV7']['id']==19877898
 knight_materials={g.BY_NAME[name]['id'] for name in ("Queen's Knight","King's Knight","Jack's Knight")}

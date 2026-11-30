@@ -22,6 +22,12 @@ def card_identity(cid):
     c=BY_ID[cid]
     return BY_ID.get(c['data'].get('alias',0),c)['name'].casefold()
 
+def print_identity(cid):
+    """Which cards are the same printing for packs and card sources: alternate artworks share their name, but a card that
+    is only treated as another (Harpie Lady 1/2/3 and Cyber Harpie Lady as "Harpie Lady") is its own card there (user,
+    2026-11-30: Mai's pack never dropped Harpie Lady 1/2/3 because the pack merged them into Harpie Lady)."""
+    return BY_ID[cid]['name'].casefold()
+
 def limit_identity(cid):
     """The name the three-copy limit counts: a card treated as another (Harpie Lady 1/2/3 and Cyber Harpie Lady as
     "Harpie Lady", A Legendary Ocean as "Umi", alternate artworks) shares that card's limit. The user undid separate

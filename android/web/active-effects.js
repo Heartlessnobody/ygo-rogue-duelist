@@ -1,7 +1,8 @@
 // What is changing a monster right now, for the inspection window: relic icons and card images with their amounts.
 // Cards don't report which effects touch a monster, so a face-up card only counts when the monster's stats differ from
 // what relics, curses and equips explain, and its own text says it changes this monster's stats.
-const signed=n=>`${n>0?'+':'−'}${Math.abs(n)}`;
+import {statText} from './stat-cap.js';
+const signed=n=>`${n>0?'+':'−'}${statText(Math.abs(n))}`;
 export const amountLabel=(atk=0,def=0)=>atk&&atk===def?`${signed(atk)} ATK/DEF`:[atk?`${signed(atk)} ATK`:'',def?`${signed(def)} DEF`:''].filter(Boolean).join(' ');
 
 export function changesStats(desc,{race='',attribute=''}={}){

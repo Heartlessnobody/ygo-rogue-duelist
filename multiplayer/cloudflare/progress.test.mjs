@@ -21,5 +21,6 @@ console.log('PASS Level 6 clears sync; levels above 6 are rejected');
 const sl=await call('sync',{group:a.group,token:a.token,progress:{achievements:['sleeve:gate-guardian','sleeve:3','sleeve:../x','sleeve:BAD',7],flags:['sleeves_all','made_up']}});
 assert(sl.progress.achievements.includes('sleeve:gate-guardian')&&sl.progress.achievements.includes('sleeve:3'));
 assert(!sl.progress.achievements.some(x=>x==='sleeve:../x'||x==='sleeve:BAD'));assert(sl.progress.flags.includes('sleeves_all')&&!sl.progress.flags.includes('made_up'));
+const sb=await call('sync',{group:a.group,token:a.token,progress:{flags:['shadow_betting_unlocked']}});assert(sb.progress.flags.includes('shadow_betting_unlocked'),'the Shadow Betting unlock reaches linked devices');
 const kept=await call('sync',{group:a.group,token:a.token,progress:{}});assert(kept.progress.achievements.includes('sleeve:gate-guardian')&&kept.progress.flags.includes('sleeves_all'));
 console.log('PASS card sleeve achievements and sleevesforall sync; bad sleeve ids are dropped');

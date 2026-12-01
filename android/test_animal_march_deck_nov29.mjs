@@ -52,6 +52,13 @@ for(const p of [0,1]){
   ok(smartContext(duel(p,{mzone:[rat,sheep(1),sheep(2)],hand:[march]},{mzone:[raider]}),p,L,BP).activation(march,false)>0,'Big March: Sheep Tokens count as Beasts');
   ok(smartContext(duel(p,{mzone:[rat],hand:[march]},{mzone:[raider]}),p,L,BP).activation(march,false)<0,'Big March: one Beast is not enough');
   ok(smartContext(duel(p,{mzone:[rat,mon('Nimble Momonga',p,1),mon('Bubonic Vermin',p,2)],hand:[march]},{mzone:[mon('Kuriboh',o,0)]}),p,L,BP).activation(march,false)<0,'Big March: not when every attacker already wins');
+  // Animal March recheck, 2026-11-30: a second Poison Fangs stacks (each copy burns 500 per Beast hit); it was refused as a
+  // duplicate Continuous Spell 173 times in 30 duels. Control: no Beast of ours or in hand, no Poison Fangs.
+  {
+   const fangs=inHand('Poison Fangs',p,0),up=spell('Poison Fangs',0);
+   ok(smartContext(duel(p,{mzone:[rat],szone:[up],hand:[fangs]},{mzone:[raider]}),p,L,BP).activation(fangs,false)>0,'a second Poison Fangs beside a face-up one');
+   ok(smartContext(duel(p,{mzone:[mon('Vorse Raider',p,0)],szone:[up],hand:[fangs]},{mzone:[raider]}),p,L,BP).activation(fangs,false)<0,'control: no Beast, no Poison Fangs');
+  }
   const three=[rat,mon('Nimble Momonga',p,1),mon('Bubonic Vermin',p,2)];
   ok(smartContext(duel(p,{mzone:three,hand:[march]},{mzone:[raider]},{phase:8,attackCard:at(rat),attackTarget:at(raider)}),p,L).activation(march,true)===95,'Big March in battle: Giant Rat then wins');
   ok(smartContext(duel(p,{mzone:[rat],hand:[march]},{mzone:[raider]},{phase:8,attackCard:at(rat),attackTarget:at(raider)}),p,L).activation(march,true)<0,'Big March in battle: not when it still loses');

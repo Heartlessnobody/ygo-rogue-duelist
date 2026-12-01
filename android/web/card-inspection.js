@@ -1,4 +1,5 @@
 import {typeIcon,genreIcons} from './card-search.js';
+import {statText} from './stat-cap.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=name=>`<img class="pixel-badge" src="assets/icons/pixel/${name}.png" alt="">`;
 export function cardFacts(c){
@@ -8,7 +9,7 @@ export function cardFacts(c){
  const label=cardTypeLabel(c),attributeIcon=String(c.attribute||'').split(/\s*\/\s*/)[0].toLowerCase();
  const subs=monster?monsterSubtypes(t):[];
  let rows=row('Card type',label,'type-'+kind,subs.length?`<span class="card-subtype">${subs.join(' · ')}</span> · ${esc(label.replace(/ Monster$/,''))}`:null);
- if(monster){rows+=row('Attribute',c.attribute,'attribute-'+attributeIcon)+row('Level',c.level).replace('<div>', '<div><img class="genre-icon" src="assets/icons/level-star.png" alt="">')+row('Monster Type',c.race).replace('<div>', '<div>'+typeIcon(c))+row('ATK',c.atk<0?'?':c.atk)+row('DEF',c.defense<0?'?':c.defense);}
+ if(monster){rows+=row('Attribute',c.attribute,'attribute-'+attributeIcon)+row('Level',c.level).replace('<div>', '<div><img class="genre-icon" src="assets/icons/level-star.png" alt="">')+row('Monster Type',c.race).replace('<div>', '<div>'+typeIcon(c))+row('ATK',c.atk<0?'?':statText(c.atk))+row('DEF',c.defense<0?'?':statText(c.defense));}
  // Randomized cards (CrimsonLance, Discord 2026-11-21: read as plain rares) get a big rainbow title in the inspect window
  // and the desktop hover (user, 2026-11-22). A static gradient, no animation.
  const random=c.randomized?'<p class="randomized-title">??? RANDOMIZED ???</p>':'';

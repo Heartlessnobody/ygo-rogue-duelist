@@ -523,7 +523,7 @@
     {
       "character": 59,
       "name": "Zorc Necrophades",
-      "tier": 3,
+      "tier": 4,
       "deck": "wct2004-zorc-necrophades",
       "source": "https://yugioh.fandom.com/wiki/Yu-Gi-Oh!_World_Championship_Tournament_2004_Opponents",
       "original": "Yami Bakura",
@@ -534,7 +534,8 @@
       "background": "character-backgrounds/6.jpg",
       "tier_decks": {
         "2": "wct2004-zorc-necrophades-tier2",
-        "3": "wct2004-zorc-necrophades"
+        "3": "wct2004-zorc-necrophades",
+        "4": "opponent-59-tier-4"
       },
       "reward_themes": [
         "archfiend",
@@ -1070,10 +1071,11 @@
     {
       "character": 123,
       "name": "Sergei Ivanoff",
-      "tier": 2,
+      "tier": 4,
       "deck": "opponent-123-tier-2",
       "tier_decks": {
-        "2": "opponent-123-tier-2"
+        "2": "opponent-123-tier-2",
+        "4": "opponent-123-tier-4"
       },
       "sprite": "opponents/sergei-ivanoff.png",
       "background": "character-backgrounds/41.jpg",
@@ -1086,7 +1088,7 @@
         "battle",
         "normal"
       ],
-      "source": "Player decklist (Kyky, Discord #Sergei Ivanoff, 2026-11-28; revised list 2026-11-29; CPU deck review 2026-11-28/29), placed by the user as Sergei Ivanoff Tier 2, 2026-11-29",
+      "source": "Player decklist (Kyky, Discord #Sergei Ivanoff, 2026-11-28; revised list 2026-11-29; CPU deck review 2026-11-28/29), placed by the user as Sergei Ivanoff Tier 2, 2026-11-29; Tier 4 list: Kyky's Skill Drain list (Discord, submitted as Tier 3, 2026-11-29; CPU deck review 2026-11-30; deck sim 94.1% T1 / 88.3% T2 / 62.2% T3, too strong for Tier 3), placed by the user as Sergei Ivanoff Tier 4 (Endless), 2026-12-01",
       "fixed": true,
       "reward_pack": "WC4-23"
     },
@@ -1142,7 +1144,8 @@
       "tier": 1,
       "deck": "opponent-134-tier-1",
       "tier_decks": {
-        "1": "opponent-134-tier-1"
+        "1": "opponent-134-tier-1",
+        "2": "opponent-134-tier-2"
       },
       "sprite": "opponents/the-vagabond.png",
       "background": "character-backgrounds/44.jpg",
@@ -1155,7 +1158,153 @@
         "trap",
         "battle"
       ],
-      "source": "Player decklist (Nazz, Discord #The Vagabond (Tag Force/Konami Guy) T1, 2026-11-29; CPU deck review 2026-11-29), placed by the user as The Vagabond Tier 1, 2026-11-29; portrait: Nazz's picture with the bottom half cropped",
+      "source": "Player decklist (Nazz, Discord #The Vagabond (Tag Force/Konami Guy) T1, 2026-11-29; CPU deck review 2026-11-29), placed by the user as The Vagabond Tier 1, 2026-11-29; portrait: Nazz's picture with the bottom half cropped; Tier 2 list: Fish Force v2 (Nazz's Fish Force with stronger fish, the user's version, 2026-11-30; deck sim 73.0% T1 / 51.3% T2 / 20.2% T3), attached by the user as The Vagabond Tier 2, 2026-11-30",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 138,
+      "name": "Animal March",
+      "tier": 1,
+      "deck": "opponent-138-tier-1",
+      "tier_decks": {
+        "1": "opponent-138-tier-1"
+      },
+      "sprite": "opponents/animal-march.png",
+      "background": "character-backgrounds/45.jpg",
+      "theme": "A petting zoo of Beasts that rally behind The Big March of Animals, while Rescue Cat and Scapegoat call in more friends.",
+      "reward_themes": [
+        "Beast",
+        "EARTH",
+        "summon",
+        "lowlevel",
+        "battle",
+        "search"
+      ],
+      "source": "Player decklist (MAGIKYLE, Discord \"Animal March\" / \"Petting Zoo\", submitted as Tier 1, 2026-11-29; CPU deck review 2026-11-29; deck sim 2026-11-30: 47.5% T1 / 30.3% T2 / 11.1% T3), placed by the user as Animal March Tier 1, 2026-11-30; portrait: the user's picture",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 139,
+      "name": "The Chef",
+      "tier": 2,
+      "deck": "opponent-139-tier-2",
+      "tier_decks": {
+        "2": "opponent-139-tier-2"
+      },
+      "sprite": "opponents/the-chef.png",
+      "background": "character-backgrounds/46.jpg",
+      "theme": "A kitchen Ritual deck that cooks up Hungry Burger with Hamburger Recipe and serves stolen monsters a Bad Reaction to Simochi.",
+      "reward_themes": [
+        "ritual",
+        "normal",
+        "Warrior",
+        "control",
+        "burn",
+        "midlevel"
+      ],
+      "source": "Player decklist (MAGIKYLE, Discord \"The Chef T2\", 2026-11-30; CPU deck review 2026-11-30; deck sim 2026-11-30: 76.6% T1 / 62.1% T2 / 27.5% T3), placed by the user as The Chef Tier 2, 2026-11-30; portrait: the user's picture",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 140,
+      "name": "Mushroom Man",
+      "tier": 3,
+      "deck": "opponent-140-tier-3",
+      "tier_decks": {
+        "3": "opponent-140-tier-3"
+      },
+      "sprite": "opponents/mushroom-man.png",
+      "background": "character-backgrounds/47.jpg",
+      "theme": "A burn lock deck that hands Mushroom Man #2 to the opponent while Kaiser Colosseum and Gravity Bind keep their monsters in check.",
+      "reward_themes": [
+        "burn",
+        "control",
+        "continuous",
+        "stall",
+        "Warrior",
+        "DARK"
+      ],
+      "source": "Player decklist (Araw, Discord \"Mushroom Man Controll\", built from the Yami Yugi Tier 1 slot, 2026-11-29; CPU deck review 2026-11-30; deck sim 2026-11-30: 68.6% T1 / 62.9% T2 / 52.8% T3, rated Tier 3), placed by the user as Mushroom Man Tier 3, 2026-11-30; portrait: the user's picture",
+      "fixed": true,
+      "reward_pack": "WC4-23",
+      "limit_exceptions": {
+        "Sangan": 3,
+        "Swords of Revealing Light": 3,
+        "Call of the Haunted": 3
+      }
+    },
+    {
+      "character": 141,
+      "name": "Relinquished",
+      "tier": 4,
+      "deck": "opponent-141-tier-4",
+      "tier_decks": {
+        "4": "opponent-141-tier-4"
+      },
+      "sprite": "opponents/relinquished.png",
+      "background": "character-backgrounds/48.jpg",
+      "theme": "A Ritual deck that calls Relinquished with Black Illusion Ritual and turns it into Thousand-Eyes Restrict, backed by Chaos Sorcerer.",
+      "reward_themes": [
+        "ritual",
+        "Spellcaster",
+        "DARK",
+        "fusion",
+        "control",
+        "banish"
+      ],
+      "source": "Player decklist (Araw, Discord \"Relinquished Turbo chaos\", 2026-11-30; CPU deck review 2026-11-30; deck sim 2026-11-30: 85.9% T1 / 83.1% T2 / 66.9% T3, too strong for every tier), placed by the user as Relinquished Tier 4 (Endless), 2026-12-01; portrait: the user's picture",
+      "fixed": true,
+      "reward_pack": "WC4-23",
+      "limit_exceptions": {
+        "Upstart Goblin": 2
+      }
+    },
+    {
+      "character": 142,
+      "name": "Lava Golem",
+      "tier": 4,
+      "deck": "opponent-142-tier-4",
+      "tier_decks": {
+        "4": "opponent-142-tier-4"
+      },
+      "sprite": "opponents/lava-golem.png",
+      "background": "character-backgrounds/49.jpg",
+      "theme": "A burn deck that gives Lava Golem to the opponent and takes it back with Owner's Seal, while Mystic Tomato and Gravity Bind hold the line.",
+      "reward_themes": [
+        "burn",
+        "FIRE",
+        "flip",
+        "stall",
+        "Fiend",
+        "trap"
+      ],
+      "source": "Player decklist (Yarashi Kaminato, Discord \"Gateway Lava Return\", 2026-11-29; CPU deck review 2026-11-30; deck sim 2026-11-30: 85.9% T1 / 80.4% T2 / 62.5% T3, too strong for every tier), placed by the user as Lava Golem Tier 4 (Endless), 2026-12-01; portrait: the user's picture",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 143,
+      "name": "Shadi",
+      "tier": 4,
+      "deck": "opponent-143-tier-4",
+      "tier_decks": {
+        "4": "opponent-143-tier-4"
+      },
+      "sprite": "shadi.png",
+      "background": "character-backgrounds/32.jpg",
+      "theme": "A flip lock deck whose Des Lacooda, Golem Sentry and Medusa Worm flip again and again, while Threatening Roar and Gravity Bind stop attacks.",
+      "reward_themes": [
+        "flip",
+        "stall",
+        "control",
+        "trap",
+        "Rock",
+        "EARTH"
+      ],
+      "source": "Player decklist (Araw, Discord \"Pacman\", 2026-11-30; CPU deck review 2026-11-30; deck sim 90.0% T1 / 89.3% T2 / 73.8% T3, too strong for Tier 3), placed by the user as Shadi Tier 4 (Endless), 2026-12-01; the playable Shadi's portrait and background, as PaniK's opponent identity 97 does",
       "fixed": true,
       "reward_pack": "WC4-23"
     }

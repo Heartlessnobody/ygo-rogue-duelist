@@ -60,7 +60,8 @@ client.setEnabled(false);client.queue(JSON.stringify(files));const count=uploads
 // A won run uploads at once: a normal flush waits out the 30 seconds between uploads, saveNow does not.
 {const quick=createBackupClient(options);const quickCode=quick.setEnabled(true);files['profile.json']='{"wins":5,"unlocked":[0,1,2]}';quick.queue(JSON.stringify(files));await quick.flush();const n=uploads().length;
  files['profile.json']='{"wins":6,"unlocked":[0,1,2]}';quick.queue(JSON.stringify(files));await quick.flush();assert.equal(uploads().length,n,'a second upload within 30 seconds waits');
- await quick.saveNow();assert.equal(uploads().length,n+1,'saveNow uploads immediately');assert.deepEqual((await openSave(quickCode,uploads()[n].body.blob)).files,files);quick.destroy()}
+ // Nov 30: past the server's 20-second gap between saves of one code, but inside the client's 30 seconds.
+ time+=21000;await quick.saveNow();assert.equal(uploads().length,n+1,'saveNow uploads immediately');assert.deepEqual((await openSave(quickCode,uploads()[n].body.blob)).files,files);quick.destroy()}
 
 // Restore stays atomic and rejects unsafe files.
 const recovery={format:'ygo-device-recovery-v1',backup:{schema:1,files,extras:{'cpu-deck-suggestions-v1':'{"draft":1}'}}};assert.deepEqual(validateRecovery(recovery).files,files);await restoreRecovery(recovery,{storage:localStorage,loadSave:async()=>disk,storeSave:async text=>disk=text});assert.equal(localStorage.getItem('cpu-deck-suggestions-v1'),'{"draft":1}');

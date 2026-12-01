@@ -165,10 +165,13 @@ async function blood(artifacts,turns=1){
  const e=await duel({script:runScript(artifacts)+'\n'+setup([[BEWD,'field'],[REBD,'field']]),deck:[...deckOf([BEWD,REBD]),BEUD,SKULL],enemy:fill(WABOKU),turns,drive(e,m){
   if(e.turn===1&&count(e,0,L.MZONE,BEUD)&&offered(m,SKULL))skullOffered=true;
   return steps([[I.SELECT_SPECIAL_SUMMON,BEUD,'special_summons',1],[I.SELECT_SPECIAL_SUMMON,SKULL,'special_summons',3]])(e,m)}});
- const out={beud:count(e,0,L.MZONE,BEUD),skull:count(e,0,L.MZONE,SKULL),banished:count(e,0,L.REMOVED),skullOffered};e.destroy();return out;
+ // Official rule (2026-11-30): summoned ignoring its Summoning conditions, so not properly summoned (STATUS_PROC_COMPLETE 0x8 clear).
+ const proper=cards(e,0,L.MZONE,BEUD).some(c=>(c.status||0)&8);
+ const out={beud:count(e,0,L.MZONE,BEUD),skull:count(e,0,L.MZONE,SKULL),banished:count(e,0,L.REMOVED),skullOffered};e.destroy();blood.proper=proper;return out;
 }
 const bled=await blood(['dragon_blood_fusion'],3);console.log('Dragon Blood Fusion',bled);
 same(bled,{beud:1,skull:1,banished:2,skullOffered:false},'Blue-Eyes Ultimate Dragon on turn 1, Black Skull Dragon only on turn 3');
+ok(blood.proper===false,'Dragon Blood Fusion summons are not properly summoned, so they cannot be revived (official rule)');
 same((await blood([])).beud,0,'without the relic Blue-Eyes Ultimate Dragon cannot be summoned');
 
 // Titan's Charge: Blue-Eyes White Dragon destroys a Battle Ox and attacks again; once per turn, so 2 of the 3 go.

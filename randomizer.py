@@ -1004,7 +1004,8 @@ CONDS['summon_event_cont']=dict(kind='event',fits={'t_cont'},text='When {summon_
 CONDS['summon_event_cont_spell']=dict(kind='event',fits={'s_cont'},text='When {summon_side} {methods} Summons {filter}',real_only=True)
 ACTS['set_defense_summoned']=dict(fits={'s_cont'},text='change the Summoned monsters to face-up Defense Position',real_only=True)
 ACTS['morphing_jar_effect']=dict(fits={'m_main'},text='each player discards their hand, then each player draws 5 cards',real_only=True)
-ACTS['reveal_deck_top']=dict(fits={'s_normal'},text='look at the top {n} cards of {deck_owner} Deck',real_only=True)
+# fits widened (block split, Nov 30): Senri Eye's and Inspection's looks are dealt on their own, to any card that uses them
+ACTS['reveal_deck_top']=dict(fits={'s_normal','s_quick','s_cont','t_normal','t_cont','m_main'},text='look at the top {n} card{s} of {deck_owner} Deck',real_only=True)
 ACTS['discard_up_to']=dict(fits={'s_normal'},text='discard 1 to {n} {filter} from your hand',real_only=True)
 ACTS['shuffle_opp_hand_draw_same']=dict(fits={'t_normal','s_quick'},text='your opponent shuffles their hand into the Deck, then draws the same number of cards',real_only=True)
 ACTS['no_attack_facedown_turn']=dict(fits={'t_normal'},text='monsters cannot attack face-down monsters this turn',real_only=True)
@@ -1014,7 +1015,9 @@ ACTS['swap_base_atk_def_all_turn']=dict(fits={'s_normal'},text='swap the origina
 ACTS['banish_temp_target']=dict(fits={'t_normal'},target=True,
     tclause='target 1 face-up monster you control',
     text='banish it until the End Phase',real_only=True)
-ACTS['inspect_opp_hand_card']=dict(fits={'s_normal'},text="look at 1 card in your opponent's hand",real_only=True)
+ACTS['inspect_opp_hand_card']=dict(fits={'s_normal','s_quick','s_cont','t_normal','t_cont','m_main'},text="look at 1 card in your opponent's hand",real_only=True)
+# Cup of Ace's Tails (block split, Nov 30): a coin's losing outcome (tails_acts), never dealt on its own
+ACTS['opp_draw']=dict(fits=ACTIVATED,text='your opponent draws {n} card{s}',n=R(1,3),real_only=True)
 ACTS['skip_next_two_draw_phases']=dict(fits={'t_normal'},text='skip your next 2 Draw Phases',real_only=True)
 ACTS['inspect_opp_hidden_cards']=dict(fits={'t_normal'},text="look at your opponent's hand and Set cards",real_only=True)
 ACTS['halve_summoned_original_atk']=dict(fits={'t_normal'},text='halve the original ATK of face-up monsters your opponent Summoned',real_only=True)
@@ -1805,6 +1808,9 @@ TEMPLATE_OFF={
  'attacked_while_defense','beckoning_light','choose_attack_target','covering_fire','destroyed_not_battle','dna_transplant','emperor_holiday','equip_lock_opp_position','flip_summon_forced','lekunga_banish_water','manticore_send_cost','neko_mane_end_phase','neko_mane_sent_opp_effect','riryoku','spellbinding_circle','ss_all_banished_both','wall_of_revealing_light','xing_zhen_hu','minor_goblin_official',
  # Replaced by the coin / call / die splitters (user, Nov 19): their outcomes are now built from ordinary blocks.
  'sand_gambler','jirai_gumo_coin','gambler_of_legend','coin_destroy_battling','kryuel_coin_destroy_opp','dicephoon','cup_of_ace_effect','time_wizard_coin','paths_of_destiny','goddess_of_whim_coin','graceful_dice','snipe_hunter_dice_destroy','dangerous_machine_type6','fairy_box',
+ # Split into smaller blocks for the deal (user, Nov 30: data/randomizer-splits.json): the rolled cards leave the whole
+ # real-card blocks out too (their own coin splitter makes the gamble ones)
+ 'blowback_dragon','barrel_dragon_coin_destroy','senri_eye','inspection','recycle_nonmonster_gy',
  # Second gate (Nov 19): never used in 4-10 cards' duels, or never rolled.
  'added_to_hand_from_deck_by_effect','attacks_facedown','banished_monsters','beast_soul_swap','changed_from_attack_to_defense','damage_battle_target_level','decktop_attacker','discard_dragon_cost','equip_lp','gilasaurus_procedure_summoned','hero_emerges','kiseitai','maharaghi_next_draw','miracle_restoring','opp_flip_summon','opp_monster_ss_facedown','owner_seal','remove_self_spell_counter','ss_mokey_any_gy','st_destroyed_opp','supply_fusion_materials','thousand_energy','throwstone_warrior_tribute','tribute_labyrinth_pair','tribute_level_for_fusion','zolga_recover',
  'activate_any','activator_may_draw','amazoness_archers_attack','amazoness_archers_effect','amazoness_becomes_target',
@@ -2873,6 +2879,12 @@ def _tails_text(w):
 def _wrap_text(w,effects,card=None):
  cap=lambda t:t[:1].upper()+t[1:]
  lose=_join([_act_text(p,card) for p in w['tails_acts']],', then ') if w.get('tails_acts') and card else None
+ # several coins (block split, Nov 30: Twin-Barrel Dragon's "toss 2 coins; if both are Heads", Barrel Dragon's "toss 3
+ # coins ... at least 2 results are Heads"): 'coins' tossed, 'heads' needed (all of them when left out)
+ if w['k']=='coin' and (w.get('coins') or 1)>1:
+  c=w['coins'];need=w.get('heads') or c
+  when='both are Heads' if c==need==2 else f'all {c} are Heads' if need==c else f'at least {need} are Heads'
+  return f'toss {c} coins. If {when}: {cap(effects)}. Otherwise: {cap(lose or _tails_text(w))}'
  if w['k']=='coin':return f'toss a coin. Heads: {cap(effects)}. Tails: {cap(lose or _tails_text(w))}'
  if w['k']=='call':
   wrong=f'. If you call it wrong, {lose}' if lose else '' if w.get('tails','none')=='none' else f'. If you call it wrong, {_tails_text(w)}'
@@ -3284,6 +3296,16 @@ def _name_art(rng,group,used,fallback=None):
  if len(free)<2:free=group if len(group)>=2 else [c for c in fallback if c['id'] not in used] or fallback
  name,art=rng.sample(free,2);used.update((name['id'],art['id']));return _safe_name(name,group,used),art
 
+def add_missing_upkeep(cards):
+ """Dealt cards saved before 2026-11-30 whose whole effect carries an upkeep (Fairy Box's shell) never said so: their
+ script charges it every Standby Phase. The sentence goes on the end of their text, as new cards write it."""
+ for card in cards:
+  for e in card.get('effects') or []:
+   for p in e.get('others',[]):
+    if p.get('k')!='upkeep':continue
+    line=f"During your Standby Phase, pay {p.get('n',500)} LP or destroy this card."
+    if line not in (card.get('desc') or ''):card['desc']=((card.get('desc') or '').rstrip()+' '+line).strip()
+
 def rename_win_pieces(cards):
  """Randomized cards saved before WIN_PIECE_NAMES (a run made on v0.2.47 or earlier) keep their effect but lose the name
  of a win piece: each gets a stable other name of its kind, and every text of the run that quotes it follows."""
@@ -3333,7 +3355,9 @@ def _trap_monster_stats(card):
 def _lua(value):
  if isinstance(value,bool):return 'true' if value else 'false'
  if isinstance(value,(int,float)):return str(value)
- if isinstance(value,str):return json.dumps(value)
+ # UTF-8 as it is: Lua has no "Ω" escape, so a piece naming "Fiendish Engine Ω" broke its card's script (Nov 30,
+ # 5000-card engine test)
+ if isinstance(value,str):return json.dumps(value,ensure_ascii=False)
  if isinstance(value,list):return '{'+','.join(_lua(v) for v in value)+'}'
  return '{'+','.join(f'{k}={_lua(v)}' for k,v in value.items())+'}'
 
@@ -3448,9 +3472,27 @@ def _stat_budget(rng,card,log):
  if low['id']!=card['atk_from']:
   log.append(f"strong effect: ATK {card['atk']} -> {low['atk']}");card.update(atk=low['atk'],atk_from=low['id'])
 
+# flag/Discord Nov 30b (Voda; Thronior: "if an effect defines atk/def the stats are generated as ?/?"): a monster whose
+# own effect sets its ATK and DEF prints ?/? like Goblin King or Gren Maju Da Eiza ('?' is stored as -2), and one whose
+# ATK is set on its Tribute Summon prints ? ATK like Maju Garzett. Its donors' numbers meant nothing (a 2900/1600
+# "Tri-Horned Dragon" whose ATK and DEF become the number of banished cards x 400).
+STAT_DEFINING={'goblin_king_stats':('atk','defense'),'self_stats_per_banished':('atk','defense'),'great_maju_garzett':('atk',)}
+
+def _unknown_stats(cards):
+ for card in cards:
+  if card.get('kind')!='monster':continue
+  keys={p['k'] for c in CATEGORIES for p in (card.get('parts') or {}).get(c,[])}
+  for k in keys&set(STAT_DEFINING):
+   for stat in STAT_DEFINING[k]:
+    if card.get(stat,0)>=0:card[stat]=-2;card.get('log',[]).append(f'{k}: {stat} printed as ?')
+ return cards
+
 def make_card(rng,next_id,used,kind=None,frame=None,sub=None,log=None):
  """One randomized card (two for a Ritual Monster: it brings its Ritual Spell). Returns a list of cards. With the real
  deck (DEAL_MODE) the card is dealt (see "the deal" at the end of this file); otherwise it is rolled."""
+ return _unknown_stats(_make_card(rng,next_id,used,kind,frame,sub,log))
+
+def _make_card(rng,next_id,used,kind=None,frame=None,sub=None,log=None):
  if not DEAL_MODE:return _roll_card(rng,next_id,used,kind,frame,sub,log)
  d=_dealer(used,rng)
  # whimsy: now and then a card from the old free-rolling model (user, Nov 24). It must pass the same checks as dealt
@@ -3717,6 +3759,7 @@ _SLOT_OF={('monster','normal'):'m_none',('monster','effect'):'m_main',('monster'
  ('trap','Normal'):'t_normal',('trap','Continuous'):'t_cont',('trap','Counter'):'t_counter'}
 _SUB_OF={v:k[1] for k,v in _SLOT_OF.items() if k[0]!='monster'}
 _REAL_BY_ID={}
+RULE_ONLY_ACTS={'mask_of_dispel'}   # ACTS keys whose Lua is only an R.Rule (see _Dealer._fill)
 
 class _Dealer:
  def __init__(self,seed,used):
@@ -3727,7 +3770,9 @@ class _Dealer:
   bags={k:[dict(p) for p in v if p['k'] not in DEAL_OFF and p['k'] in CATEGORIES[k.split('|')[1]] and not CATEGORIES[k.split('|')[1]][p['k']].get('set')] for k,v in DECK['bags'].items()}
   # An always-on block used in an activated effect goes to the always-on bag, and the other way round: an effect's
   # text and Lua follow its first block.
-  for a,b,move in (('activated|acts','continuous|acts',lambda q:q['k'] in AURAS),('continuous|acts','activated|acts',lambda q:q['k'] not in AURAS)):
+  # Lua rules kept in the R.Rule table (built only as always-on rules) stay always-on: Mask of Dispel's piece dealt as
+  # an activated action had no R.Act and its card errored when built (Nov 30, 500-card engine test)
+  for a,b,move in (('activated|acts','continuous|acts',lambda q:q['k'] in AURAS),('continuous|acts','activated|acts',lambda q:q['k'] not in AURAS and q['k'] not in RULE_ONLY_ACTS)):
    keep=[q for q in bags.get(a,[]) if not move(q)];bags.setdefault(b,[]).extend(q for q in bags.get(a,[]) if move(q));bags[a]=keep
   self.bags=bags;self.full={k:list(v) for k,v in bags.items()}
   for v in self.bags.values():rng.shuffle(v)
@@ -3758,7 +3803,14 @@ class _Dealer:
    return self.take(key,slot,pred,topped=True)
   return None
  def give_back(self,key,q):
-  bag=self.bags.setdefault(key,[]);bag.insert(self.rng.randrange(len(bag)+1),q)
+  bag=self.bags.setdefault(key,[])
+  # A piece that could not be dealt goes back into a nearly empty bag: the next round goes in first, so it is mixed into
+  # a full bag. Otherwise the last few pieces (ones that fit but are too strong or bring too many categories for most
+  # cards) were taken again and again, and whole stretches of cards failed their deal and became Normal Monsters
+  # (Nov 30: up to 1 in 4 cards near the end of a round).
+  if self.full.get(key) and len(bag)<len(self.full[key])//4+2:
+   fresh=[dict(x) for x in self.full[key]];self.rng.shuffle(fresh);bag=self.bags[key]=fresh+bag
+  bag.insert(self.rng.randrange(len(bag)+1),q)
 
 _SKELETONS=defaultdict(list)
 for _sh in (DECK or {}).get('shells',[]):
@@ -3940,10 +3992,18 @@ def _deal_effect(d,slot,sk,card_id,no_self_ss=False,used_sigs=(),genres=None):
   def undo():
    for key,q in taken:d.give_back(key,q)
   # wrappers first: a die that multiplies needs actions with an amount
-  others=[q for q in (grab(f'{kind}|others') for _ in range(n['o'])) if q]
+  # at most one coin / die wrapper (Nov 30: Fairy Box's split effect carries a coin and its upkeep, so a layout can ask
+  # for two "others"; a second wrapper would be ignored by the text and the script alike)
+  others=[]
+  for _ in range(n['o']):
+   q=grab(f'{kind}|others',lambda q:not (OTHERS.get(q['k'],{}).get('wrap') and any(OTHERS.get(x['k'],{}).get('wrap') for x in others)))
+   if q:others.append(q)
   numeric=any(q['k']=='dice_mult' for q in others)
+  wrapped=any(OTHERS.get(q['k'],{}).get('wrap') for q in others)
   def act_ok(q):
    if numeric and q['k'] not in NUMERIC:return False
+   # a coin or die never wraps an action with its own coins or dice ("Toss a coin. Heads: ... roll a six-sided die", Nov 30)
+   if wrapped and GENRE_RX['gamble'].search(str((ACTS.get(q['k']) or AURAS.get(q['k']) or {}).get('text',''))):return False
    if no_self_ss and (ACTS.get(q['k'],{}).get('hand') or SUMMONS_SELF.search(ACTS.get(q['k'],{}).get('text',''))):return False
    if sk.get('fix'):   # a FLIP monster: no action that brings or needs another timing
     if q.get('_ev'):return False
@@ -4176,6 +4236,10 @@ def _rule_text(e,card):
   if when and when.lower() not in out[-1].lower():
    i=len(out)-1;first=out[i]
    out[i]=when[:1].upper()+when[1:]+(', ' if re.match(r'(?i)if |while ',first) else ': ')+(first[:1].lower()+first[1:] if re.match(r'(?i)if |while ',first) else first)
+ # The shell's upkeep comes with a whole effect (Fairy Box's "pay 500 LP or destroy this card"): the script charged it but
+ # the text left it out (Discord, Dennis, 2026-11-29: a dealt Soul Rope asked for 500 LP every Standby Phase).
+ for p in e.get('others',[]):
+  if p.get('k')=='upkeep':out.append(f"During your Standby Phase, pay {p.get('n',500)} LP or destroy this card.")
  return ' '.join(out)
 
 def _deal_text(card):

@@ -127,6 +127,14 @@ async function opening(artifacts){
 const strongHand=await opening(['gadget_stronghold']);
 ok(strongHand.includes(STRONG),'Gadget Stronghold: the Stronghold is in the opening hand');
 ok(!(await opening([])).includes(STRONG),'without the relic it stays at the bottom of the Deck');
+// Gadget Gadget does the same since 2026-11-30 (user), once: with 2 Strongholds in the Deck and a mirrored Gadget
+// Stronghold beside it, still exactly 1 starts in the hand.
+const strongCount=async(artifacts,at)=>{let hand=null;const deck=fill(WABOKU);for(const i of at)deck[i]=STRONG;
+ const e=await duel({script:runScript(artifacts),deck,enemy:fill(WABOKU),turns:1,drive(e,m){if(m.player===0&&m.type===M.SELECT_IDLECMD&&hand===null)hand=cards(e,0,L.HAND).map(c=>c.code);return m.player===0&&m.type===M.SELECT_IDLECMD?toEnd:null}});
+ e.destroy();return {hand:hand.length,strongholds:hand.filter(c=>c===STRONG).length}};
+const handSize=(await strongCount([],[20])).hand;
+same(await strongCount(['gadget_gadget'],[20]),{hand:handSize+1,strongholds:1},'Gadget Gadget: the Stronghold is in the opening hand');
+same(await strongCount(['gadget_gadget','gadget_stronghold'],[20,30]),{hand:handSize+1,strongholds:1},'never a second one');
 
 // Gadget Gadget: one Normal Summon brings 2 Gadgets with different names, the Stronghold, and 500 ATK each.
 const deck=fill(...GADGETS);deck[39]=STRONG;

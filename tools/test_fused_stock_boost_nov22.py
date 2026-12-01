@@ -26,3 +26,8 @@ assert out[archfiend['id']]==30.0,'9 x 4 = 36 is capped at 30'
 # The pieces themselves (no fusion yet) do nothing here: they keep their extra slot.
 assert a.fused_stock_boost(base,cards,dict(artifacts=['harpie_feather'],pool=[]))==base
 print('PASS fused bonus-stock relics: x4 on the pool, on top of deck weighting, capped at x30')
+# Union Buster (user, 2026-12-01): no extra Union slot; its Union pool keeps the same x4 as every fused bonus-stock relic.
+_u=next(c for c in g.CARDS if c['data']['type']&0x400);_ox=g.BY_NAME['Battle Ox']
+_b=a.fused_stock_boost({},[_u,_ox],dict(artifacts=['union_buster'],pool=[]))
+assert _b[_u['id']]==a.FUSED_STOCK_BOOST and _ox['id'] not in _b,_b
+print('PASS Union Buster: Union pool x4 like the other fused relics')

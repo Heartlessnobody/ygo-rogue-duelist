@@ -10,6 +10,11 @@ export const VISUAL_EFFECTS=[
  ['chain','Chain Effects','Chain badges and a darker field.'],
  ['summon','Heavy Summon Effects','When high-Level monsters land.'],
  ['cutins','Summon Cut-ins','Fusion Summons and legendary monsters.'],
+ // itch Nov 30b: the theme a legendary monster's summon starts (and keeps for the rest of the duel). Boss duel themes
+ // are not affected. Off keeps the duel track playing (mobile.js summonTrack / activeSummonMusic).
+ ['summonMusic','Legendary Monster Music','Their summon theme takes over the duel music.'],
+ // User, 2026-12-01: boss duels (every third duel) play the boss's own theme; off plays your chosen or the normal duel music.
+ ['bossMusic','Boss Duel Music',"Boss duels play the boss's own theme."],
  ['stat','Stat Change Pop-ups','The "+500 ATK" texts.'],
  ['warnings','Hand & Deck Warnings','Full hand and low Deck.'],
  ['particles','Floating Particles',''],

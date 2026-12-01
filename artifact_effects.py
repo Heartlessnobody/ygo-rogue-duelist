@@ -50,10 +50,12 @@ Duel.RegisterEffect(e,0) end'''
  # A Spell or Trap Card's activation is negated as an activation: negating only the effect still let Snatch Steal equip
  # and take the monster (Discord, 2026-11-25). Since 2026-11-25 (user) it also destroys the card that activated it, so a
  # monster effect or a card that stays on the field is dealt with too ("negate that effect, and if you do, destroy that card").
+ # flag Nov 30 (69ae065f): only a monster on the field counts ("you control"); the CPU's Monster Reborn on a Ritual
+ # Monster in the player's GY was negated and destroyed.
  if kind=='boss_monster':return '''do local used=false local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_CHAINING)
 e:SetCondition(function(e,tp,eg,ep,ev,re) if used or ep~=1 or not re or not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
- local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS) return g and g:IsExists(function(c) return c:IsControler(0) and c:IsMonster() and c:IsLevelAbove(7) end,1,nil) end)
+ local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS) return g and g:IsExists(function(c) return c:IsLocation(LOCATION_MZONE) and c:IsControler(0) and c:IsMonster() and c:IsLevelAbove(7) end,1,nil) end)
 e:SetOperation(function(e,tp,eg,ep,ev,re) if used then return end used=true
  local rc=re:GetHandler() local loc=Duel.GetChainInfo(ev,CHAININFO_TRIGGERING_LOCATION) local activation=re:IsHasType(EFFECT_TYPE_ACTIVATE)
  -- NegateEffect returns nothing in this core, so whether it can work is checked first.

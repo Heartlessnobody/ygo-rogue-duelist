@@ -108,7 +108,8 @@ async function summonWith(run,deck,summon){
  const plain=await summonWith({artifacts:['field_of_attraction']},[...Array.from({length:35},(_,n)=>[ROCK,OX][n%2]),ROCK,ROCK,ROCK,ROCK,OX],OX);
  ok(!plain.offered,'without Name Changer a Battle Ox is no Magnet Warrior');
  const real=await summonWith({artifacts:['field_of_attraction']},[...Array.from({length:35},(_,n)=>[BETA,PANTHER,VALK,ROCK][n%4]),ROCK,ROCK,ROCK,ROCK,ALPHA],ALPHA);
- ok(real.offered?.length&&real.offered.every(c=>c===BETA),'Alpha still offers only Beta: never Valkyrion or Panther Warrior (printed 0x2066)');
+ // Valkyrion can be searched since 2026-11-30 (user approved JadeTakesNaps' Discord request: "fair point, will do").
+ ok(real.offered?.length&&real.offered.includes(BETA)&&real.offered.includes(VALK)&&real.offered.every(c=>c===BETA||c===VALK),'Alpha offers Beta and Valkyrion (user, Nov 30), never Panther Warrior (printed 0x2066)');
 }
 // Immortal Dark Magic's "add 1 card that mentions Dark Magician" stays as written; Twin Eyes reads Name Changer's "Blue-Eyes".
 {

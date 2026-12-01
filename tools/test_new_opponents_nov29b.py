@@ -24,7 +24,8 @@ ok(len(t1['main']) == 40, 'Tier 1 list has 40 cards')
 
 vag = content.CHARACTERS[134]
 ok(vag['name'] == 'The Vagabond' and vag['tier'] == 1 and vag.get('opponent_only'), 'The Vagabond is identity 134, Tier 1')
-ok(134 in content.eligible_opponents(1) and 134 not in content.eligible_opponents(3), 'only in Tier 1 duels')
+# His Tier 2 deck (Fish Force v2) came on 2026-11-30, see test_new_opponents_nov30.py; he still never meets Tier 3.
+ok(134 in content.eligible_opponents(1) and 134 not in content.eligible_opponents(7), 'only in Tier 1 and 2 duels')
 deck = content.opponent_record(1, 134)['main']
 ok(len(deck) == 40 and deck.count(10992251) == 3, 'his Gradius deck (40 cards, 3 Gradius)')
 for rel in (rows[134]['sprite'], rows[134]['background']):

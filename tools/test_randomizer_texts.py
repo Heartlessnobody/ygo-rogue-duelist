@@ -95,7 +95,9 @@ for card in cards:
             problems.append((card['id'], game['name'], kind, f'card name without quotes: {n}'))
     if card.get('slot') in ('m_fusion', 'm_ritual') and re.search(r'Flip Summoned|\bFLIP:', text):
         problems.append((card['id'], game['name'], kind, 'Fusion/Ritual Monster with a Flip timing'))
-    if card.get('kind') == 'monster' and (game['data']['attack'] < 0 or game['data']['defense'] < 0):
+    # flag/Discord Nov 30b: an effect that sets the card's own ATK/DEF prints '?' (randomizer.STAT_DEFINING).
+    own_stats = {p['k'] for e in [card.get('parts') or {}] + list(card.get('effects') or []) for c in R.CATEGORIES for p in e.get(c, [])} & set(R.STAT_DEFINING)
+    if card.get('kind') == 'monster' and not own_stats and (game['data']['attack'] < 0 or game['data']['defense'] < 0):
         problems.append((card['id'], game['name'], kind, '"?" ATK/DEF without the effect that sets it'))
     # a condition pulled in by its action when the bag was empty had no amount (lp_gap compared LP with nil; costs
     # default to 1 in their Lua)

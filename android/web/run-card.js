@@ -147,7 +147,7 @@ function edges(ctx,d,t,shape){
 
 function header(ctx,d,t){
  if(d.eyebrow)text(ctx,t,d.eyebrow,W/2,104,{size:22,spacing:3,align:'center',color:d.won?t.accent:t.bad});
- text(ctx,t,d.title,W/2,d.eyebrow?166:150,{upper:true,size:62,family:DISPLAY,weight:'normal',spacing:1,fit:R-L,min:36,align:'center',color:d.won?'#ffe066':t.ink,glow:t.flair&&rgba(t.accent,.85)});
+ text(ctx,t,d.title,W/2,d.eyebrow?166:150,{upper:true,size:62,family:DISPLAY,weight:'normal',spacing:1,fit:R-L,min:36,align:'center',color:d.won?'#ffffff':t.ink,glow:t.flair&&rgba(t.accent,.85)});
 }
 
 function niche(c,x,y,w,h){const a=64;c.moveTo(x,y+a);c.quadraticCurveTo(x,y,x+w/2,y);c.quadraticCurveTo(x+w,y,x+w,y+a);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.closePath()}
@@ -291,7 +291,7 @@ function drawRelics(ctx,d,t,slots){
 }
 
 // Same rows as the in-game run timeline: dark teal with a win or loss stripe.
-const BOSS_TINT='#ffd76e';
+const BOSS_TINT='#2fd0ff';
 function duelRecord(ctx,d,t,x,y,w){
  heading(ctx,t,d.recordTitle,x+w/2,y);
  const gap=10,tw=(w-gap*2)/3,th=64,top=y+16;
@@ -307,7 +307,7 @@ function duelRecord(ctx,d,t,x,y,w){
    ctx.save();path(ctx,c=>addRR(c,bx,by,size,size,6));ctx.fillStyle=t.panel;ctx.fill();ctx.clip();ctx.imageSmoothingQuality='high';ctx.drawImage(img,bx+(size-iw)/2,by+(size-ih)/2,iw,ih);ctx.restore();
    ctx.save();path(ctx,c=>addRR(c,bx,by,size,size,6));ctx.lineWidth=boss?2.5:1;ctx.strokeStyle=boss?BOSS_TINT:t.line;ctx.stroke();ctx.restore();
    // The duel number stays readable in the portrait's corner.
-   ctx.save();path(ctx,c=>addCircle(c,bx+1,by+1,11));ctx.fillStyle=boss?BOSS_TINT:'#0a1b25';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=boss?'#fff3c4':t.line;ctx.stroke();ctx.restore();
+   ctx.save();path(ctx,c=>addCircle(c,bx+1,by+1,11));ctx.fillStyle=boss?BOSS_TINT:'#0a1b25';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=boss?'#ffffff':t.line;ctx.stroke();ctx.restore();
    text(ctx,t,String(i+1),bx+1,by+6,{size:15,align:'center',weight:'bold',color:boss?'#20180a':t.ink});
   }else text(ctx,t,roman(i+1),tx+34,ty+41,{size:24,family:SERIF,align:'center',fit:48,min:14,color:boss?t.accent:t.soft});
   text(ctx,t,duel?duel.name:entry?.missing?'Not recorded':'Not reached',tx+72,ty+29,{size:21,max:tw-82,weight:duel?'bold':'normal',color:duel?(boss?BOSS_TINT:t.ink):t.soft});

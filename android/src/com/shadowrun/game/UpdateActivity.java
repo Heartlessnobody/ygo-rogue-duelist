@@ -31,6 +31,10 @@ public final class UpdateActivity extends Activity {
     private TextView transfer;
     private ProgressBar progress;
     private Button action;
+    /** "Use the system installer": shown when Android aborts, rejects or blocks the session install (MIUI, 2026-11-30). */
+    private Button systemInstall;
+    /** The APK went to Android's installer; it is kept until the update installs or the next update check clears it. */
+    private volatile boolean handedToSystem;
     private volatile int sessionId=-1;
     private volatile boolean committed;
     private boolean awaitingPermission;
@@ -57,7 +61,9 @@ public final class UpdateActivity extends Activity {
         english=new TextView(this);english.setTextSize(13);english.setTextColor(Color.rgb(150,170,180));english.setGravity(Gravity.CENTER);english.setPadding(0,0,0,pad);english.setVisibility(View.GONE);panel.addView(english);
         transfer=new TextView(this);transfer.setTextSize(14);transfer.setTextColor(Color.rgb(180,200,210));transfer.setGravity(Gravity.CENTER);panel.addView(transfer);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setIndeterminate(true);panel.addView(progress,new LinearLayout.LayoutParams(-1,pad));
-        action=new Button(this);action.setText(say("Cancel","取消"));action.setOnClickListener(v->finish());panel.addView(action);setContentView(panel);
+        action=new Button(this);action.setText(say("Cancel","取消"));action.setOnClickListener(v->finish());panel.addView(action);
+        systemInstall=new Button(this);systemInstall.setText(say("Use the system installer","使用系统安装程序"));systemInstall.setVisibility(View.GONE);systemInstall.setOnClickListener(v->openSystemInstaller());panel.addView(systemInstall);
+        setContentView(panel);
         if(getIntent().hasExtra(PackageInstaller.EXTRA_STATUS)){restoreCandidate();handleResult(getIntent());}else begin();
     }
     private String say(String en,String zh){return this.zh?zh:en;}
@@ -142,11 +148,7 @@ public final class UpdateActivity extends Activity {
                 text("Verifying the update…","正在验证更新…");
                 PackageInfo candidate=getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),PackageManager.GET_SIGNING_CERTIFICATES);
                 // One message per failed check, so a player's screenshot says which one (Discord, 2026-11-21).
-                UpdateError mismatch=candidate==null?new UpdateError("Android could not read the downloaded update. Please try again.","安卓无法读取下载的更新，请重试。"):
-                    !getPackageName().equals(candidate.packageName)||!version.equals(candidate.versionName)?new UpdateError("The downloaded file is not version "+version+". Please try again.","下载的文件不是版本 "+version+"，请重试。"):
-                    candidate.getLongVersionCode()<=installed.getLongVersionCode()?new UpdateError("Your installed game is already newer than version "+version+".","你安装的游戏已经比版本 "+version+" 更新。"):
-                    !sameSigners(installed,candidate)?new UpdateError("This copy of the game wasn’t installed from the official release, so Android can’t update it.\n\nTo keep your unlocks, use Settings › Link Devices first. Then uninstall this copy and install YGO-Rogue-Android.apk from the game’s GitHub release page.",
-                        "这份游戏不是从官方发布版本安装的，因此安卓无法更新它。\n\n为保留解锁内容，请先使用 设置 › 连接设备。然后卸载这份游戏，再从游戏的 GitHub 发布页面安装 YGO-Rogue-Android.apk。"):null;
+                UpdateError mismatch=mismatch(installed,candidate);
                 if(mismatch!=null){
                     android.util.Log.i("GameUpdate","Candidate rejected: "+(candidate==null?"unreadable":candidate.packageName+" "+candidate.versionName+" "+candidate.getLongVersionCode()+" signers="+(candidate.signingInfo!=null))+" installed="+installed.versionName+" "+installed.getLongVersionCode()+" signers="+(installed.signingInfo!=null));
                     throw mismatch;
@@ -154,6 +156,14 @@ public final class UpdateActivity extends Activity {
                 ensureOpen();rememberCandidate();ui(this::requestInstall);
             }catch(Exception error){discardApk();fail(error);}
         });
+    }
+    /** Every check a downloaded update must pass before Android is asked to install it; null when it passes. */
+    private UpdateError mismatch(PackageInfo installed,PackageInfo candidate){
+        return candidate==null?new UpdateError("Android could not read the downloaded update. Please try again.","安卓无法读取下载的更新，请重试。"):
+            !getPackageName().equals(candidate.packageName)||!version.equals(candidate.versionName)?new UpdateError("The downloaded file is not version "+version+". Please try again.","下载的文件不是版本 "+version+"，请重试。"):
+            candidate.getLongVersionCode()<=installed.getLongVersionCode()?new UpdateError("Your installed game is already newer than version "+version+".","你安装的游戏已经比版本 "+version+" 更新。"):
+            !sameSigners(installed,candidate)?new UpdateError("This copy of the game wasn’t installed from the official release, so Android can’t update it.\n\nTo keep your unlocks, use Settings › Link Devices first. Then uninstall this copy and install YGO-Rogue-Android.apk from the game’s GitHub release page.",
+                "这份游戏不是从官方发布版本安装的，因此安卓无法更新它。\n\n为保留解锁内容，请先使用 设置 › 连接设备。然后卸载这份游戏，再从游戏的 GitHub 发布页面安装 YGO-Rogue-Android.apk。"):null;
     }
     private UpdateDownload.Progress downloadProgress(long size,String label,boolean downloading){
         return new UpdateDownload.Progress(){
@@ -208,7 +218,7 @@ public final class UpdateActivity extends Activity {
             try{startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),1);}catch(ActivityNotFoundException error){awaitingPermission=false;fail("Open Android Settings and allow this game to install updates, then try again.","请打开安卓设置，允许本游戏安装更新，然后重试。");}
             return;
         }
-        status.setText(say("Preparing installation… Your saves will be kept.","正在准备安装…你的存档会被保留。"));english.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);progress.setIndeterminate(true);action.setEnabled(false);
+        status.setText(say("Preparing installation… Your saves will be kept.","正在准备安装…你的存档会被保留。"));english.setVisibility(View.GONE);systemInstall.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);progress.setIndeterminate(true);action.setEnabled(false);
         worker.execute(()->{
             PackageInstaller installer=getPackageManager().getPackageInstaller();
             try{
@@ -233,7 +243,10 @@ public final class UpdateActivity extends Activity {
             }catch(Exception error){if(sessionId>=0&&!committed)try{installer.abandonSession(sessionId);}catch(Exception ignored){}discardApk();fail(error);}
         });
     }
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==1&&awaitingPermission){awaitingPermission=false;if(getPackageManager().canRequestPackageInstalls())requestInstall();else{status.setText(say("Update paused. Android needs permission to install this update.","更新已暂停：安卓需要权限才能安装此更新。"));action.setText(say("Allow Updates","允许更新"));action.setEnabled(true);action.setOnClickListener(v->requestInstall());}}}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);
+        if(request==2){systemInstallerReturned();return;}
+        if(request==3){if(getPackageManager().canRequestPackageInstalls())openSystemInstaller();else{status.setText(say("Update paused. Android needs permission to install this update.","更新已暂停：安卓需要权限才能安装此更新。"));systemInstall.setVisibility(View.VISIBLE);systemInstall.setEnabled(true);}return;}
+        if(request==1&&awaitingPermission){awaitingPermission=false;if(getPackageManager().canRequestPackageInstalls())requestInstall();else{status.setText(say("Update paused. Android needs permission to install this update.","更新已暂停：安卓需要权限才能安装此更新。"));action.setText(say("Allow Updates","允许更新"));action.setEnabled(true);action.setOnClickListener(v->requestInstall());}}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.hasExtra(PackageInstaller.EXTRA_STATUS))handleResult(intent);}
     private void handleResult(Intent intent){
         committed=true;
@@ -259,8 +272,53 @@ public final class UpdateActivity extends Activity {
                 en+="\n\nIf it keeps failing, allow updates: open Android Settings › Apps › Yu-Gi-Oh: Rogue Duelist › Install unknown apps, turn on “Allow from this source”, then tap Retry Installation.";
                 cn+="\n\n如果仍然失败，请允许更新：打开安卓设置 › 应用 › Yu-Gi-Oh: Rogue Duelist › 安装未知应用，开启“允许来自此来源”，然后点击“重试安装”。";
             }
+            // MIUI 14 (Android 13) answers the session's confirmation with -115 "User rejected permissions" (Discord,
+            // 2026-11-30); Android's own installer, opened on the same verified file, installs it there.
+            boolean system=apk!=null&&apk.isFile()&&(result==PackageInstaller.STATUS_FAILURE_ABORTED||result==PackageInstaller.STATUS_FAILURE_BLOCKED||detail!=null&&detail.toLowerCase(Locale.ROOT).contains("reject"));
+            if(system){
+                en+="\n\nIf Android keeps rejecting it (Xiaomi and some other phones), tap Use the system installer.";
+                cn+="\n\n如果安卓一直拒绝安装（小米等手机），请点击“使用系统安装程序”。";
+            }
             fail(en,cn);
+            if(system)ui(()->{systemInstall.setVisibility(View.VISIBLE);systemInstall.setEnabled(true);});
         }
+    }
+    /** Opens the verified update in Android's own installer (ACTION_VIEW on a read-only content:// URI), for phones whose
+     *  installer rejects session installs. The file is checked again first, and Android still refuses an APK that is not
+     *  signed like the installed game. */
+    private void openSystemInstaller(){
+        final File file=apk;
+        if(file==null||!file.isFile()){fail("The update file is no longer available. Please try again.","更新文件已不存在，请重试。");return;}
+        if(!getPackageManager().canRequestPackageInstalls()){
+            status.setText(say("Allow this game to install updates in Android Settings, then return here.","请在安卓设置中允许本游戏安装更新，然后返回此处。"));
+            try{startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),3);}catch(ActivityNotFoundException error){fail("Open Android Settings and allow this game to install updates, then try again.","请打开安卓设置，允许本游戏安装更新，然后重试。");}
+            return;
+        }
+        status.setText(say("Verifying the update…","正在验证更新…"));english.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);progress.setIndeterminate(true);action.setEnabled(false);systemInstall.setEnabled(false);
+        worker.execute(()->{
+            try{
+                PackageInfo installed=getPackageManager().getPackageInfo(getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
+                PackageInfo candidate=getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(),PackageManager.GET_SIGNING_CERTIFICATES);
+                UpdateError mismatch=mismatch(installed,candidate);
+                if(mismatch!=null){discardApk();throw mismatch;}
+                ensureOpen();rememberCandidate();
+                ui(()->{
+                    Intent view=new Intent(Intent.ACTION_VIEW).setDataAndType(UpdateApkProvider.uri(file.getName()),UpdateApkProvider.TYPE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    handedToSystem=true;
+                    try{startActivityForResult(view,2);}
+                    catch(ActivityNotFoundException|SecurityException error){handedToSystem=false;fail("Android’s installer could not be opened. Tap Retry Installation.","无法打开安卓的安装程序。请点击“重试安装”。");return;}
+                    progress.setVisibility(View.GONE);status.setText(say("Finish the update in Android’s installer. Your saves will be kept.","请在安卓的安装程序中完成更新。你的存档会被保留。"));
+                });
+            }catch(Exception error){fail(error);}
+        });
+    }
+    /** Back from Android's installer without this app being replaced (a finished update restarts the app). */
+    private void systemInstallerReturned(){
+        progress.setVisibility(View.GONE);english.setVisibility(View.GONE);
+        status.setText(say("If Android’s installer closed without updating, tap Use the system installer to try again.","如果安卓的安装程序关闭后没有完成更新，请点击“使用系统安装程序”重试。"));
+        boolean ready=apk!=null&&apk.isFile();
+        action.setEnabled(true);action.setText(ready?say("Retry Installation","重试安装"):say("Close","关闭"));action.setOnClickListener(v->{if(ready)requestInstall();else finish();});
+        systemInstall.setVisibility(ready?View.VISIBLE:View.GONE);systemInstall.setEnabled(true);
     }
     /** Chinese text for a failure; messages from UpdateDownload and the network stack are English only. */
     static String chinese(Throwable error){
@@ -280,7 +338,7 @@ public final class UpdateActivity extends Activity {
         fail(en==null?"Could not update. Check your connection and try again.":en,chinese(error));
     }
     /** Chinese players see the Chinese text with the English below it, so a screenshot in a report is readable either way. */
-    private void fail(String en,String cn){committed=false;ui(()->{progress.setVisibility(View.GONE);status.setText(zh?cn:en);english.setText(zh?en:"");english.setVisibility(zh?View.VISIBLE:View.GONE);action.setEnabled(true);boolean retry=apk!=null&&apk.isFile();action.setText(retry?say("Retry Installation","重试安装"):say("Close","关闭"));action.setOnClickListener(v->{if(retry)requestInstall();else finish();});});}
+    private void fail(String en,String cn){committed=false;ui(()->{progress.setVisibility(View.GONE);systemInstall.setVisibility(View.GONE);status.setText(zh?cn:en);english.setText(zh?en:"");english.setVisibility(zh?View.VISIBLE:View.GONE);action.setEnabled(true);boolean retry=apk!=null&&apk.isFile();action.setText(retry?say("Retry Installation","重试安装"):say("Close","关闭"));action.setOnClickListener(v->{if(retry)requestInstall();else finish();});});}
     private SharedPreferences updateState(){return getSharedPreferences("pending-game-update",MODE_PRIVATE);}
     private void rememberCandidate(){if(apk!=null)updateState().edit().putString("file",apk.getName()).putString("version",version).putLong("size",expectedSize).putInt("session",sessionId).apply();}
     private void restoreCandidate(){
@@ -292,5 +350,5 @@ public final class UpdateActivity extends Activity {
     }
     private void discardApk(){File file=apk;apk=null;if(file!=null)file.delete();updateState().edit().clear().apply();}
     @Override public void onBackPressed(){if(committed){Toast.makeText(this,say("Finish the Android installation prompt first.","请先完成安卓的安装提示。"),Toast.LENGTH_SHORT).show();return;}super.onBackPressed();}
-    @Override protected void onDestroy(){closed=true;download.cancel();HttpsURLConnection c=connection;if(c!=null)c.disconnect();worker.shutdownNow();if(!committed&&sessionId>=0)try{getPackageManager().getPackageInstaller().abandonSession(sessionId);}catch(Exception ignored){}if(!committed)discardApk();super.onDestroy();}
+    @Override protected void onDestroy(){closed=true;download.cancel();HttpsURLConnection c=connection;if(c!=null)c.disconnect();worker.shutdownNow();if(!committed&&sessionId>=0)try{getPackageManager().getPackageInstaller().abandonSession(sessionId);}catch(Exception ignored){}if(!committed&&!handedToSystem)discardApk();super.onDestroy();}
 }

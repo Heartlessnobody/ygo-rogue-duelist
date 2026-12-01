@@ -3,6 +3,8 @@ import {coinLabel} from './coin-label.js';
 import {lpDanger,lpGhost,statPop,defeatVoice} from './juice.js';
 // The LP count shows ∞ once a player reaches the 10,000,000 LP cap (lp-cap.js, 2026-11-23).
 import {lpText} from './lp-cap.js';
+// ATK and DEF show ∞ at the 1,000,000 cap (stat-cap.js, 2026-12-01).
+import {statText,STAT_CAP} from './stat-cap.js';
 // Finite, shared animation scheduler; detached nodes never retain a frame loop.
 const jobs=new Map(), duels=new WeakMap();
 let frame=0,shopKey,shopValue;
@@ -76,7 +78,10 @@ export function polishDuel(root,owner,s,lookup){
   // A change to a monster already on the field pops over it, sized by the change.
   else if(stat==='attack'&&state.target!==target)statPop(zone,target-state.target);
   state.target=target;
-  count(el,state,target,v=>el.textContent=Math.round(v),130,target>state.value?'stat-boost':'stat-nerf');
+  // To or from the 1,000,000 cap the value jumps straight to its text: counting through seven-digit numbers overflowed
+  // the card's stat line for a moment.
+  if(target>=STAT_CAP||state.value>=STAT_CAP)state.value=target;
+  count(el,state,target,v=>el.textContent=statText(Math.round(v)),130,target>state.value?'stat-boost':'stat-nerf');
  });
  for(const key of d.stats.keys())if(!live.has(key))d.stats.delete(key);
 }

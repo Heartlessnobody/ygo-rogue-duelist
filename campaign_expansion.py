@@ -482,7 +482,10 @@ def install(g):
   if owns(duel_run,'metal_coating') and variant_relics.METALMORPH not in main:main.append(variant_relics.METALMORPH)
   # Gadget Stronghold (2026-11-13), the same way: its script moves the copy to the starting hand.
   from approved_relic_effects import STRONGHOLD
-  if owns(duel_run,'gadget_stronghold') and STRONGHOLD not in main:main.append(STRONGHOLD)
+  # Gadget Gadget (the fused relic) searches Stronghold from the Deck on a Gadget Normal Summon. The piece's copy used to
+  # vanish with the fusion, so a Deck without its own Stronghold never got one (Discord, KooriJoufu, 2026-11-29).
+  # Since 2026-11-30 (user) Gadget Gadget also runs the piece's startup effect (relic_fusions.effect), so this copy starts in the hand.
+  if (owns(duel_run,'gadget_stronghold') or owns(duel_run,'gadget_gadget')) and STRONGHOLD not in main:main.append(STRONGHOLD)
   # Ultimate Gate Combination (2026-11-18) likewise hands over Sanga of the Thunder, Kazejin and Suijin.
   if owns(duel_run,'ultimate_gate_combination'):main+=[cid for cid in sorted(GATE_TRIO) if cid not in main]
   mods=run.setdefault('card_mods',{})

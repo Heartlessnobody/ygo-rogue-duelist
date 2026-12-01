@@ -36,7 +36,8 @@ export function planBattle(e,p,L,prompt,smart){
     // Avoid assuming battle immunity or floating monsters vanish for a future direct attack.
     const text=t&&(t.position&5)?e.cards.get(t.code)?.desc||'':'';
     const immune=t&&!t.is_disabled&&!!text&&smart.battleProof(t,a.c);
-    const floats=t&&!t.is_disabled&&/destroyed by battle.*(?:special summon|destroy|return)/is.test(text);
+    // A negated floater still floats: "destroyed by battle" effects trigger once it has left the field (2026-11-30).
+    const floats=t&&/destroyed by battle.*(?:special summon|destroy|return)/is.test(text);
     const remaining=t&&!immune&&!floats?targets.filter(x=>x!==t):targets;
     const next=walk(rest,remaining,damage+dealt),gain=t&&!immune&&!floats?5000+((t.position&5)?Math.max(0,t.attack||0):0)*.3:0;
     const margin=Math.min(next.margin,t&&!(t.position&5)?power-defense(t):Infinity);

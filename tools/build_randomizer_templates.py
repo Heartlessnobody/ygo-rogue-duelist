@@ -94,7 +94,9 @@ def apply_splits(cards):
    keys=[p['k'] for p in e.get('acts',[])]
    big=next((k for k in keys if k in splits and c['name'] in splits[k]),None)
    if big is None:new.append(e);continue
-   repl=splits[big][c['name']]
+   # "keep": ["conds", ...] takes those pieces from the effect it replaces (Nov 30: Twin-Barrel Dragon's three Summon
+   # timings share one split)
+   repl=[{**x,**{cat:e.get(cat,[]) for cat in x.get('keep',())}} for x in splits[big][c['name']]]
    bad=[p.get('k') for x in repl for cat in DCATS for p in x.get(cat,[]) if cat_of.get(p.get('k'))!=cat or c['slot'] not in R.CATEGORIES[cat][p['k']].get('fits',())]
    if bad or not repl:report['split refused (unknown or unfitting block)']+=1;print('  split refused:',big,c['name'],bad);new.append(e);continue
    report['effects split']+=1

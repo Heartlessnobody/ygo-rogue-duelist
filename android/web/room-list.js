@@ -44,6 +44,7 @@ function roomDetails(room,content){
  if(room.size)parts.push(room.size===4?`<span>2v2</span> · ${room.players}/4`:`${room.players}/${room.size}`);
  if(room.easy)parts.push('<span>Easy</span>');else if(Number.isInteger(room.level))parts.push(`<span>LVL</span> ${room.level}`);
  if(room.noRelics)parts.push('<span>No relics</span>');
+ if(room.starterRelics)parts.push('<span>Starter relics</span>');
  return parts.join(' · ');
 }
 // One Join screen's search: the rooms, each room's first ping, and the page shown. `attr` is the screen's action

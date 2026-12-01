@@ -298,57 +298,10 @@
   },
   "4": {
     "character": 4,
-    "title": "Goat 777 machines!",
-    "author": "bozzuser",
-    "source": "https://ygoprodeck.com/deck/goat-777-machines-440611",
-    "main": [
-      46303688,
-      46303688,
-      46303688,
-      30190809,
-      30190809,
-      30190809,
-      32809211,
-      32809211,
-      32809211,
-      31560081,
-      31560081,
-      86198326,
-      86198326,
-      86198326,
-      22046459,
-      42703248,
-      42703248,
-      42703248,
-      79571449,
-      19613556,
-      55144522,
-      52097679,
-      52097679,
-      52097679,
-      23171610,
-      23171610,
-      23171610,
-      85742772,
-      85742772,
-      82732705,
-      82732705,
-      82732705,
-      17078030,
-      17078030,
-      17078030,
-      41420027,
-      41420027,
-      41420027,
-      3027001,
-      62279055
-    ],
-    "extra": [],
-    "side": [],
+    "title": "Hex Sealed Gatling Dragon",
     "tier": 4,
-    "deck": "tier4-4",
-    "name": "Goat 777 machines!",
-    "adaptation": "Verbatim main/extra/side list; equivalent card artwork IDs normalized to the game canonical IDs."
+    "deck": "opponent-4-tier-4",
+    "source": "Araw's Hex Sealed Gatling Dragon (Discord, 2026-11-30), placed by the user as Bandit Keith Tier 4 (Endless), 2026-12-01; replaces Goat 777 machines! (backup in temp/bandit-keith-tier4-goat777-backup.json)"
   },
   "5": {
     "character": 5,
@@ -1568,5 +1521,40 @@
     "tier": 4,
     "deck": "opponent-97-tier-4",
     "source": "Deds' PaniK decklist (Discord), placed by the user as PaniK Tier 4 (Endless)"
+  },
+  "59": {
+    "character": 59,
+    "title": "Zorc Turbo",
+    "tier": 4,
+    "deck": "opponent-59-tier-4",
+    "source": "Player decklist (Araw, Discord \"Zorc Turbo\", 2026-11-30; CPU deck review 2026-11-30; deck sim 90.7% T1 / 86.3% T2 / 62.3% T3, too strong for Tier 3), placed by the user as Zorc Necrophades Tier 4 (Endless), 2026-12-01"
+  },
+  "123": {
+    "character": 123,
+    "title": "Sergei Ivanoff T3 (Skill Drain)",
+    "tier": 4,
+    "deck": "opponent-123-tier-4",
+    "source": "Kyky's Skill Drain list (Discord, 2026-11-29), placed by the user as Sergei Ivanoff Tier 4 (Endless), 2026-12-01"
+  },
+  "141": {
+    "character": 141,
+    "title": "Relinquished Turbo chaos",
+    "tier": 4,
+    "deck": "opponent-141-tier-4",
+    "source": "Player decklist (Araw, Discord \"Relinquished Turbo chaos\", 2026-11-30), placed by the user as Relinquished Tier 4 (Endless), 2026-12-01"
+  },
+  "142": {
+    "character": 142,
+    "title": "Gateway Lava Return",
+    "tier": 4,
+    "deck": "opponent-142-tier-4",
+    "source": "Player decklist (Yarashi Kaminato, Discord \"Gateway Lava Return\", 2026-11-29), placed by the user as Lava Golem Tier 4 (Endless), 2026-12-01"
+  },
+  "143": {
+    "character": 143,
+    "title": "Pacman",
+    "tier": 4,
+    "deck": "opponent-143-tier-4",
+    "source": "Player decklist (Araw, Discord \"Pacman\", 2026-11-30), placed by the user as Shadi Tier 4 (Endless), 2026-12-01"
   }
 }

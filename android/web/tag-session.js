@@ -7,8 +7,13 @@ import {TagDuel} from './tag-duel.js';
 import {M} from './duel.js';
 import {replayVersion} from './replay-version.js';
 import {isDuelAdmin,isRunAdmin,showAdminText} from './room-admin.js';
+import {CHAT_HISTORY,CHAT_FRAME_MAX,frameTooLarge,readChatFrame} from './chat-core.js';
+import {receiveChatFrame,chatHistoryFrames} from './online-chat.js';
+import {UNSAFE_KEYS} from './safe-json.js';
+const isChatKind=m=>!!m&&typeof m==='object'&&(m.kind==='chat'||m.kind==='chat-history');
 const encode=value=>JSON.parse(JSON.stringify(value,(_,v)=>typeof v==='bigint'?{__bigint:String(v)}:v));
-export const decode=value=>{if(value&&typeof value==='object'){if(Object.keys(value).length===1&&'__bigint'in value)return BigInt(value.__bigint);for(const key of Object.keys(value))value[key]=decode(value[key])}return value};
+// Prototype keys are dropped, never written back (a partner's "__proto__" key would otherwise set the frame's prototype).
+export const decode=value=>{if(value&&typeof value==='object'){const keys=Object.keys(value);if(keys.length===1&&Object.prototype.hasOwnProperty.call(value,'__bigint'))return BigInt(value.__bigint);for(const key of keys){if(UNSAFE_KEYS.has(key)){delete value[key];continue}value[key]=decode(value[key])}}return value};
 // 5: shared opponent screen and shop lock-ins (2026-11-08).
 const PROTOCOL=5,AI_PACE_LIMIT=2500,PAUSE_AFTER=5000,MAX_RESYNCS=3;
 // The game's content (2.2 MB as JSON) never changes after loading, so each Tag session reuses its hash (2026-11-09).
@@ -44,7 +49,10 @@ export class TagSession {
   this.sleeve=sleeve;this.partnerSleeve=null;Object.assign(this,{character,variant,profile,level,easy,slot,resumeSlot,content,backend,onView,onDuel,onStatus,onPacks,onAbandoned,duelFactory,randomCards});
   this.packEvents=new Set();this.pending=new Map();this.queue=Promise.resolve();this.connected=false;this.active=false;this.aiTimer=null;this.log=[];this.presented=Promise.resolve();this.greeted=false;this.resyncs=0;
   this.contentHash=contentHash(content);
-  this.peer=new TagPeer(endpoint,{onState:(s,detail)=>this.status(s,detail),onMessage:m=>this.enqueue(()=>this.receive(decode(m)))});
+  // Chat frames (online-chat.js) leave here, before the game queue and decode(), so they can never act as game or
+  // campaign messages.
+  this.onChat=receiveChatFrame;
+  this.peer=new TagPeer(endpoint,{onState:(s,detail)=>this.status(s,detail),onMessage:m=>{if(isChatKind(m)){this.chat(m);return}this.enqueue(()=>this.receive(decode(m)))}});
   this.peer.onAdmin=action=>this.enqueue(()=>this.admin(action));
   // The CPU never stops to think, so a quiet link during its turn means something is wrong. A partner's turn can be
   // silent for minutes, and pinging through those would spend requests.
@@ -91,7 +99,20 @@ export class TagSession {
   }
  }
  async greeting(answer=false){return {kind:'hello',answer,sleeve:this.sleeve,character:this.character,variant:this.variant,profile:this.profile,version:PROTOCOL,build:replayVersion,contentHash:await this.contentHash,duel:{key:this.duelKey,applied:this.log.length}}}
+ // Online chat from the partner (user, 2026-11-30). The sender is always the partner's seat; a frame's own fields never
+ // name a sender. Oversized frames and lists are dropped; online-chat.js checks every field again.
+ chat(m){
+  const seat=1-(this.seat??this.peer.seat??0),room=this.code;
+  try{
+   if(m.kind==='chat'){const frame=frameTooLarge(m)?null:readChatFrame(m);if(frame)this.onChat({via:'tag',room,seat,frame});return}
+   const items=m.items;if(!Array.isArray(items)||items.length>CHAT_HISTORY)return;
+   let size=0;try{size=JSON.stringify(items).length}catch{return}if(size>CHAT_FRAME_MAX*CHAT_HISTORY)return;
+   for(const item of items){const frame=readChatFrame(item);if(frame)this.onChat({via:'tag',room,seat,frame,at:Number(item.at),history:true})}
+  }catch(error){console.warn('Chat frame dropped:',error?.message)}
+ }
+ sendChatHistory(){const items=chatHistoryFrames('tag',this.code);if(items.length)this.tell({kind:'chat-history',items})}
  async receive(message){
+  if(isChatKind(message))return;
   if(message.kind==='partner-left-ack'){if(message.id===this.exitNotice?.id)this.exitNotice.resolve();return}
   if(message.kind==='partner-left'){
    this.tell({kind:'partner-left-ack',id:message.id});
@@ -106,7 +127,7 @@ export class TagSession {
    // A socket can die without the hub or the partner noticing, so only the returning side says hello. The answer goes
    // first: this client's view must not overtake the handshake it is waiting for.
    if(message.answer&&this.connected)return;
-   if(!message.answer)this.tell(await this.greeting(true));
+   if(!message.answer){this.tell(await this.greeting(true));this.sendChatHistory()}
    this.partnerLeft=false;this.connected=true;
    try{
    if(this.seat===0){

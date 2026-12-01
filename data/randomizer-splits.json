@@ -1,5 +1,5 @@
 {
- "_note": "Big randomizer blocks rebuilt from smaller ones, per real card (user, Nov 19). Read by tools/build_randomizer_templates.py.",
+ "_note": "Big randomizer blocks rebuilt from smaller ones, per real card (user, Nov 19). Read by tools/build_randomizer_templates.py. Nov 30: gamble blocks (coin wrapper + ordinary action) and Standby Phase LP-cost auras (timing + cost + action); \"keep\" takes those pieces from the replaced effect.",
  "splits": {
   "coach_goblin": {
    "Coach Goblin": [
@@ -1086,6 +1086,258 @@
        "k": "archetype_destroyed_search",
        "setcode": 69,
        "filter": "Archfiend"
+      }
+     ]
+    }
+   ]
+  },
+  "fairy_box": {
+   "Fairy Box": [
+    {
+     "kind": "activated",
+     "conds": [
+      {
+       "k": "opp_attack"
+      }
+     ],
+     "acts": [
+      {
+       "k": "attacker_zero"
+      }
+     ],
+     "others": [
+      {
+       "k": "coin",
+       "tails": "none"
+      },
+      {
+       "k": "upkeep",
+       "n": 500
+      }
+     ]
+    }
+   ]
+  },
+  "kryuel_coin_destroy_opp": {
+   "Kryuel": [
+    {
+     "kind": "activated",
+     "keep": [
+      "conds",
+      "costs",
+      "limits"
+     ],
+     "acts": [
+      {
+       "k": "move_target",
+       "side": "opp",
+       "zone": "mzone",
+       "kind": "monster",
+       "n": 1,
+       "to": "destroy",
+       "filter": "1 monster your opponent controls"
+      }
+     ],
+     "others": [
+      {
+       "k": "coin",
+       "tails": "none"
+      }
+     ]
+    }
+   ]
+  },
+  "barrel_dragon_coin_destroy": {
+   "Barrel Dragon": [
+    {
+     "kind": "activated",
+     "keep": [
+      "conds",
+      "costs",
+      "limits"
+     ],
+     "acts": [
+      {
+       "k": "move_target",
+       "side": "opp",
+       "zone": "mzone",
+       "kind": "monster",
+       "n": 1,
+       "to": "destroy",
+       "filter": "1 monster your opponent controls"
+      }
+     ],
+     "others": [
+      {
+       "k": "coin",
+       "coins": 3,
+       "heads": 2,
+       "tails": "none"
+      }
+     ]
+    }
+   ]
+  },
+  "blowback_dragon": {
+   "Blowback Dragon": [
+    {
+     "kind": "activated",
+     "keep": [
+      "conds",
+      "costs",
+      "limits"
+     ],
+     "acts": [
+      {
+       "k": "move_target",
+       "side": "opp",
+       "zone": "field",
+       "n": 1,
+       "to": "destroy",
+       "filter": "1 card your opponent controls"
+      }
+     ],
+     "others": [
+      {
+       "k": "coin",
+       "coins": 3,
+       "heads": 2,
+       "tails": "none"
+      }
+     ]
+    }
+   ]
+  },
+  "twin_barrel_coin_destroy": {
+   "Twin-Barrel Dragon": [
+    {
+     "kind": "activated",
+     "keep": [
+      "conds",
+      "costs",
+      "limits"
+     ],
+     "acts": [
+      {
+       "k": "move_target",
+       "side": "opp",
+       "zone": "field",
+       "n": 1,
+       "to": "destroy",
+       "filter": "1 card your opponent controls"
+      }
+     ],
+     "others": [
+      {
+       "k": "coin",
+       "coins": 2,
+       "heads": 2,
+       "tails": "none"
+      }
+     ]
+    }
+   ]
+  },
+  "cup_of_ace_effect": {
+   "Cup of Ace": [
+    {
+     "kind": "activated",
+     "acts": [
+      {
+       "k": "draw",
+       "n": 2
+      }
+     ],
+     "others": [
+      {
+       "k": "coin",
+       "tails": "none",
+       "tails_acts": [
+        {
+         "k": "opp_draw",
+         "n": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "senri_eye": {
+   "Senri Eye": [
+    {
+     "kind": "activated",
+     "conds": [
+      {
+       "k": "standby"
+      }
+     ],
+     "costs": [
+      {
+       "k": "lp",
+       "n": 100
+      }
+     ],
+     "acts": [
+      {
+       "k": "reveal_deck_top",
+       "n": 1,
+       "side": "opp"
+      }
+     ]
+    }
+   ]
+  },
+  "inspection": {
+   "Inspection": [
+    {
+     "kind": "activated",
+     "conds": [
+      {
+       "k": "any_standby_phase"
+      },
+      {
+       "k": "opp_turn"
+      }
+     ],
+     "costs": [
+      {
+       "k": "lp",
+       "n": 500
+      }
+     ],
+     "acts": [
+      {
+       "k": "inspect_opp_hand_card"
+      }
+     ]
+    }
+   ]
+  },
+  "recycle_nonmonster_gy": {
+   "Recycle": [
+    {
+     "kind": "activated",
+     "conds": [
+      {
+       "k": "standby"
+      }
+     ],
+     "costs": [
+      {
+       "k": "lp",
+       "n": 300
+      }
+     ],
+     "acts": [
+      {
+       "k": "move_target",
+       "side": "you",
+       "zone": "gy",
+       "kind": "st",
+       "n": 1,
+       "to": "deck",
+       "filter": "1 Spell/Trap in your GY"
       }
      ]
     }

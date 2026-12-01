@@ -13,7 +13,9 @@ def shared_start(profile):
  for value in (profile.get('character_levels') or {}).values():
   try:levels.append(max(-1,min(6,int(value))))
   except (TypeError,ValueError):pass
- return max([x for x in range(1,SHARED_CAP+1) if sum(l>=x for l in levels)>=SHARED_CHARACTERS],default=0)
+ # User, 2026-11-30: 3 characters beating Level X let every character try the NEXT level (X+1), still capped at 5 (Level 6
+ # is never shared). Before, they could only start at X itself.
+ return min(SHARED_CAP,max([x+1 for x in range(0,SHARED_CAP+1) if sum(l>=x for l in levels)>=SHARED_CHARACTERS],default=0))
 def unlocked(profile, character):return min(6,max(highest(profile,character)+1,shared_start(profile)))
 def validate(character, level):
  level=int(level)

@@ -74,8 +74,10 @@ import {remindReplayUpload} from './replay-upload-reminder.js';
 import {polishDuel,polishShop,duelFinish} from './presentation-polish.js';
 import {coinLabel} from './coin-label.js';
 import * as juice from './juice.js';
+import {installRerollTapLock} from './reroll-tap-lock.js';
+installRerollTapLock();
 import * as keeperTalk from './shopkeeper-talk.js';
-import {opponentScene} from './opponent-backgrounds.js';
+import {opponentScene,duelScenes} from './opponent-backgrounds.js';
 import {ownedBadge} from './shop-badges.js';
 
 import {showShadowVictory,clearShadowVictory} from './shadow-victory.js';
@@ -98,7 +100,7 @@ import {duelLogMarkup} from './duel-log-ui.js';
 
 import {equippedTarget} from './equip-target.js';
 
-import {rememberedLevel,hasReliclessClear,alternateUnlocked,sharedStart,unlockedLevel} from './difficulty-preference.js';
+import {rememberedLevel,hasReliclessClear,alternateUnlocked,sharedStart,sharedBeaten,unlockedLevel} from './difficulty-preference.js';
 
 import {encounterCard,swordsIcon,bossBanner,bossControls,bossRerollPrice,playEncounterReveal,playPortraitReveal,revealCost,revealCostLabel} from './encounter-reveal.js';
 
@@ -152,6 +154,10 @@ import {savedDeckSort,savedDeckStatus,rememberDeckSort,DEFAULT_DECK_SORT,DEFAULT
 import {rankFor,isRandomId} from './collector-rules.js';
 
 import {CollectorUI} from './collector-ui.js';
+import {syncOnlineChat,chatDuelButton,configureChat,setChatPlace} from './online-chat.js';
+import {chatReportRecord} from './chat-core.js';
+// Online chat (2026-11-30): the "Online chat" setting, the arrival sound, and reports through the behaviour-flag channel.
+configureChat({enabled:()=>state?.settings?.onlineChat!==false,sound:()=>playUISound('shop-select'),report:async payload=>{const {record,description}=chatReportRecord(replayVersion);return uploadBehaviour(captureBehaviour(record,payload),description)}});
 
 import {COLLECTOR_MENU_CARD} from './collector-roster.js';
 
@@ -232,6 +238,8 @@ import {shopTourAfterRender,startShopTour,closeShopTour} from './shop-tour.js';
 import {installHandDrag,resetHandDrag} from './hand-drag.js';
 import {installCardNav,cardNavAttach,closeCardArt,noteCardNavSource} from './card-nav.js';
 import {lpText} from './lp-cap.js';
+// ATK, DEF and damage show ∞ at the 1,000,000 cap (stat-cap.js, 2026-12-01).
+import {statText,signedStatText} from './stat-cap.js';
 import {adminAction,isDuelAdmin} from './room-admin.js';
 import {cheatModeOn,cheatButton,cheatPanel,setCheatTab,setRelicFilter,wireCheatPanel,syncRelicGroups} from './cheat-mode.js';
 import {floppyIcon,deckSlots,slotFromDeck,deckFromSlot,withSlot,deckSlotsMarkup,saveOverMarkup} from './deck-slots.js';
@@ -251,7 +259,7 @@ let selectedLevels={},selectedVariants={};
 
 
 // start (user, 2026-11-27): opened from the level badge in the difficulty dialog, picking a level starts the run on it.
-function levelMenu({start=false}={}){const beaten=state.profile.character_levels?.[selected]??-1,open=unlockedLevel(state.profile,selected);const row=(level,text,locked=false)=>`<button data-do="${start?'choose-level-start':'choose-level'}" data-level="${level}" ${locked?'disabled':''}>${levelBadge(level)}<span class="challenge-level-copy"><b>${locked?'Beat lvl '+(level-1)+' to unlock':text}</b>${locked?'<small>??????????</small>':level>1?'<small>Includes all previous modifiers</small>':''}${level>=0&&level<=beaten?'<small>Completed</small>':''}</span></button>`;dialog('Challenge level',`<p>Modifiers accumulate. Clear a full run to unlock the next level for this character.</p>${sharedStart(state.profile)>beaten+1?`<p class="muted" data-no-i18n>${translateWith('Three of your duelists have beaten Level {0}, so every duelist can start there.',sharedStart(state.profile))}</p>`:''}<div class="level-list">${state.profile.relicless_unlocked?row(-1,relicFreeText):''}${levelText.map((text,i)=>row(i,text,i>open)).join('')}</div>`)}
+function levelMenu({start=false}={}){const beaten=state.profile.character_levels?.[selected]??-1,open=unlockedLevel(state.profile,selected);const row=(level,text,locked=false)=>`<button data-do="${start?'choose-level-start':'choose-level'}" data-level="${level}" ${locked?'disabled':''}>${levelBadge(level)}<span class="challenge-level-copy"><b>${locked?'Beat lvl '+(level-1)+' to unlock':text}</b>${locked?'<small>??????????</small>':level>1?'<small>Includes all previous modifiers</small>':''}${level>=0&&level<=beaten?'<small>Completed</small>':''}</span></button>`;dialog('Challenge level',`<p>Modifiers accumulate. Clear a full run to unlock the next level for this character.</p>${sharedStart(state.profile)>beaten+1?`<p class="muted" data-no-i18n>${translateWith('Three of your duelists have beaten Level {0}, so every duelist can start at Level {1}.',sharedBeaten(state.profile),sharedStart(state.profile))}</p>`:''}<div class="level-list">${state.profile.relicless_unlocked?row(-1,relicFreeText):''}${levelText.map((text,i)=>row(i,text,i>open)).join('')}</div>`)}
 
 let py,content,state,screen='loading',selected=0,menuIndex=0,engine,snapshot,busy=false,aiTimer,preview=0,returnScreen='title',previousScreen='title',pickSet=new Set(),placeSet=[],lastPhase=null,lastLP=null;
 
@@ -377,7 +385,10 @@ function duelSound(name,gain=.3,duration=0){duelSfx.play(name,gain,duration?{dur
 
 const summonMusic=new WeakMap();
 
-function summonTrack(name){if(engine){summonMusic.set(engine,name);track(name)}}
+// itch Nov 30b: with Legendary Monster Music off (Settings → Effects) no summon theme starts and the duel track plays on
+// untouched; turning it off mid-duel brings the duel track back the next time the duel screen draws.
+function summonTrack(name){if(engine&&effectOn('summonMusic')){summonMusic.set(engine,name);track(name)}}
+const activeSummonMusic=()=>engine&&effectOn('summonMusic')?summonMusic.get(engine):undefined;
 
 const slotTick=new Audio('sound/draw.wav');
 
@@ -394,7 +405,7 @@ let musicContext='',previousTrack={};
 
 // The 10K survey results quiz (survey-results.js) plays its own track over the main menu while it is open.
 let surveyTrack=null;
-function screenMusic(){if(musicPreview)return musicPreview;if(screen==='gallery'&&galleryTrack)return galleryTrack;if(screen==='duel-bets')return duelBetsMusic();if(screen==='title'&&surveyTrack)return surveyTrack;if(screen==='duel'||screen==='cpu'){if(screen==='cpu')return 'duel';if(engine&&summonMusic.has(engine))return summonMusic.get(engine);if(state.run?.encore_active&&!snapshot?.tag||snapshot?.tag?.pvp)return 'champion';const run=snapshot?.tag?tagUI?.view?.run:state.run;const opponent=snapshot?.tag?activeTagCharacters(content,tagUI.view,snapshot.tag)[1]:content.characters[run?.opponent];const has=id=>!!id&&(content.soundtrack||[]).some(t=>t.id===id),yours=state.settings?.characterMusic?.[run?.character],mine=state.settings?.opponentMusic?.[musicKey(opponent)];if(((run?.round??0)+1)%3!==0){if(has(yours))return yours;if(has(mine))return mine}return duelTheme(opponent?.name)}if(screen==='ending')return state.run?.stage==='complete'?'victory':'defeat';if(screen==='characters')return 'characters';if(screen==='routes')return (state.run.round+1)%3===0?'boss':'draft';if(screen==='draft')return 'draft';if(screen==='shop')return state.run?.cursed_offer?'boss':'shop';if(screen==='settings')return musicContext||'title';if(screen==='tag'&&tagUI?.view?.phase==='draft'&&tagUI.tab!=='deck'&&(tagUI.view.run.round+1)%3===0)return 'boss';if(screen==='tag')return tagUI?.view?.phase==='shop'?'shop':tagUI?.view?.phase==='complete'?'victory':tagUI?.view?.phase==='gameover'?'defeat':tagUI?.view?.phase==='draft'?'draft':'characters';return 'title'}
+function screenMusic(){if(musicPreview)return musicPreview;if(screen==='gallery'&&galleryTrack)return galleryTrack;if(screen==='duel-bets')return duelBetsMusic();if(screen==='title'&&surveyTrack)return surveyTrack;if(screen==='duel'||screen==='cpu'){if(screen==='cpu')return 'duel';if(activeSummonMusic())return activeSummonMusic();if(state.run?.encore_active&&!snapshot?.tag||snapshot?.tag?.pvp)return 'champion';const run=snapshot?.tag?tagUI?.view?.run:state.run;const opponent=snapshot?.tag?activeTagCharacters(content,tagUI.view,snapshot.tag)[1]:content.characters[run?.opponent];const has=id=>!!id&&(content.soundtrack||[]).some(t=>t.id===id),yours=state.settings?.characterMusic?.[run?.character],mine=state.settings?.opponentMusic?.[musicKey(opponent)];const bossDuel=((run?.round??0)+1)%3===0;if(!bossDuel||!effectOn('bossMusic')){if(has(yours))return yours;if(has(mine))return mine}if(bossDuel&&!effectOn('bossMusic'))return 'duel';return duelTheme(opponent?.name)}if(screen==='ending')return state.run?.stage==='complete'?'victory':'defeat';if(screen==='characters')return 'characters';if(screen==='routes')return (state.run.round+1)%3===0?'boss':'draft';if(screen==='draft')return 'draft';if(screen==='shop')return state.run?.cursed_offer?'boss':'shop';if(screen==='settings')return musicContext||'title';if(screen==='tag'&&tagUI?.view?.phase==='draft'&&tagUI.tab!=='deck'&&(tagUI.view.run.round+1)%3===0)return 'boss';if(screen==='tag')return tagUI?.view?.phase==='shop'?'shop':tagUI?.view?.phase==='complete'?'victory':tagUI?.view?.phase==='gameover'?'defeat':tagUI?.view?.phase==='draft'?'draft':'characters';return 'title'}
 
 let rewardMusic=false;
 
@@ -811,7 +822,7 @@ function previewMarkup(){let c=card(preview);
   if(p===0&&loc===L.MZONE&&!(live.position&5)){c.summoned=summonedStats(live,seq);if(c.summoned)c.summoned.faceUp=true}
   c.activeEffects=activeEffects(live,p,loc)}}
 
-if(!c)return '<p>Tap a card to inspect it. Tap it again or choose an action to play.</p>';return `<img src="${image(c.id)}"><h3>${esc(c.name)}</h3><div class="badges">${cardBadges(c)}</div>${c.data.type&1?`<div class="stats"><img class="genre-icon" src="assets/icons/level-star.png" alt="Level"> ${c.level}<br>ATK ${c.atk<0?'?':c.atk} / DEF ${c.defense<0?'?':c.defense}${c.summoned&&(c.summoned.atk!==c.atk||c.summoned.defense!==c.defense)?`<br><span class="summoned-stats">${c.summoned.faceUp?`Face-up: ATK ${c.summoned.atk} / DEF ${c.summoned.defense}`:`On the field: ATK ${c.summoned.atk} / DEF ${c.summoned.defense}`}</span>`:''}${c.activeEffects||''}</div>`:''}${genreIcons(c)}<div class="card-text">${esc(displayCardText(c.desc))}</div>`}
+if(!c)return '<p>Tap a card to inspect it. Tap it again or choose an action to play.</p>';return `<img src="${image(c.id)}"><h3>${esc(c.name)}</h3><div class="badges">${cardBadges(c)}</div>${c.data.type&1?`<div class="stats"><img class="genre-icon" src="assets/icons/level-star.png" alt="Level"> ${c.level}<br>ATK ${c.atk<0?'?':statText(c.atk)} / DEF ${c.defense<0?'?':statText(c.defense)}${c.summoned&&(c.summoned.atk!==c.atk||c.summoned.defense!==c.defense)?`<br><span class="summoned-stats">${c.summoned.faceUp?`Face-up: ATK ${statText(c.summoned.atk)} / DEF ${statText(c.summoned.defense)}`:`On the field: ATK ${statText(c.summoned.atk)} / DEF ${statText(c.summoned.defense)}`}</span>`:''}${c.activeEffects||''}</div>`:''}${genreIcons(c)}<div class="card-text">${esc(displayCardText(c.desc))}</div>`}
 
 // Relic and Field Spell bonuses apply only on the field, so a monster in hand also shows the stats it would be summoned with.
 function activeEffects(live,p,loc){
@@ -890,7 +901,27 @@ let copycatTaps=0,deviceSecretTaps=0,secretPlaying=false;
 // shown zoomed in a little. It only points at files the game already ships: content.soundtrack and content.summonVoices
 // come from tools/build_android.py, the rest from the lists the duels use. A track plays on the menu music player
 // (screenMusic returns it while the Gallery is open); voice lines play one at a time at the Voice volume.
-let galleryTab='audio',galleryTrack=null,galleryVoice=null,galleryVoicePath='';
+// Sub tabs (user, 2026-11-30): Audio splits into Soundtrack and Voice Lines, Images into Portraits, Sleeves and Backgrounds.
+// Like the sleeves and voice lines, the Gallery shows every portrait and background whether or not it is unlocked yet.
+let galleryTab='audio',galleryTrack=null,galleryVoice=null,galleryVoicePath='';const gallerySub={audio:'soundtrack',images:'portraits'};
+const GALLERY_SUBTABS={audio:[['soundtrack','Soundtrack'],['voices','Voice Lines']],images:[['portraits','Portraits'],['sleeves','Sleeves'],['backgrounds','Backgrounds']]};
+// Every playable character, then every opponent with a portrait of its own, by tier. Ultimate Collector decks and repeated
+// forms (Mokuba, Duke, PaniK...) reuse a portrait already listed, so each picture shows once. Pure: tests run it on content.json.
+function galleryPortraitGroups(c){
+ const playable=c.playable||[],uc=new Set(c.ultimateCollectors||[]),seen=new Set();
+ const take=i=>{const x=c.characters[i];if(!x?.sprite||seen.has(x.sprite))return null;seen.add(x.sprite);return {src:'assets/'+x.sprite,name:x.name,tier:x.tier||0}};
+ const characters=playable.map(take).filter(Boolean);
+ const opponents=c.characters.map((x,i)=>playable.includes(i)||uc.has(i)?null:take(i)).filter(Boolean).sort((a,b)=>(a.tier||9)-(b.tier||9)||a.name.localeCompare(b.name));
+ const tiers=[...new Set(opponents.map(o=>o.tier))].map(t=>[t?'Tier '+t:'Other',opponents.filter(o=>o.tier===t)]);
+ return {characters,tiers,others:[{src:'assets/shopkeeper.png',name:'Shopkeeper'},{src:'assets/time-wizard.png',name:'Time Wizard'}]};
+}
+// Duel backdrops (their still frames) and each playable character's select-screen background, with its alternate loadout's.
+const GALLERY_SCENE_NAMES={duel:'Spiral','duel-summoning':'Summoning Circle','duel-glyphs':'Glyphs','duel-embers':'Embers','duel-stars':'Starfield','duel-aurora':'Aurora','duel-ripples':'Ripples','duel-rays':'Light Rays'};
+function galleryBackgroundGroups(c,scenes){
+ const duel=scenes.map(s=>({src:s==='duel'?'assets/duel-spiral-still.png':`assets/backgrounds/${s}.jpg`,name:GALLERY_SCENE_NAMES[s]||s}));
+ const characters=(c.playable||[]).flatMap(i=>{const x=c.characters[i];if(!x)return [];const a=x.alternate;return [{src:'assets/'+(x.background||`character-backgrounds/${i}.jpg`),name:x.name},...(a?.background?[{src:'assets/'+a.background,name:`${x.name} · ${a.name}`}]:[])]});
+ return {duel,characters};
+}
 function galleryVoices(){
  const boss=(content.bossVoices||[]).map(f=>{const i=/^boss-(\d+)\./.exec(f)?.[1];return {path:'assets/sfx/boss/'+f,label:i!=null?content.characters[+i]?.name||f:'Ultimate Collector',order:i!=null?+i:1e9}}).sort((a,b)=>a.order-b.order);
  const summons=(content.summonVoices||[]).map(code=>({path:`assets/sfx/summon-${code}.mp3`,label:cardsById.get(code)?.name||String(code)})).sort((a,b)=>a.label.localeCompare(b.label));
@@ -899,16 +930,25 @@ function galleryVoices(){
  return [['Boss duels',boss],['Legendary summons',summons],['Finishers',finishers],['Defeat taunts',defeat],['Shopkeeper',[{path:'assets/sfx/shopkeeper-laugh.mp3',label:'Shopkeeper'}]]];
 }
 function galleryAudioPane(){
- const off=[!state.settings.music&&'Music is at 0% in Settings.',!state.settings.voice&&'Voice Lines are at 0% in Settings.'].filter(Boolean);
+ const voice=gallerySub.audio==='voices',off=voice?!state.settings.voice&&'Voice Lines are at 0% in Settings.':!state.settings.music&&'Music is at 0% in Settings.';
+ const note=off?`<p class="gallery-note">${esc(off)}</p>`:'';
+ if(voice)return note+galleryVoices().filter(([,list])=>list.length).map(([title,list])=>`<section class="gallery-section"><h3>${esc(title)}</h3><div class="gallery-voices">${list.map(v=>`<button type="button" class="gallery-voice" data-do="gallery-voice" data-path="${esc(v.path)}" aria-pressed="${v.path===galleryVoicePath}"><span class="gallery-play" aria-hidden="true"></span><span>${esc(v.label)}</span></button>`).join('')}</div></section>`).join('');
  const tracks=(content.soundtrack||[]).map(t=>`<button type="button" class="gallery-track" data-do="gallery-music" data-track="${esc(t.id)}" aria-pressed="${t.id===galleryTrack}"><span class="gallery-play" aria-hidden="true"></span><span class="gallery-track-text"><b>${esc(t.title)}</b><small>${esc(t.game)}</small></span></button>`).join('');
- const voices=galleryVoices().filter(([,list])=>list.length).map(([title,list])=>`<h4>${esc(title)}</h4><div class="gallery-voices">${list.map(v=>`<button type="button" class="gallery-voice" data-do="gallery-voice" data-path="${esc(v.path)}" aria-pressed="${v.path===galleryVoicePath}"><span class="gallery-play" aria-hidden="true"></span><span>${esc(v.label)}</span></button>`).join('')}</div>`).join('');
- return `${off.map(t=>`<p class="gallery-note">${esc(t)}</p>`).join('')}<section class="gallery-section"><h3>Soundtrack</h3><div class="gallery-tracks">${tracks}</div></section><section class="gallery-section"><h3>Voice Lines</h3>${voices}</section>`;
+ return `${note}<section class="gallery-section"><div class="gallery-tracks">${tracks}</div></section>`;
 }
+// Images load lazily (loading="lazy"): only the tiles near the view are fetched and decoded, and only the open sub tab is built.
 function galleryImagesPane(){
- const tile=key=>`<figure class="gallery-sleeve"><div class="gallery-sleeve-art"><img src="${sleeveImage(content,key)}" alt="" loading="lazy" decoding="async"></div><figcaption>${esc(sleeveName(content,key))}</figcaption></figure>`;
- return `<section class="gallery-section"><h3>Duelist sleeves</h3><div class="gallery-sleeves">${(content.playable||[]).map(tile).join('')}</div></section><section class="gallery-section"><h3>Card sleeves</h3><div class="gallery-sleeves">${(content.cardSleeves||[]).map(s=>tile(s.id)).join('')}</div></section>`;
+ const section=(title,body)=>`<section class="gallery-section"><h3>${esc(title)}</h3>${body}</section>`;
+ const pictures=(list,kind)=>`<div class="gallery-${kind}s">${list.map(p=>`<figure class="gallery-${kind}"><div class="gallery-${kind}-art"><img src="${esc(p.src)}" alt="" loading="lazy" decoding="async"></div><figcaption>${esc(p.name)}</figcaption></figure>`).join('')}</div>`;
+ if(gallerySub.images==='sleeves'){
+  const tile=key=>`<figure class="gallery-sleeve"><div class="gallery-sleeve-art"><img src="${sleeveImage(content,key)}" alt="" loading="lazy" decoding="async"></div><figcaption>${esc(sleeveName(content,key))}</figcaption></figure>`;
+  return section('Duelist sleeves',`<div class="gallery-sleeves">${(content.playable||[]).map(tile).join('')}</div>`)+section('Card sleeves',`<div class="gallery-sleeves">${(content.cardSleeves||[]).map(s=>tile(s.id)).join('')}</div>`);
+ }
+ if(gallerySub.images==='backgrounds'){const g=galleryBackgroundGroups(content,duelScenes);return section('Duel backgrounds',pictures(g.duel,'backdrop'))+section('Character backgrounds',pictures(g.characters,'backdrop'))}
+ const g=galleryPortraitGroups(content);
+ return section('Characters',pictures(g.characters,'portrait'))+section('Opponents',g.tiers.map(([tier,list])=>`<h4>${esc(tier)}</h4>${pictures(list,'portrait')}`).join(''))+section('Other',pictures(g.others,'portrait'));
 }
-function renderGallery(){if(!state.profile.gallery_unlocked){go('title');return}const tabs=[['audio','Audio'],['images','Images']];shell('Gallery',`<div class="gallery-page"><nav class="gallery-tabs" role="tablist" aria-label="Gallery sections">${tabs.map(([k,label])=>`<button type="button" role="tab" data-do="gallery-tab" data-tab="${k}" aria-selected="${k===galleryTab}" class="${k===galleryTab?'active':''}">${esc(label)}</button>`).join('')}</nav><div class="scroll gallery-pane" role="tabpanel">${galleryTab==='images'?galleryImagesPane():galleryAudioPane()}</div></div>`,'','gallery-screen')}
+function renderGallery(){if(!state.profile.gallery_unlocked){go('title');return}const tabs=[['audio','Audio'],['images','Images']];shell('Gallery',`<div class="gallery-page"><nav class="gallery-tabs" role="tablist" aria-label="Gallery sections">${tabs.map(([k,label])=>`<button type="button" role="tab" data-do="gallery-tab" data-tab="${k}" aria-selected="${k===galleryTab}" class="${k===galleryTab?'active':''}">${esc(label)}</button>`).join('')}</nav><div class="scroll gallery-pane" role="tabpanel"><nav class="duel-set-tabs gallery-subtabs" role="tablist" aria-label="Gallery categories">${GALLERY_SUBTABS[galleryTab].map(([k,label])=>`<button type="button" role="tab" data-do="gallery-sub" data-sub="${k}" aria-selected="${k===gallerySub[galleryTab]}" class="${k===gallerySub[galleryTab]?'active':''}">${esc(label)}</button>`).join('')}</nav>${galleryTab==='images'?galleryImagesPane():galleryAudioPane()}</div></div>`,'','gallery-screen')}
 function syncGalleryPlaying(){if(screen!=='gallery')return;for(const b of app.querySelectorAll('[data-do="gallery-music"]'))b.setAttribute('aria-pressed',String(b.dataset.track===galleryTrack));for(const b of app.querySelectorAll('[data-do="gallery-voice"]'))b.setAttribute('aria-pressed',String(b.dataset.path===galleryVoicePath))}
 function stopGalleryVoice(){galleryVoice?.pause();galleryVoicePath='';syncGalleryPlaying()}
 function playGalleryVoice(path){
@@ -1356,6 +1396,7 @@ document.addEventListener('change',async e=>{if(!e.target.matches('[data-deck-co
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-deck-traits-toggle]'))return;state.settings.deckTraitCounts=e.target.checked;await command('settings',state.settings);if(screen==='draft')renderDraft()});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-deck-split-toggle]'))return;state.settings.deckSplit=e.target.checked;state.settings.deckSplitSet=true;applyDisplayOptions(state.settings);await command('settings',state.settings)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-auto-pick-single]'))return;state.settings.autoPickSingle=e.target.checked;await command('settings',state.settings)});
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-online-chat-setting]'))return;state.settings.onlineChat=e.target.checked;if(!e.target.checked)setChatPlace(null);else if(tagUI)syncOnlineChat(tagUI);await command('settings',state.settings)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-auto-placement]'))return;state.settings.autoPlacement=e.target.checked;state.settings.autoPlacementSet=true;await command('settings',state.settings)});
 // Auto-Placement (2026-11-06): summoning, setting or activating a card picks its zone the way the CPU does. Only plain
 // placements on your own side; zones on the opponent's side and zones to disable are still chosen by hand.
@@ -1452,7 +1493,7 @@ const displaySettings=()=>orientationSetting()+settingToggle('Notch Space','Keep
 const cpuDelay=()=>Math.max(0,Math.min(1000,Number(state?.settings?.cpuDelay)||0));globalThis.shadowCpuDelay=cpuDelay;
 function cpuDelaySetting(){return settingSlider('CPU Action Delay','Extra wait before each CPU action.','cpu-delay',cpuDelay(),0,1000,50,' ms')}
 function manualResponseWindowSetting(){const value=Math.max(0,Math.min(2000,Number(state.settings.manualResponseWindow??200)||0));return settingSlider('Response Window','Time to chain on the opponent’s turn.','manual-response-window',value,0,2000,50,' ms')}
-function gameplaySettings(){return settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Input','Turn off to ignore gamepads and controllers.','data-pad-input',padInputOn())+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+manualResponseWindowSetting()+cpuDelaySetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
+function gameplaySettings(){return settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Input','Turn off to ignore gamepads and controllers.','data-pad-input',padInputOn())+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+settingToggle('Online chat','The chat button in Tag, Draft Duels and Ultimate Collector rooms. Off hides it and ignores incoming messages.','data-online-chat-setting',state.settings.onlineChat!==false)+manualResponseWindowSetting()+cpuDelaySetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
 // Frame cap (2026-11-09): frame-cap.js, at most 120 frames a second; lower caps use less power.
 const fpsCapValue=()=>Math.max(30,Math.min(120,Math.round((Number(state.settings.fpsCap)||120)/10)*10));
 function duelBackgroundSetting(){return settingSlider('FPS Cap','Lower uses less power.','fps-cap',fpsCapValue(),30,120,10,' FPS')+settingToggle('Performance Mode','Fewer decorative effects.','data-performance-mode',state.settings.performanceMode)+settingToggle('Simple Backgrounds','Uses less battery.','data-simple-backgrounds',state.settings.simpleBackgrounds)+settingToggle('Compatibility Mode','Fixes flickering in some browsers.','data-compatibility-mode',compatibilityEnabled())}
@@ -1663,7 +1704,7 @@ async function startSandbox(setup){
   sandbox={saved,run,setup};state={...saved,run};
   coinMilestones.delete(engine);coinProgress.delete(engine);duelAnimations.delete(engine);summonMusic.delete(engine);
   const main=shuffleCPUMainDecks(setup.decks,seed);
-  const lps=setup.destiny?.lp||[8000,8000];snapshot=engine.start(main[0],main[1],lps[0],lps[1],relics.draw,seed,setup.decks[0].extra,setup.decks[1].extra,relics.passives+(setup.destiny?.passives?'\n'+setup.destiny.passives:''),relics.enemyDraw);
+  const lps=setup.destiny?.lp||[8000,8000];engine.humanSeats=[0];snapshot=engine.start(main[0],main[1],lps[0],lps[1],relics.draw,seed,setup.decks[0].extra,setup.decks[1].extra,relics.passives+(setup.destiny?.passives?'\n'+setup.destiny.passives:''),relics.enemyDraw);
   // Free Duels are never stored as replays, but keep the record in memory so Flag behaviour can attach it (MAGIKYLE, Discord
   // 2026-11-28). replays.js saveRecording skips a record marked noStore.
   if(engine.replayRecord)engine.replayRecord.noStore=true;
@@ -1708,7 +1749,7 @@ async function startDuel(resume=false,opponent=null){busy=true;app.innerHTML=`<s
 
  if(!engine)engine=await new MobileDuel([...content.cards,...content.tokenCards]).init();else engine.destroy();prepareEngine(engine);const d=state.run.mobile_duel;if(!d)throw Error('No resumable mobile duel.');
 
- coinMilestones.delete(engine);coinProgress.delete(engine);duelAnimations.delete(engine);if(!resume)summonMusic.delete(engine);snapshot=engine.start(d.deck,d.enemy,d.lp,d.enemyLP,d.draw,d.seed,d.extra,d.enemyExtra,d.passives,d.enemyDraw??5);if(engine.replayRecord)engine.replayRecord.meta={started_at:state.run.started_at,character:state.run.character,loop:(state.run.loop||0)+1,duel:(state.run.round||0)+1,opponent:state.run.duel?.opponent??state.run.opponent};
+ coinMilestones.delete(engine);coinProgress.delete(engine);duelAnimations.delete(engine);if(!resume)summonMusic.delete(engine);engine.humanSeats=[0];snapshot=engine.start(d.deck,d.enemy,d.lp,d.enemyLP,d.draw,d.seed,d.extra,d.enemyExtra,d.passives,d.enemyDraw??5);if(engine.replayRecord)engine.replayRecord.meta={started_at:state.run.started_at,character:state.run.character,loop:(state.run.loop||0)+1,duel:(state.run.round||0)+1,opponent:state.run.duel?.opponent??state.run.opponent};
 
  if(resume)for(const r of d.responses)snapshot=engine.respond(decode(r));
 
@@ -1923,7 +1964,7 @@ function zone(c,player,loc,seq,col,row,label=''){const m=engine.pending,isPlace=
  const known=c&&(player===0||!!(c.position&5)||!!engine.knownFieldCard?.(0,{...c,controller:player,location:loc,sequence:seq})),hidden=c&&!(c.position&5),mon=loc===L.MZONE;const attack=c&&legalCardActions(player,loc,seq,c.code).some(a=>a.response.type===R.SELECT_BATTLECMD&&a.response.action===B.SELECT_BATTLE);
 
  const locked=!c&&!option&&((snapshot?.players?.[player]?.locked||0)>>(loc===L.MZONE?seq:8+seq))&1;
- return `<button class="zone ${player?'enemy':''} ${!c?'empty':''}${locked?' locked-zone':''} ${loc===L.SZONE&&seq===5?'field-spell-zone':''} ${mon&&c&&(c.position&12)?'defense':''} ${option||target?'selectable':''}${attack?' can-attack':''} ${target&&pickSet.has(target.i)?'target-picked':''}" style="grid-column:${col};grid-row:${row}" data-zone="${player},${loc},${seq}"${locked?' title="Locked zone"':''} ${target?`data-field-target="${target.i}"`:''} ${known?`data-code="${c.code}" data-preview="${c.code}"`:''}${known&&!hidden?` data-frame="${cardFrame(c.code)}"`:''}>${c?`<img src="${hidden?fieldBack(c,player,loc,seq):image(c.code)}" alt="${known?esc(card(c.code)?.name):'Face-down card'}">`:loc===L.SZONE&&seq===5?'<span class="field-spell-icon" aria-hidden="true"></span>':esc(label||'')}${known&&mon&&!hidden?`<span class="power"><b data-stat="attack" data-value="${c.attack}" class="${c.attack>(card(c.code)?.atk??c.attack)?'stat-up':c.attack<(card(c.code)?.atk??c.attack)?'stat-down':''}">${c.attack}</b> / <b data-stat="defense" data-value="${c.defense}">${c.defense}</b></span>`:''}${known&&!hidden?cardCountersMarkup(c):''}${known&&mon?levelChangeMarkup(c):''}${attack?'<span class="sword" role="img" aria-label="Can attack" title="Can attack"></span>':''}</button>`;
+ return `<button class="zone ${player?'enemy':''} ${!c?'empty':''}${locked?' locked-zone':''} ${loc===L.SZONE&&seq===5?'field-spell-zone':''} ${mon&&c&&(c.position&12)?'defense':''} ${option||target?'selectable':''}${attack?' can-attack':''} ${target&&pickSet.has(target.i)?'target-picked':''}" style="grid-column:${col};grid-row:${row}" data-zone="${player},${loc},${seq}"${locked?' title="Locked zone"':''} ${target?`data-field-target="${target.i}"`:''} ${known?`data-code="${c.code}" data-preview="${c.code}"`:''}${known&&!hidden?` data-frame="${cardFrame(c.code)}"`:''}>${c?`<img src="${hidden?fieldBack(c,player,loc,seq):image(c.code)}" alt="${known?esc(card(c.code)?.name):'Face-down card'}">`:loc===L.SZONE&&seq===5?'<span class="field-spell-icon" aria-hidden="true"></span>':esc(label||'')}${known&&mon&&!hidden?`<span class="power"><b data-stat="attack" data-value="${c.attack}" class="${c.attack>(card(c.code)?.atk??c.attack)?'stat-up':c.attack<(card(c.code)?.atk??c.attack)?'stat-down':''}">${statText(c.attack)}</b> / <b data-stat="defense" data-value="${c.defense}">${statText(c.defense)}</b></span>`:''}${known&&!hidden?cardCountersMarkup(c):''}${known&&mon?levelChangeMarkup(c):''}${attack?'<span class="sword" role="img" aria-label="Can attack" title="Can attack"></span>':''}</button>`;
 
 }
 
@@ -1995,9 +2036,9 @@ function renderDuel(){if(!snapshot)return;attackDrag.afterRender();handDrag.afte
 
  rows.push(`<button id="chain-toggle" data-do="toggle-chain" class="chain-control ${(!heldAlwaysChain&&(rightClickNoChain||chainMode==='never'))?'chain-disabled':!heldAlwaysChain&&!rightClickNoChain&&chainMode==='sometimes'?'chain-sometimes':''}" aria-label="Chain prompts" aria-pressed="${heldAlwaysChain?'true':rightClickNoChain?'false':chainMode==='sometimes'?'mixed':chainMode==='always'}" title="${chainLabel()}" style="grid-column:9;grid-row:5"><img src="textures/chain.png" alt=""><span>${chainLabel()}</span></button>`);
 
- rows.push(`<div class="phases">${phases.map(([n,label])=>`<button data-phase="${n}" class="${(n===8?s.phase>=8&&s.phase<256:s.phase===n)?'active':''}" ${phaseAction(n)?'':'disabled'}>${label}</button>`).join('')}${selectionEntries(m).length&&!attackTargetSelection(m)&&selectionEntries(m).every(x=>boardEntry(x.c))?fieldSelectionControls(m):''}${attackTargetSelection(m)&&m.can_cancel?duelCancel('Cancel attack','cancel-target'):''}</div>`);
+ rows.push(`<div class="phases">${phases.map(([n,label])=>`<button data-phase="${n}" class="${(n===8?s.phase>=8&&s.phase<256:s.phase===n)?'active':''}" ${phaseAction(n)?'':'disabled'}>${label}</button>`).join('')}${selectionEntries(m).length&&!attackTargetSelection(m)&&selectionEntries(m).every(x=>boardEntry(x.c))?fieldSelectionControls(m):''}${attackTargetSelection(m)&&m.can_cancel&&!attackDrag.owesTarget?duelCancel('Cancel attack','cancel-target'):''}</div>`);
 
-renderDuelDOM(app,`<div class="duel"><aside class="inspection">${previewMarkup()}</aside><div class="portrait-relics">${duelCurseMarkup()}${relicIndicatorMarkup()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37+7)%100}%;--y:${(i*19+3)%100}%;--delay:-${(i*1.7).toFixed(2)}s;--duration:${10+i%6}s;--mote-steps:${2*(10+i%6)}"></i>`).join('')}</div><div class="lpbar"><div class="life"><strong>${lpText(s.lp[0])}</strong><span>${esc(own.name)}</span></div><div class="turn">TURN<b>${displayTurn}</b>${finalCountdownChips()}</div><div class="life enemy"><span>${r.encore_active&&!angryGrandpa(r)?'World Champion':esc(opponent.name)}</span><strong>${lpText(s.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${s.players[1].hand.map(c=>engine.handRevealed?.(0,c)?`<button data-inspect="${c.code}" aria-label="Inspect revealed card"><img src="${image(c.code)}" alt="${esc(engine.name(c.code))}"></button>`:`<img src="${enemyBack}" alt="Hidden card">`).join('')}</div><img class="field-character" src="assets/${opponent.sprite}">${r.fallen_routes?.[r.opponent]?'<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>':''}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join('')}</div></div>${promptMarkup(m)}<div class="hand"${handStyle}>${s.players[0].hand.map((c,i)=>{if(!c)return '';const target=selectionEntries(m).find(x=>handEntry(x.c)&&x.c.sequence===i);return `<button data-hand="${i}" ${target?`data-field-target="${target.i}" class="selectable${pickSet.has(target.i)?' target-picked':''}"`:''} data-code="${c.code}" data-preview="${c.code}" data-frame="${cardFrame(c.code)}"><img src="${image(c.code)}" alt="${esc(card(c.code)?.name)}">${levelChangeMarkup(c)}${engine.misprintedHands?.[0]?.has(i)?`<span class="hand-misprint" aria-label="Misprinted card">Misprint · ${c.attack} / ${c.defense}</span>`:''}</button>`}).join('')}</div><div class="duel-tools duel-tools-left">${relicIndicatorMarkup()}</div><div class="duel-tools duel-tools-right">${tagUI?`<span class="duel-room-code" aria-label="Room code">${esc(tagUI.session?.code||'')}</span>`:''}${cheatVisible()?cheatButton():''}${squareBtn('Log','log',logBoxIcon,'duel-log-button')}${squareBtn('Options','duel-options',navigationIcons.settings,'duel-options-button')}</div></section></div>`);
+renderDuelDOM(app,`<div class="duel"><aside class="inspection">${previewMarkup()}</aside><div class="portrait-relics">${duelCurseMarkup()}${relicIndicatorMarkup()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37+7)%100}%;--y:${(i*19+3)%100}%;--delay:-${(i*1.7).toFixed(2)}s;--duration:${10+i%6}s;--mote-steps:${2*(10+i%6)}"></i>`).join('')}</div><div class="lpbar"><div class="life"><strong>${lpText(s.lp[0])}</strong><span>${esc(own.name)}</span></div><div class="turn">TURN<b>${displayTurn}</b>${finalCountdownChips()}</div><div class="life enemy"><span>${r.encore_active&&!angryGrandpa(r)?'World Champion':esc(opponent.name)}</span><strong>${lpText(s.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${s.players[1].hand.map(c=>engine.handRevealed?.(0,c)?`<button data-inspect="${c.code}" aria-label="Inspect revealed card"><img src="${image(c.code)}" alt="${esc(engine.name(c.code))}"></button>`:`<img src="${enemyBack}" alt="Hidden card">`).join('')}</div><img class="field-character" src="assets/${opponent.sprite}">${r.fallen_routes?.[r.opponent]?'<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>':''}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join('')}</div></div>${promptMarkup(m)}<div class="hand"${handStyle}>${s.players[0].hand.map((c,i)=>{if(!c)return '';const target=selectionEntries(m).find(x=>handEntry(x.c)&&x.c.sequence===i);return `<button data-hand="${i}" ${target?`data-field-target="${target.i}" class="selectable${pickSet.has(target.i)?' target-picked':''}"`:''} data-code="${c.code}" data-preview="${c.code}" data-frame="${cardFrame(c.code)}"><img src="${image(c.code)}" alt="${esc(card(c.code)?.name)}">${levelChangeMarkup(c)}${engine.misprintedHands?.[0]?.has(i)?`<span class="hand-misprint" aria-label="Misprinted card">Misprint · ${statText(c.attack)} / ${statText(c.defense)}</span>`:''}</button>`}).join('')}</div><div class="duel-tools duel-tools-left">${relicIndicatorMarkup()}</div><div class="duel-tools duel-tools-right">${tagUI?`<span class="duel-room-code" aria-label="Room code">${esc(tagUI.session?.code||'')}</span>`:''}${cheatVisible()?cheatButton():''}${tagUI?(syncOnlineChat(tagUI),chatDuelButton()):''}${squareBtn('Log','log',logBoxIcon,'duel-log-button')}${squareBtn('Options','duel-options',navigationIcons.settings,'duel-options-button')}</div></section></div>`);
 
  if(m?.type===M.SELECT_CHAIN&&m.player===0&&m!==chainBuzzed&&offerChain(m)){chainBuzzed=m;juice.buzz(25)}
 
@@ -2070,7 +2111,7 @@ async function playFusionSummonAnimation(cue,field,owner){
   materials.forEach((code,index)=>{
    const angle=360*index/materials.length-90,cardEl=document.createElement('img');
     cardEl.alt='Fusion material';cardEl.src=code?image(code):'assets/card-back.jpg';
-   Object.assign(cardEl.style,{position:'absolute',left:'50%',top:'50%',width:width+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid #e2c77e',borderRadius:'5px',boxShadow:'0 8px 22px #000b',backfaceVisibility:'hidden',transformOrigin:'center'});
+   Object.assign(cardEl.style,{position:'absolute',left:'50%',top:'50%',width:width+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid transparent',borderRadius:'5px',boxShadow:'0 8px 22px #000b',backfaceVisibility:'hidden',transformOrigin:'center'});
    overlay.append(cardEl);
     const anim=cardEl.animate(reduced?[
      {opacity:0,transform:materialTransform(angle,1),offset:0},
@@ -2094,7 +2135,7 @@ async function playFusionSummonAnimation(cue,field,owner){
    animations.push(flash.animate(reduced?[{opacity:0,offset:0},{opacity:0,offset:.48},{opacity:1,offset:.55},{opacity:.35,offset:.63},{opacity:0,offset:1}]:[{opacity:0,offset:0},{opacity:0,offset:.77},{opacity:1,offset:.80},{opacity:.42,offset:.84},{opacity:0,offset:1}],{duration:span,easing:'ease-out',fill:'both'}));
   const result=document.createElement('img');
   result.alt='Fusion Monster';result.src=image(cue.code);
-  Object.assign(result.style,{position:'absolute',left:'50%',top:'50%',width:Math.min(width*1.28,145)+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid #e2c77e',borderRadius:'6px',boxShadow:'0 0 38px #83edffcc,0 12px 28px #000c',opacity:0,backfaceVisibility:'hidden',transformOrigin:'center'});
+  Object.assign(result.style,{position:'absolute',left:'50%',top:'50%',width:Math.min(width*1.28,145)+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid transparent',borderRadius:'6px',boxShadow:'0 0 38px #83edffcc,0 12px 28px #000c',opacity:0,backfaceVisibility:'hidden',transformOrigin:'center'});
   overlay.append(result);
    // Compatibility mode reveals the result flat: no 3D turn (Firefox flicker).
    const flip=deg=>compatibilityEnabled()?'':` rotateY(${deg}deg)`;
@@ -2213,6 +2254,8 @@ async function playDuelCue(cue,{field,playerAction,quick=false,owner,legendarySh
   return true;
  }
  if(cue.kind==='summon'&&await legendaryCutIn(cue.code,field,owner,reduced)){legendaryShown.add(cue.code);return true}
+ // Secret (time-wizard-growth.js): the shopkeeper's giggle, on the device of the player it happened to.
+ if(cue.kind==='giggle'){if(cue.player===0)playUISound('shopkeeper-laugh.mp3',{spoken:true});return true}
  if(cue.kind==='relic'){if(onceRelic(cue.relic)&&!relicUsed(cue.relic)){markRelicUsed(cue.relic);const info=content.artifactInfo?.[cue.relic];if(info&&!relicUsedSet().has('ask:'+cue.relic))await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}pulseRelic(app,cue.relic);return true}
  if(cue.kind==='relic-ask'){relicUsedSet().add('ask:'+cue.relic);const info=content.artifactInfo?.[cue.relic];if(info)await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced});return true}
  if(cue.kind==='chain')return playChainCue(cue,{field,owner,motion});
@@ -2278,7 +2321,7 @@ async function playChainCue(cue,{field,owner,motion}){
 // (juice.js), which finishDuelAnimations waits for.
 function playLifeCue(cue,{field,owner,motion,lethal=false}){
  const damage=cue.amount<0?-cue.amount:0,tier=damage?juice.damageTier(damage):0,perfect=lethal||cue.player===1&&damage>0&&damage===cue.before;
- const el=document.createElement('div');el.className='float-lp '+(cue.player?'enemy ':'')+(cue.amount>0?'heal':'');el.textContent=(cue.amount>0?'+':'')+cue.amount;juice.scaleNumber(el,Math.abs(cue.amount),cue.amount>0);
+ const el=document.createElement('div');el.className='float-lp '+(cue.player?'enemy ':'')+(cue.amount>0?'heal':'');el.textContent=cue.amount<0?'-'+statText(-cue.amount):(cue.amount>0?'+':'')+cue.amount;juice.scaleNumber(el,Math.abs(cue.amount),cue.amount>0);
  pulseDuelLP(cue.player,owner);duelSfx.cue(cue);
  const life=document.querySelector(cue.player===1?'.lpbar .life.enemy':'.lpbar .life:not(.enemy)');
  if(life&&!motion.reduced)trackMotion(owner,lifeImpact(life,field,{player:cue.player,heal:cue.amount>0,heavy:lethal||!!cue.directDamage||cue.amount<=-2000,lite:motion.lite||!!cue.cost&&!lethal}));
@@ -2333,7 +2376,7 @@ async function playBoardCue(cue,{field,playerAction,quick,owner,motion}){
    const a=pageRect(source),b=pageRect(target),x=a.x+a.width/2,y=a.y+a.height/2,dx=b.x+b.width/2-x,dy=b.y+b.height/2-y,strike=Math.min(650,pace);
    // The streak now spans the attack window instead of being cut at its brightest.
    beam=document.createElement('div');beam.className='attack-beam';Object.assign(beam.style,{left:x+'px',top:y+'px',width:Math.hypot(dx,dy)+'px',transform:`rotate(${Math.atan2(dy,dx)}rad)`,animationDuration:strike+'ms'});document.body.append(beam);
-   cueAnimations.push(source.animate(compatibilityEnabled()?[{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 26px #ffd06b'},{boxShadow:'0 0 0 transparent'}]:[{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],strike),target.animate([{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 35px #ff593b'},{boxShadow:'0 0 0 transparent'}],Math.min(750,pace)));
+   cueAnimations.push(source.animate(compatibilityEnabled()?[{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 26px #2fd0ff'},{boxShadow:'0 0 0 transparent'}]:[{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],strike),target.animate([{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 35px #ff593b'},{boxShadow:'0 0 0 transparent'}],Math.min(750,pace)));
    trackMotion(owner,attackStrike(source,target,{duration:strike,...motion}));
   }
  }
@@ -3022,7 +3065,7 @@ if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);retur
 
  if(a==='sell-relic'){const fromShopRelics=screen==='shop'&&!!el.closest('.relic-ledger,.relic-card');if(!fromShopRelics)return;const result=await command('sell-relic',el.dataset.relic);shopSelection.clear();renderShop();dialog('Run relics',relicLedgerMarkup());toast(`Sold ${content.artifacts[result.relic]?.[0]||'relic'} for ${result.coins} coins.`);return}
 
- if(a==='shop-reroll'){busy=true;try{const previous=juice.shopArt(app);await command('shop-reroll');shopSelection.clear();renderShop();if(!juice.reroll(app,previous))playRerollSound();keeperTalk.say('reroll')}finally{busy=false}return}if(a==='shopkeeper-secret')return shopkeeperSecret();if(a==='copycat-secret'){return copycatSecret()}if(a==='gallery'){go('gallery');return}if(a==='gallery-tab'){galleryTab=el.dataset.tab==='images'?'images':'audio';renderGallery();return}if(a==='gallery-music'){galleryTrack=galleryTrack===el.dataset.track?null:el.dataset.track;track(screenMusic());syncGalleryPlaying();return}if(a==='gallery-voice'){playGalleryVoice(el.dataset.path);return}
+ if(a==='shop-reroll'){busy=true;try{const previous=juice.shopArt(app);await command('shop-reroll');shopSelection.clear();renderShop();if(!juice.reroll(app,previous))playRerollSound();keeperTalk.say('reroll')}finally{busy=false}return}if(a==='shopkeeper-secret')return shopkeeperSecret();if(a==='copycat-secret'){return copycatSecret()}if(a==='gallery'){go('gallery');return}if(a==='gallery-tab'){galleryTab=el.dataset.tab==='images'?'images':'audio';renderGallery();return}if(a==='gallery-sub'){if(GALLERY_SUBTABS[galleryTab].some(([k])=>k===el.dataset.sub))gallerySub[galleryTab]=el.dataset.sub;renderGallery();return}if(a==='gallery-music'){galleryTrack=galleryTrack===el.dataset.track?null:el.dataset.track;track(screenMusic());syncGalleryPlaying();return}if(a==='gallery-voice'){playGalleryVoice(el.dataset.path);return}
 
  if(a==='choose-variant'){selectedVariants[selected]=+el.dataset.variant;renderCharacters();return}if(a==='levels'){levelMenu();return}if(a==='choose-level'){await command('remember-level',{character:selected,level:+el.dataset.level});selectedLevels[selected]=rememberedLevel(state.profile,selected);modal.close();renderCharacters();return}
  if(a==='cheat-panel'){openCheatPanel();return}
@@ -3501,7 +3544,7 @@ async function openTag(){
 
  tagUI=new TagUI({spinOff,onRunMark:keepRunMark,randomCards:{add:addDraftRandomCards,prepare:prepareEngine,draw:drawInBackground},sleeve:()=>chosenSleeve(state.settings,state.profile,content),sound:duelSound,tickSound:slotTickSound,stopTick:()=>slotTick.pause(),root:app,content,profile:state.profile,backend:desktopToken?desktopRPC:command,image,inspect,inspectPack,dialog,showRewards:showVictoryReceipt,showScorecard:()=>action('scorecard'),openPacks:presentPacks,onGoldenCards:offerGoldenCards,
 
- onView:view=>{sendSavedTagMarks(view);const duelEnded=tagCloudPhase==='duel'&&view.phase!=='duel';tagCloudPhase=view.phase;if(duelEnded)void command('tag-profile',view.profile).then(()=>persist(true)).then(()=>deviceBackup.saveNow()).catch(error=>console.warn('Post-duel backup:',error.message));observeTagStats(view);state={...state,run:view.run,profile:view.profile};closeStaleTypeChoice(modal,view.run);rewardPresentation?.refresh();track(view.phase==='duel'?(summonMusic.get(engine)||(view.duel?.mode==='pvp'?'champion':((view.run.round||0)+1)%3===0?'boss':'duel')):view.phase==='shop'?'shop':view.phase==='complete'?'victory':view.phase==='gameover'?'defeat':view.phase==='draft'?'draft':'characters');if(view.phase!=='duel'){document.querySelectorAll('.float-lp,.float-coins,.victory-settlement,.moving-card,.attack-beam,.duel-cue,.coin-toss,.dice-toss').forEach(el=>el.remove());screen='tag';engine=null;snapshot=null;if(desktopToken)desktopRPC('native-stop').catch(console.error)}},
+ onView:view=>{sendSavedTagMarks(view);const duelEnded=tagCloudPhase==='duel'&&view.phase!=='duel';tagCloudPhase=view.phase;if(duelEnded)void command('tag-profile',view.profile).then(()=>persist(true)).then(()=>deviceBackup.saveNow()).catch(error=>console.warn('Post-duel backup:',error.message));observeTagStats(view);state={...state,run:view.run,profile:view.profile};closeStaleTypeChoice(modal,view.run);rewardPresentation?.refresh();track(view.phase==='duel'?(activeSummonMusic()||(view.duel?.mode==='pvp'?'champion':((view.run.round||0)+1)%3===0?'boss':'duel')):view.phase==='shop'?'shop':view.phase==='complete'?'victory':view.phase==='gameover'?'defeat':view.phase==='draft'?'draft':'characters');if(view.phase!=='duel'){document.querySelectorAll('.float-lp,.float-coins,.victory-settlement,.moving-card,.attack-beam,.duel-cue,.coin-toss,.dice-toss').forEach(el=>el.remove());screen='tag';engine=null;snapshot=null;if(desktopToken)desktopRPC('native-stop').catch(console.error)}},
 
  onDuel:(s,cues)=>{tagDuelQueue=tagDuelQueue.then(async()=>{if(!s.finished)tagFinalePlayed=false;await showTagDuel(s,cues);if(isCardWin(s.finished)&&!tagFinalePlayed){tagFinalePlayed=true;clearTimeout(aiTimer);removeActions();if(modal.open)modal.close();await playCardWin(s.finished)}}).catch(error=>toast(error.message));return tagDuelQueue;},
 
@@ -3563,7 +3606,7 @@ function duelBetsAudio(){let saveTimer=0;const save=()=>{clearTimeout(saveTimer)
  return {get:k=>k==='mute'?!(state.settings.master??100):state.settings[k],set(k,v){const s=state.settings;if(k==='mute'){if(v){if(s.master??100)try{localStorage.setItem('ygo-duel-bets-unmute',String(s.master??100))}catch{}s.master=0}else s.master=Number(localStorage.getItem('ygo-duel-bets-unmute'))||100}else s[k]=Math.max(0,Math.min(100,Number(v)||0));track(screenMusic());save()}}}
 // Every minute in Shadow Betting: the game's cloud save, which carries the minigame's save (device-backup.js EXTRAS).
 // Nothing is sent when nothing changed (the backup client compares fingerprints) or when cloud save is off.
-function duelBetsCloud(){void persist(true).then(()=>deviceBackup.saveNow()).catch(()=>{})}
+function duelBetsCloud(){void persist(true).then(()=>deviceBackup.saveNow()).catch(()=>{});void sbLinkSync({adopt:null})}
 // Destiny Duels in the Free Duel screen (user, 2026-11-30 hotfix): Shadow Betting hands over its two duelists, their decks for
 // that tier and their upgrades; when the duel ends Shadow Betting reopens and settles the bet (idle-bets.js settleDestiny).
 function startDestinyDuel({characters,decks,passives='',lp=[8000,8000],record}){duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;return startSandbox({characters,decks,relics:[[],[]],destiny:{passives,lp,record}})}
@@ -3571,10 +3614,15 @@ async function openDuelBets(extra={}){
  if(duelBets&&screen==='duel-bets')return;
  screen='duel-bets';clearTimeout(aiTimer);duelBetsFrenzy=false;track(screenMusic());
  const hasBundledCPUDecks=Object.keys(content.cpuWatchDecks||{}).length>0&&Object.keys(content.cpuWatchOpponents||{}).length>0;const catalog=hasBundledCPUDecks?{cpuWatchDecks:content.cpuWatchDecks,cpuWatchOpponents:content.cpuWatchOpponents}:await command('cpu-catalog');if(screen!=='duel-bets')return;
+ if(!SB_MODE&&!extra.destinyResult&&deviceSync.link){let gate=true;await Promise.race([sbLinkSync({adopt:()=>gate&&!duelBets}),new Promise(r=>setTimeout(r,4000))]);gate=false;if(screen!=='duel-bets')return}
  const {DuelBets}=await import('./idle-bets.js');if(screen!=='duel-bets')return;
+ // debug: Infinite money in Shadow Betting's Settings while the secret cheat mode is on (user, 2026-12-01). onLifetime: the
+ // Solid Gold card sleeve (100T earned in Shadow Betting, sleeve_progress.shadow_betting); the standalone has no sleeves.
  duelBets=new DuelBets({root:app,content,catalog,volume:()=>(state.settings.sound||0)/100,audio:duelBetsAudio(),onMinute:duelBetsCloud,language:currentLanguage,onFrenzy:duelBetsCheer,onDestinyDuel:startDestinyDuel,
+  debug:!!state.profile?.cheat_mode,onLifetime:SB_MODE?null:lifetime=>command('sleeve-shadow-betting',{lifetime}),
   ...(SB_MODE?{...standaloneOptions({LANGUAGES,setLanguage,currentLanguage}),onFreeDuels:()=>{duelBets=null;void openSandbox()}}:{}),...extra,
-  onExit:SB_MODE?null:()=>{duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;go('title')}});
+  saveInfo:SB_MODE?null:()=>({cloud:deviceBackup.isEnabled(),linked:!!deviceSync.link}),
+  onExit:SB_MODE?null:()=>{duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;void sbLinkSync({adopt:null});go('title')}});
 }
 async function openCPU(){
 
@@ -3675,7 +3723,7 @@ function ownedRelicCard(id,allowSell=true){const cursed=(state.run?.cursed_artif
 function relicLedgerMarkup(only=null,allowSell=true,curses=screen!=='duel',pick=null){if(only)return ownedRelicCard(only,allowSell);const r=state.run||{};return relicLedger(content,ownedRelics(),{curses:curses&&r.challenge_level>=6?permanentCurseEntries(content,r.persistent_curses,key=>curseDescription(content,key,r.challenge_level)):[],intro:`Permanent run relics · ${relicNegated()?'Relic Seal negates all duel effects until this duel ends.':relicSealPartial()?'Relic Seal negates half of your relics until this duel ends.':'Effects apply when their listed conditions are met.'}`,cards:id=>ownedRelicCard(id,allowSell),counts:relicCopies,negated:relicNegated(),level:state.run?r.challenge_level??0:null,pick})}
 
 // Each sentence is its own text run, so the interface languages translate them (prompt audit, 2026-11-18).
-function liveCardDetails(code){if(screen!=='duel'||!snapshot)return '';const rows=[];for(let p=0;p<2;p++)snapshot.players[p].monsters.forEach((c,i)=>{if(!c||c.code!==code||p===1&&!(c.position&5))return;const base=card(code);const delta=c.attack-Math.max(0,base.atk);const defenseDelta=c.defense-Math.max(0,base.defense);const attacking=engine.pending?.player===p&&engine.pending?.type===M.SELECT_BATTLECMD;const available=attacking&&engine.pending.attacks?.some(x=>x.sequence===i);rows.push(`<p class="live-stats">${p?'Opponent':'Your'} zone ${i+1}: ATK ${c.attack} (${delta>=0?'+':''}${delta}) · DEF ${c.defense} (${defenseDelta>=0?'+':''}${defenseDelta}) versus printed stats.${c.position&12?' <span>Defense Position.</span>':''}${attacking?(available?' <span>Attack available.</span>':' <span>Cannot declare an attack right now.</span>'):''}${engine.battleProtected?.[1-p]?' <span>Opposing monsters and LP are protected by Waboku this turn.</span>':''}${p===0&&relicNegated()?' <span>Relic bonuses and penalties are negated.</span>':''}</p>`)});return rows.join('')}
+function liveCardDetails(code){if(screen!=='duel'||!snapshot)return '';const rows=[];for(let p=0;p<2;p++)snapshot.players[p].monsters.forEach((c,i)=>{if(!c||c.code!==code||p===1&&!(c.position&5))return;const base=card(code);const delta=c.attack-Math.max(0,base.atk);const defenseDelta=c.defense-Math.max(0,base.defense);const attacking=engine.pending?.player===p&&engine.pending?.type===M.SELECT_BATTLECMD;const available=attacking&&engine.pending.attacks?.some(x=>x.sequence===i);rows.push(`<p class="live-stats">${p?'Opponent':'Your'} zone ${i+1}: ATK ${statText(c.attack)} (${signedStatText(delta)}) · DEF ${statText(c.defense)} (${signedStatText(defenseDelta)}) versus printed stats.${c.position&12?' <span>Defense Position.</span>':''}${attacking?(available?' <span>Attack available.</span>':' <span>Cannot declare an attack right now.</span>'):''}${engine.battleProtected?.[1-p]?' <span>Opposing monsters and LP are protected by Waboku this turn.</span>':''}${p===0&&relicNegated()?' <span>Relic bonuses and penalties are negated.</span>':''}</p>`)});return rows.join('')}
 
 // One portrait per opponent; a stored replay of that duel (the newest 100 are kept) makes it playable.
 const replayKey=(started,character,loop,duel)=>[started,character,loop,duel].join(':');
@@ -4057,7 +4105,18 @@ function showDefeatedCollector(index){const d=defeatedCollectors[index];if(!d?.d
 
 
 
-const deviceSync=new DeviceSync(command);
+// Shadow Betting progress follows linked devices (user, 2026-11-30): idle-bets-link.js, loaded on linked devices only, after every
+// unlock sync, every minute in Shadow Betting (upload only), on leaving it and before opening it. This device's save is replaced
+// only while Shadow Betting is closed, never during one of its Destiny Duels in the Free Duel screen.
+let sbLink=null;
+const sbClosed=()=>screen!=='duel-bets'&&!duelBets&&!sandbox?.setup?.destiny;
+async function sbLinkSync({link=deviceSync.link,adopt=sbClosed}={}){
+ if(SB_MODE||!link?.group)return null;
+ try{sbLink??=(await import('./idle-bets-link.js')).createSbLink();const result=await sbLink.sync(link,{adopt});
+  // A save on the link means a linked device has Shadow Betting, so this one gets it too (older Workers drop that unlock).
+  if(result.hasSave&&state?.profile&&!state.profile.shadow_betting_unlocked)await command('device-sync-merge',{flags:['shadow_betting_unlocked']});
+  return result}catch(error){console.warn('Shadow Betting link sync',error);return null}}
+const deviceSync=new DeviceSync(command,{afterSync:link=>sbLinkSync({link})});
 
 async function showDeviceSync(message=''){
 
@@ -4066,7 +4125,7 @@ async function showDeviceSync(message=''){
  // Link ID: two devices showing different IDs are on different links (Sir Renity, 2026-11-26).
  const info=linked?`<p class="muted" data-no-i18n>${translateWith('Link ID {0} · Last sync {1}',esc(String(group).slice(0,4).toUpperCase()),esc(when))}${last?.error?`<br>${translateWith('Last error: {0}',esc(last.error))}`:''}</p>`:'';
 
- dialog('Link devices',`<p>Sync unlocked characters, completed achievements, card sleeves, challenge levels and secret unlocks. Runs, cards, Ultimate Collector duelists and device statistics stay on this device.</p>${message}<p>${linked?'This device is linked. Unlocks sync automatically while online in menus.':'Generate a code here, then enter it on your other device.'}</p>${info}${btn('Generate code','device-sync-create')}${linked?btn('Sync now','device-sync-now')+btn('Disconnect this device','device-sync-unlink'):''}<label>${linked?"Or join another device's link with its code":'Code from your other device'} <input id="device-link-code" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>${btn('Link Devices','device-sync-join')}`);
+ dialog('Link devices',`<p>Sync unlocked characters, completed achievements, card sleeves, challenge levels and secret unlocks. Runs, cards, Ultimate Collector duelists and device statistics stay on this device.</p>${state.profile?.shadow_betting_unlocked?'<p>Shadow Betting progress syncs too. The save with the most progress is kept.</p>':''}${message}<p>${linked?'This device is linked. Unlocks sync automatically while online in menus.':'Generate a code here, then enter it on your other device.'}</p>${info}${btn('Generate code','device-sync-create')}${linked?btn('Sync now','device-sync-now')+btn('Disconnect this device','device-sync-unlink'):''}<label>${linked?"Or join another device's link with its code":'Code from your other device'} <input id="device-link-code" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>${btn('Link Devices','device-sync-join')}`);
 
 }
 

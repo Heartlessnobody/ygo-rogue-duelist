@@ -22,9 +22,10 @@ for(const p of [0,1]){
  reset();put(p,L.MZONE,c('Giant Rex',L.MZONE));check(!ctx().attackAllowed(e.query(p,L.MZONE)[0],true),'Giant Rex never plans direct attacks');
  reset();no('Mind Control');put(p,L.MZONE,c('Blue-Eyes White Dragon'));put(1-p,L.MZONE,c('Battle Ox'));e.lp[1-p]=3000;yes('Mind Control');e.lp[1-p]=8000;no('Mind Control');yes('Brain Control');e.lp[p]=800;no('Brain Control');
  reset();no('Muko');e.effect={code:id('Pot of Greed'),player:1-p};yes('Muko');e.effect.player=p;no('Muko');
- // Threatening Roar (like Waboku/Negate Attack) answers a declared attack (wabokuWorthUsing), so the
- // Blue-Eyes declares a direct attack first; with no attack declared it waits.
- reset();no('Threatening Roar');e.player=1-p;e.phase=8;put(1-p,L.MZONE,c('Blue-Eyes White Dragon'));no('Threatening Roar');e.attackCard=e.query(1-p,L.MZONE)[0];yes('Threatening Roar');e.battleProtected[p]=true;no('Threatening Roar');e.battleProtected[p]=false;e.attackCard=null;
+ // Threatening Roar only stops attack declarations (Lua EFFECT_CANNOT_ATTACK_ANNOUNCE): it is used at their Battle Phase
+ // before the Blue-Eyes declares; once the lone Blue-Eyes has declared, that attack goes through anyway, so it waits
+ // (Pacman deck review, 2026-11-30: it used to be chained to the declared attack, like Waboku).
+ reset();no('Threatening Roar');e.player=1-p;e.phase=8;no('Threatening Roar');put(1-p,L.MZONE,c('Blue-Eyes White Dragon'));yes('Threatening Roar');e.attackCard=e.query(1-p,L.MZONE)[0];no('Threatening Roar');e.attackCard=null;e.battleProtected[p]=true;no('Threatening Roar');e.battleProtected[p]=false;
  reset();put(p,L.HAND,c('Destiny Board'));put(p,L.DECK,...['I','N','A','L'].map(a=>c('Spirit Message "'+a+'"')));yes('Destiny Board');
  // Since v0.1.82 zones are reserved only once Destiny Board is face-up on the field, not while it is in hand.
  check(ctx().setAllowed(c('Mirror Force')),'Board in hand does not block sets');put(p,L.SZONE,c('Destiny Board'));check(!ctx().setAllowed(c('Mirror Force')),'Reserve space for Destiny Board');no('Ectoplasmer');put(p,L.SZONE,c('Mirror Force'));no('Destiny Board');

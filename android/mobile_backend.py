@@ -317,6 +317,10 @@ def dispatch(raw):
  elif action=='sleeve-mark':
   import sleeve_progress
   p=storage.profile();result=sleeve_progress.mark(p,str(value));storage.write(storage.ROOT/'profile.json',p)
+ elif action=='sleeve-shadow-betting':
+  # Shadow Betting's totals for its sleeve (Solid Gold: 100T earned, user 2026-12-01); idle-bets.js reports them.
+  import sleeve_progress
+  p=storage.profile();result=sleeve_progress.shadow_betting(p,value);storage.write(storage.ROOT/'profile.json',p)
  elif action=='cheat-run':
   # Cheat mode panel (cheat-mode.js), only while the profile has cheat mode on (testing code "wieniehutjunior").
   if not storage.profile().get('cheat_mode'):raise ValueError('Cheat mode is off.')

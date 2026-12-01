@@ -121,7 +121,11 @@ RULES={
 }
 # Further weight groups for relics that suit more than one kind of deck (user, 2026-11-14). Each group is weighed on its own
 # and the relic takes the strongest one: a relic in two groups is never boosted by both at once.
+# DEF relics also follow the Deck's high-DEF monsters (user, 2026-12-01), counted like the other card-count themes.
+HIGH_DEF_RELICS=('cursed_shield_bash','buckler','gaia_plate','labyrinth_bastion','cursed_brittle_armor','cursed_nocturnal_guard',
+ 'anime_rule','sword_and_shield','patient_guardian','cursed_defense_proficiency')
 EXTRA_RULES={
+ **{key:[(('high_def',),NARROW)] for key in HIGH_DEF_RELICS},
  'ring_of_defense':[(('burn',),NARROW)],
  # Eclipse Locket still follows LIGHT and DARK Decks too, damped in THEME_DAMPEN (user, 2026-11-15).
  'eclipse':[(('attr:LIGHT','attr:DARK'),BROAD)],
@@ -164,6 +168,11 @@ def card_tags(c):
  if c['name']=='Destiny Board' or c['name'].startswith('Spirit Message "'):tags.add('destiny')
  # Walls: monsters built to defend (DEF 1500+ and above their ATK).
  if kind&1 and int(c.get('defense') or 0)>=1500 and int(c.get('defense') or 0)>int(c.get('atk') or 0):tags.add('wall')
+ # High DEF (user, 2026-12-01): DEF 2000+ at Level 4 or lower, DEF 2500+ at Level 5 or higher, whatever the ATK. The DEF
+ # relics (Shield Bash and the like, HIGH_DEF_RELICS) scale with how many of these the Deck holds.
+ if kind&1 and not kind&0x4000:
+  lvl,dfn=int(c.get('level') or 0),int(c.get('defense') or 0)
+  if (lvl<=4 and dfn>=2000) or (lvl>=5 and dfn>=2500):tags.add('high_def')
  if not kind&0x10 and re.search(r'\bGraveyard\b|\bGY\b',desc):tags.add('graveyard')
  if kind&0x40000:tags.add('equip')
  if kind&0x80000:tags.add('field')
@@ -210,7 +219,7 @@ def details(keys,run):
 # Cards with no feature at all (plain Spells/Traps) take the boosted cards' average, each counted at most
 # NEUTRAL_CARD_CAP, so a themed deck does not make general removal and staples rare. Level and Normal tags are left out:
 # they cover a third of all cards and would only add noise.
-CARD_TAG_SKIP=('level:','normal','continuous','wall','graveyard','gate_trio','guardian','chaos')
+CARD_TAG_SKIP=('level:','normal','continuous','wall','high_def','graveyard','gate_trio','guardian','chaos')
 NEUTRAL_CARD_CAP=2.0
 DEAD_CARD=.4
 CARD_BOOST_CAP=10.0

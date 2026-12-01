@@ -418,7 +418,14 @@ Duel.RegisterEffect(e,0) end''')
    f'''local function eyes(m,c,tp) return m:IsFaceup() and m:IsCode({codes(EYES)}) and m:IsAbleToRemoveAsCost() and (c:ListsCodeAsMaterial(m:GetCode()) or c:ListsCodeAsMaterial(m:GetOriginalCode())) and D.GetLocationCountFromEx(tp,tp,m,c)>0 end''',
    'return D.IsExistingMatchingCard(eyes,tp,LOCATION_MZONE,0,1,nil,c,tp)',
    'D.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE) local sg=D.GetMatchingGroup(eyes,tp,LOCATION_MZONE,0,nil,c,tp):Select(tp,1,1,true,nil) if not sg or #sg==0 then return false end',
-   'used=Duel.GetTurnCount() Duel.Remove(sg,POS_FACEUP,REASON_COST)','-1',handlers='function(c) return c:IsType(TYPE_FUSION) and c.material~=nil end',location='LOCATION_EXTRA'))
+   # Official rule (user, 2026-11-30: "Always keep the official rules"; a Chinese player's report): a monster Special
+   # Summoned ignoring its Summoning conditions is not properly summoned, so Monster Reborn & co. cannot revive it. The
+   # procedure marks it complete, so its summon success clears STATUS_PROC_COMPLETE again.
+   'used=Duel.GetTurnCount() Duel.Remove(sg,POS_FACEUP,REASON_COST) '
+   'local np=Effect.CreateEffect(c) np:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS) np:SetCode(EVENT_SPSUMMON_SUCCESS) '
+   'np:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE) np:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TOFIELD) '
+   'np:SetOperation(function(e) e:GetHandler():SetStatus(STATUS_PROC_COMPLETE,false) e:Reset() end) c:RegisterEffect(np,true)',
+   '-1',handlers='function(c) return c:IsType(TYPE_FUSION) and c.material~=nil end',location='LOCATION_EXTRA'))
  elif key=='titans_charge':
   # Duel.ChainAttack, as cards that "can make a second attack in a row" use; the attack itself stays the player's choice.
   out.append('''do local used=-1

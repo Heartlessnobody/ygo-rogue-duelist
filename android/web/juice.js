@@ -9,6 +9,8 @@ import {assetURL} from './startup-assets.js';
 import {effectOn} from './effect-options.js';
 import {rewardWeight,rewardTextSpot,rewardTier} from './reward-text-layout.js';
 import {pageRect,pageWidth,pageHeight} from './ui-zoom.js';
+// ATK and damage numbers show ∞ at the 1,000,000 cap (stat-cap.js, 2026-12-01).
+import {statText} from './stat-cap.js';
 
 const html=document.documentElement;
 const prefs=()=>{const compat=html.classList.contains('compatibility-mode');return {reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,lite:compat||html.classList.contains('performance-mode'),compat}};
@@ -172,7 +174,7 @@ function finisher(overkill){
  if(overkill<=0)return finishing=perfect(reduced,lite);
  const level=Math.min(KILL_WORDS.length-1,Math.floor(overkill/1000)),word=KILL_WORDS[level],banner=temp('div','fx-banner lv'+level);
  banner.style.setProperty('--lv',level);banner.setAttribute('role','status');banner.removeAttribute('aria-hidden');
- banner.innerHTML=`<span class="word" data-text="${word}">${[...word].map(ch=>`<b>${ch}</b>`).join('')}</span><small>+${overkill.toLocaleString()} DAMAGE</small>`;
+ banner.innerHTML=`<span class="word" data-text="${word}">${[...word].map(ch=>`<b>${ch}</b>`).join('')}</span><small>+${statText(overkill,n=>n.toLocaleString())} DAMAGE</small>`;
  const show=play(banner,reduced?[{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.8},{opacity:0}]:[{opacity:0,scale:2.4},{opacity:1,scale:.94,offset:.12},{opacity:1,scale:1,offset:.2},{opacity:1,scale:1.03+level*.01,offset:.82},{opacity:0,scale:1.1}],{duration:wall(1500+level*120),easing:'ease-out'});
  if(!reduced&&!lite&&level>=3)banner.querySelectorAll('.word b').forEach((b,k)=>b.animate([{opacity:0,translate:'0 -40%',scale:1.8},{opacity:1,translate:'0 0',scale:1}],{duration:wall(220),delay:wall(60+k*45),easing:'cubic-bezier(.3,1.6,.5,1)',fill:'backwards'}));
  if(!reduced&&!lite&&level>=4){const flash=temp('div','fx-hit-flash');flash.style.setProperty('--y','50%');play(flash,[{opacity:.25+level*.05},{opacity:0}],{duration:wall(500)})}
@@ -209,7 +211,7 @@ export function heal(player,amount){
 export function statPop(zone,delta){
  if(!zone?.isConnected||!delta||!effectOn('stat'))return;
  const {reduced,compat}=prefs(),{x,r}=center(zone),pop=temp('div','fx-stat-pop '+(delta>0?'up':'down'));
- pop.textContent=(delta>0?'▲ +':'▼ ')+Math.abs(delta)+' ATK';pop.style.left=x+'px';pop.style.top=r.top+'px';pop.style.fontSize=clamp(13+Math.abs(delta)/120,14,34)+'px';
+ pop.textContent=(delta>0?'▲ +':'▼ ')+statText(Math.abs(delta))+' ATK';pop.style.left=x+'px';pop.style.top=r.top+'px';pop.style.fontSize=clamp(13+Math.abs(delta)/120,14,34)+'px';
  play(pop,reduced?[{opacity:0},{opacity:1,offset:.2},{opacity:0}]:[{opacity:0,translate:'-50% 0',scale:.5},{opacity:1,translate:'-50% -60%',scale:1.15,offset:.18},{opacity:1,translate:'-50% -90%',scale:1,offset:.7},{opacity:0,translate:'-50% -130%',scale:1}],{duration:wall(1100),easing:'ease-out'});
  const img=zone.querySelector(':scope>img');if(img&&!reduced&&!compat)img.animate(delta>0?[{translate:'0 0'},{translate:'0 -5px',offset:.3},{translate:'0 0'}]:[{translate:'0 0'},{translate:'0 3px',offset:.3},{translate:'0 0'}],{duration:wall(380),easing:'ease-out',composite:'add'});
 }

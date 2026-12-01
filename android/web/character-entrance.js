@@ -23,7 +23,7 @@ export async function characterEntrance(source,enter){
   if(!reduced){const width=Math.min(innerWidth*.88,innerHeight*.95),height=innerHeight*.84;
    await Promise.all([
     animate(overlay,[{backgroundColor:'rgba(3,8,20,0)'},{backgroundColor:'rgba(3,8,20,.9)'}],{duration:240,fill:'forwards'}),
-    animate(portrait,[{left:rect.x+'px',top:rect.y+'px',width:rect.width+'px',height:rect.height+'px'},{left:(innerWidth-width)/2+'px',top:(innerHeight-height)/2+'px',width:width+'px',height:height+'px',filter:'drop-shadow(0 0 24px #e8cc8177)',offset:.72},{left:(innerWidth-width*1.04)/2+'px',top:(innerHeight-height*1.04)/2+'px',width:width*1.04+'px',height:height*1.04+'px',filter:'drop-shadow(0 0 30px #e8cc8166)'}],{duration:620,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'})]);
+    animate(portrait,[{left:rect.x+'px',top:rect.y+'px',width:rect.width+'px',height:rect.height+'px'},{left:(innerWidth-width)/2+'px',top:(innerHeight-height)/2+'px',width:width+'px',height:height+'px',offset:.72},{left:(innerWidth-width*1.04)/2+'px',top:(innerHeight-height*1.04)/2+'px',width:width*1.04+'px',height:height*1.04+'px'}],{duration:620,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'})]);
   }
   if(cancelled)return;
   // Detach the cancellation hook before the intentional navigation.

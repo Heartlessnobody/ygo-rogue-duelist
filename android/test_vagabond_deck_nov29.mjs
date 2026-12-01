@@ -156,6 +156,11 @@ for(const p of [0,1]){
   const fight=shield=>{const e=duel(p,{mzone:[gradius],szone:[rmUp,rush]},{mzone:[foe]},{phase:8,inDamageStep:true,attackCard:at(gradius),attackTarget:at(foe)});if(shield)e.metalmorphShields=new Map([[`${p}:0`,{controller:p,sequence:1}]]);return smartContext(e,p,L)};
   ok(fight(false).activation(rush,true)>=0,'control: Rush Recklessly wins the battle');
   ok(fight(true).activation(rush,true)<0,'not into our own Rare Metalmorph shield');
+  // Vagabond recheck, 2026-11-30: Gradius' Option's ATK is set to its Gradius's, so Rush Recklessly on an attacking Option
+  // does nothing (spent twice in 30 duels). Control: the same Option with no face-up Gradius is boosted.
+  const option=mon("Gradius' Option",p,1,1,{attack:1200}),optFight=mine=>smartContext(duel(p,{mzone:mine,szone:[rush]},{mzone:[foe]},{phase:8,inDamageStep:true,attackCard:at(option),attackTarget:at(foe)}),p,L);
+  ok(optFight([gradius,option]).activation(rush,true)<0,'no Rush Recklessly on an Option copying Gradius');
+  ok(optFight([option]).activation(rush,true)>=0,'control: no face-up Gradius, Rush Recklessly wins');
   // duel.js keeps the shield from Rare Metalmorph's resolution until a Spell targeting that monster resolves.
   const e=duel(p,{mzone:[gradius],szone:[rmUp]},{mzone:[]});
   e.activeChain=[{code:id('Rare Metalmorph'),player:p,link:1,location:L.SZONE,sequence:1,targets:[at(gradius)]}];e.onMessage({type:M.CHAIN_SOLVED,chain_size:1});

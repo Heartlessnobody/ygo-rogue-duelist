@@ -3100,12 +3100,20 @@ R.Act.magical_dimension.prep=function(e,tp,eg,ep,ev,re,r,rp,p)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND)
 	Duel.SetPossibleOperationInfo(0,CATEGORY_DESTROY,nil,1,0,0)
 end
+--the Deck its text names (p.side; the opponent's when left out): it showed your own Deck's top cards while the text
+--said your opponent's (Nov 30, Senri Eye's split)
 R.Act.reveal_deck_top={cat=0,
-	check=function(e,tp) return Duel.GetFieldGroupCount(tp,0,LOCATION_DECK)>0 end,
+	check=function(e,tp,eg,ep,ev,re,r,rp,p) return Duel.GetFieldGroupCount(p and p.side=='you' and tp or 1-tp,LOCATION_DECK,0)>0 end,
 	op=function(e,tp,eg,ep,ev,re,r,rp,p)
-		local ct=math.min(p.n or 5,Duel.GetFieldGroupCount(tp,0,LOCATION_DECK))
-		if ct>0 then Duel.ConfirmDecktop(tp,ct) end
+		local who=p and p.side=='you' and tp or 1-tp
+		local ct=math.min(p.n or 5,Duel.GetFieldGroupCount(who,LOCATION_DECK,0))
+		if ct>0 then Duel.ConfirmDecktop(who,ct) end
 	end}
+--Cup of Ace's Tails (block split, Nov 30): only a coin's losing outcome
+R.Act.opp_draw={cat=CATEGORY_DRAW,
+	check=function(e,tp,eg,ep,ev,re,r,rp,p) return Duel.IsPlayerCanDraw(1-tp,p.n or 1) end,
+	prep=function(e,tp,eg,ep,ev,re,r,rp,p) Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,1-tp,p.n or 1) end,
+	op=function(e,tp,eg,ep,ev,re,r,rp,p) return Duel.Draw(1-tp,p.n or 1,REASON_EFFECT) end}
 R.Act.discard_up_to={cat=CATEGORY_HANDES,
 	check=function(e,tp,eg,ep,ev,re,r,rp,p)
 		return Duel.IsExistingMatchingCard(real_sel,tp,LOCATION_HAND,0,1,nil,p)
@@ -5288,8 +5296,10 @@ U.final_countdown={cat=0,op=function(e,tp,eg,ep,ev,re,r,rp,p)
 	Duel.RegisterEffect(ce,tp)
 end}
 --Last Turn.
+--Not while a monster is attacking: Duel.ForceAttack during an attack hangs the duel engine inside one call (a dealt Trap
+--with "it is your opponent's turn" activated it in the Battle Phase, 5000-card engine test, Nov 30).
 U.last_turn={cat=CATEGORY_SPECIAL_SUMMON,
-	check=function(e,tp) return Duel.IsExistingMatchingCard(nil,tp,LOCATION_MZONE,0,1,nil) end,
+	check=function(e,tp) return Duel.GetAttacker()==nil and Duel.IsExistingMatchingCard(nil,tp,LOCATION_MZONE,0,1,nil) end,
 	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,1-tp,LOCATION_DECK) end,
 	op=function(e,tp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)
@@ -13218,7 +13228,8 @@ R.Aura.fairy_box=function(e,p,field,c)
 	e:SetOperation(function(se,tp)
 		local at=Duel.GetAttacker()
 		if not at or not at:IsRelateToEffect(se) then return end
-		if Duel.CallCoin(tp,1) then
+		-- The text says "toss a coin; if it is Heads" (randomizer.py AURAS), so no call (Discord, Dennis, 2026-11-29).
+		if Duel.TossCoin(tp,1)==COIN_HEADS then
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_SET_ATTACK_FINAL)
@@ -13824,6 +13835,9 @@ local function operation(rand)
 			end
 		end
 		if not w then run(rand.acts)
+		elseif w.k=='coin' and (w.coins or 1)>1 then
+			--several coins (block split, Nov 30): w.heads of them (all when left out) must land on Heads
+			if Duel.CountHeads(Duel.TossCoin(tp,w.coins))>=(w.heads or w.coins) then run(rand.acts) else run(w.tails_acts or {}) tails(e,tp,w) end
 		elseif w.k=='coin' then
 			if Duel.TossCoin(tp,1)==COIN_HEADS then run(rand.acts) else run(w.tails_acts or {}) tails(e,tp,w) end
 		elseif w.k=='call' then

@@ -11,7 +11,7 @@ import approved_relics as ar
 FUSED=[
  ('chaos_orb','Chaos Orb','LIGHT and DARK monsters you control gain 400 ATK.','Black Luster Soldier - Envoy of the Beginning',('light','dark')),
  ('four_elements','Four Elements','Monsters you control gain 200 ATK for each different Attribute among monsters you control.','Doriado',('ember','tide','gale','earth')),
- ('harpie_nest',"Harpie Lady Sisters' Nest",'Your Harpie monsters gain 800 ATK. The first time each turn that one of your Harpie monsters would be destroyed by battle, it is not.','Harpie Girl',('harpie_feather','harpies_of_a_feather')),
+ ('harpie_nest',"Harpie Lady Sisters' Nest",'Your Harpie monsters gain 800 ATK. The first time each turn that one or more of your Harpie monsters would be destroyed by battle or card effect, they are not destroyed.','Harpie Girl',('harpie_feather','harpies_of_a_feather')),
  ('zaloog_hideout',"Don Zaloog's Hideout",'Your Dark Scorpion monsters and Don Zaloog gain 800 ATK and can attack your opponent directly.','Don Zaloog',('scorpion_emblem','dark_scorpion_squad')),
  ('amazoness_village','Amazoness Village','Your Amazoness monsters gain 800 ATK and inflict piercing battle damage.','Amazoness Village',('amazoness_standard','amazoness_hunters')),
  ('necrovalley_throne','Necrovalley Throne',"Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.",'Necrovalley',('necrovalley_tablet','gravekeepers_union')),
@@ -47,7 +47,8 @@ FUSED=[
  ('grand_bazaar','Grand Bazaar','Each shop offers 3 additional regular relics and a fourth booster pack. All shop prices are reduced by 15%.','Upstart Goblin',('cursed_rusted_compass','map','booster_shelf')),
  ('invincible','Invincible',"Monsters you control cannot be targeted or destroyed by your opponent's Spell and Trap effects.",'Royal Decree',('spells_no_more','traps_no_more')),
  # The user's design (Discord review, 2026-11-13); the Gadget Soldier art is mine.
- ('gadget_gadget','Gadget Gadget','"Gadget" monsters you control gain 500 ATK. Each time you Normal Summon a "Gadget" monster, Special Summon 2 "Gadget" monsters with different names from your Deck, then add 1 "Stronghold the Moving Fortress" from your Deck to your hand.','Gadget Soldier',('gadget_call','gadget_stronghold')),
+ # The starting-hand Stronghold (user, 2026-11-30), as the old Gadget Stronghold relic gave it.
+ ('gadget_gadget','Gadget Gadget','Add 1 "Stronghold the Moving Fortress" to your starting hand. "Gadget" monsters you control gain 500 ATK. Each time you Normal Summon a "Gadget" monster, Special Summon 2 "Gadget" monsters with different names from your Deck, then add 1 "Stronghold the Moving Fortress" from your Deck to your hand.','Gadget Soldier',('gadget_call','gadget_stronghold')),
  ('spell_counter_engine','Spell Counter Engine','During your Standby Phase, place up to 2 Spell Counters on cards you control that can hold them. Monsters you control gain 200 ATK for each Spell Counter on your field.','Tower of Babel',('spell_provider','counterweight','arcane_resonance')),
  ('level_up_chain','Level Up Chain','Start each Duel with a random Level 1–4 LV monster from your Deck and a copy of "Level Up!" in your hand. Your LV monsters gain 500 ATK and are unaffected by your opponent\'s monster effects.','Horus the Black Flame Dragon LV8',('level_one','level_up_relic','swordsman_oath')),
  ('terrorking_magnus','Terrorking Magnus','Whenever you pay LP for an Archfiend card, recover twice the amount paid. Each Archfiend monster you control gains 400 ATK for each Archfiend monster you control, including itself.','Archfiend Soldier',('archfiend_contract','demonic_pact','all_for_one_terrorking')),
@@ -170,7 +171,10 @@ def fuse(run):
     choice_relics.clear_weight(run,p)
    if run.get('mirror_copy')==p:run.pop('mirror_copy',None)
   made.append(dict(relic=key,pieces=owned))
- if made:run.setdefault('fusion_events',[]).extend(made);run['sleeve_relic_fusions']=int(run.get('sleeve_relic_fusions',0) or 0)+len(made)
+ # A Tag seat copies the shared 'fusion_events' back, which is None until a fusion happened, so setdefault returned None
+ # and buying the second piece (Harpies of a Feather -> Harpie Lady Sisters' Nest) failed with "'NoneType' object has
+ # no attribute 'extend'" (Discord, Pakei, 2026-11-30).
+ if made:run['fusion_events']=list(run.get('fusion_events') or [])+made;run['sleeve_relic_fusions']=int(run.get('sleeve_relic_fusions',0) or 0)+len(made)
  # The relic window shows a fused relic's pieces only once the profile knows it; that used to wait for the end of the
  # next Duel (update_profile), so a new fusion read "???" until then (Discord, 2026-11-16). Solo runs record it now.
  if made and run.get('history_mode')!='tag' and not run.get('easy'):  # Easy runs discover nothing (easy_mode, 2026-11-24)
@@ -211,8 +215,12 @@ def effect(kind):
  for m in Duel.GetMatchingGroup(Card.IsFaceup,0,LOCATION_MZONE,0,nil):Iter() do seen=seen|m:GetAttribute() end
  while seen>0 do n=n+(seen&1) seen=seen>>1 end return 200*n end''')
  if key=='harpie_nest':return stat('EFFECT_UPDATE_ATTACK',800,'c:IsSetCard(0x64)')+'''
-do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_INDESTRUCTABLE_COUNT) e:SetTargetRange(LOCATION_MZONE,0)
-e:SetTarget(function(e,c) return c:IsSetCard(0x64) end) e:SetCountLimit(1) e:SetValue(function(e,re,r) return (r&REASON_BATTLE)~=0 end) Duel.RegisterEffect(e,0) end'''
+do -- Buffed (user, 2026-12-01): once per turn every Harpie about to be destroyed together, by battle or card effect, survives.
+local function harpie(c) return c:IsControler(0) and c:IsLocation(LOCATION_MZONE) and c:IsFaceup() and c:IsSetCard(0x64) and c:IsReason(REASON_BATTLE|REASON_EFFECT) and not c:IsReason(REASON_REPLACE) end
+local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EFFECT_DESTROY_REPLACE)
+e:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return Duel.GetFlagEffect(0,7101201)==0 and eg:IsExists(harpie,1,nil) end
+ Duel.RegisterFlagEffect(0,7101201,RESET_PHASE|PHASE_END,0,1) return true end)
+e:SetValue(function(e,c) return harpie(c) end) Duel.RegisterEffect(e,0) end'''
  if key=='union_buster':
   # Equipped monsters count by printed type. The equip follows the Union's own rules: its listed names
   # (Card.ListsCode), one Union per monster (aux.CheckUnionEquip), then union status so it can unequip later.
@@ -520,7 +528,10 @@ end'''
  if key=='gadget_gadget':
   # Up to 2 Gadgets, as many as there are free zones; the Stronghold is added even when no Gadget can come out.
   gadget='function(c,e,p) return c:IsMonster() and c:IsSetCard(SET_GADGET) and c:IsCanBeSpecialSummoned(e,0,p,false,false) end'
-  return stat('EFFECT_UPDATE_ATTACK',500,'c:IsSetCard(SET_GADGET)')+'\n'+event('EVENT_SUMMON_SUCCESS',f'''local p=eg:GetFirst():GetControler() local g=Duel.GetMatchingGroup({gadget},0,LOCATION_DECK,0,nil,e,p) local sg=Group.CreateGroup()
+  # Gadget Stronghold's own startup effect (user, 2026-11-30): the Deck's Stronghold (campaign_expansion adds one when the
+  # Deck has none) goes to the starting hand, unless one is already there, so a Mirror copy of the piece never adds a second.
+  from approved_relic_effects import effect as approved
+  return approved('approved_gadget_stronghold')+'\n'+stat('EFFECT_UPDATE_ATTACK',500,'c:IsSetCard(SET_GADGET)')+'\n'+event('EVENT_SUMMON_SUCCESS',f'''local p=eg:GetFirst():GetControler() local g=Duel.GetMatchingGroup({gadget},0,LOCATION_DECK,0,nil,e,p) local sg=Group.CreateGroup()
 for i=1,math.min(2,Duel.GetLocationCount(p,LOCATION_MZONE)) do local pool=g:Filter(function(c) return not sg:IsExists(Card.IsCode,1,nil,c:GetCode()) end,nil) if #pool==0 then break end Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) sg:Merge(pool:Select(0,1,1,nil)) end
 --[[relic-hint]] if #sg>0 then Duel.SpecialSummon(sg,0,p,p,false,false,POS_FACEUP) end
 local s=Duel.GetMatchingGroup(function(c) return c:IsCode({STRONGHOLD}) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil):GetFirst() if s then Duel.SendtoHand(s,nil,REASON_EFFECT) Duel.ConfirmCards(1,s) end''',

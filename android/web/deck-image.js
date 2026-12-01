@@ -8,8 +8,8 @@ export async function renderDeckImage({title,label,deck,cards,portrait}){
  const ctx=canvas.getContext('2d');ctx.fillStyle='#081418';ctx.fillRect(0,0,canvas.width,canvas.height);
  const images=new Map();await Promise.all([...new Set([...ids,...deck.extra])].map(async id=>images.set(id,await load(`assets/cards/${id}.jpg`))));
  let x=14;if(portrait){ctx.drawImage(await load('assets/'+portrait),x,10,130,130);x+=142}
- ctx.fillStyle='#ffe9a8';ctx.font='34px Arial';ctx.fillText(title,x,48,650);ctx.font='16px Arial';ctx.fillStyle='#a4e7e2';ctx.fillText(`${ids.length} cards · Extra ${deck.extra.length} · Deck suggestion`,x,82,700);
- ctx.fillStyle='#f8f275';ctx.font='28px Arial';ctx.textAlign='right';ctx.fillText(label,1036,120,870);ctx.textAlign='left';
+ ctx.fillStyle='#ffffff';ctx.font='34px Arial';ctx.fillText(title,x,48,650);ctx.font='16px Arial';ctx.fillStyle='#a4e7e2';ctx.fillText(`${ids.length} cards · Extra ${deck.extra.length} · Deck suggestion`,x,82,700);
+ ctx.fillStyle='#2fd0ff';ctx.font='28px Arial';ctx.textAlign='right';ctx.fillText(label,1036,120,870);ctx.textAlign='left';
  ids.forEach((id,k)=>ctx.drawImage(images.get(id),PAD+(k%COLS)*(CW+PAD),TOP+PAD+Math.floor(k/COLS)*(CH+PAD),CW,CH));
  if(deck.extra.length){const y=TOP+PAD+rows*(CH+PAD);ctx.font='16px Arial';ctx.fillStyle='#a4e7e2';ctx.fillText('EXTRA:',14,y+20);deck.extra.forEach((id,k)=>ctx.drawImage(images.get(id),100+(k%13)*70,y+Math.floor(k/13)*100,60,88))}
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image export failed.')),'image/png'));

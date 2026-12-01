@@ -137,5 +137,8 @@ export function installAttackDrag(api){
   afterRender(){if(intent&&!stepTimer)stepTimer=setTimeout(step,0)},
   cancel(){cancel();intent=null;clearTimeout(stepTimer);stepTimer=0},
   get dragging(){return !!drag},
+  // A drop onto a monster still owes its target tap: the attack can no longer be cancelled from the board, so the
+  // "Cancel attack" X stays hidden meanwhile (Discord 2026-11-29, Nori).
+  get owesTarget(){return !!intent&&!intent.direct&&!(performance.now()>intent.until)},
  };
 }

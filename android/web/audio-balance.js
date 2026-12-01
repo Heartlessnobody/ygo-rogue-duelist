@@ -1,18 +1,23 @@
 import {assetURL,originalAssetPath} from './startup-assets.js';
 import {audioGains} from './audio-gains.js';
+// First, so the Android app's Audio elements are native players (no audio focus) before any module makes one.
+import {nativeAudioActive,setNativeMaster,setNativePlayGuard} from './native-audio.js';
 // Master Volume (Settings › Sound, user 2026-11-14) scales everything after the compressor, so every slider below it
 // keeps its own balance. Without Web Audio it scales the element volume instead.
 let context,master,out,masterLevel=1,silent=false;
-export function setMasterVolume(percent){const n=Number(percent);masterLevel=Number.isFinite(n)?Math.max(0,Math.min(1,n/100)):1;if(out)out.gain.value=masterLevel;}
+export function setMasterVolume(percent){const n=Number(percent);masterLevel=Number.isFinite(n)?Math.max(0,Math.min(1,n/100)):1;if(out)out.gain.value=masterLevel;syncNative();}
+// Android app: native players get Master Volume, or 0 while muted.
+function syncNative(){if(nativeAudioActive)setNativeMaster(silent?0:masterLevel)}
 // Muted means really silent (Discord, web app, 2026-11-14: other apps' music stopped although every slider was 0).
 // On phones a page that starts audio, even at volume 0, takes over the phone's audio and pauses music or videos
 // from other apps. So with Master Volume at 0, or every sound slider at 0, the audio engine is suspended and no
 // sound element starts. Where the browser allows it (Safari 16.4+), game sound is "ambient": it mixes with other
 // apps' audio and follows the silent switch instead of interrupting.
 try{if(globalThis.navigator?.audioSession)navigator.audioSession.type='ambient'}catch{}
-export function setAudioSilent(on){silent=!!on;if(silent)context?.suspend().catch(()=>{});else resume();}
+export function setAudioSilent(on){silent=!!on;syncNative();if(silent)context?.suspend().catch(()=>{});else resume();}
 const quiet=new WeakSet();
 // Sound elements set to 0 (by their slider or Master Volume) never start; videos are muted and unaffected.
+setNativePlayGuard(audio=>silent||quiet.has(audio));
 if(globalThis.HTMLMediaElement){const elementPlay=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(silent&&!(this instanceof HTMLVideoElement)||quiet.has(this)){this.pause();return Promise.resolve()}return elementPlay.call(this)}}
 export function masterOutputLevel(){return out?out.gain.value:masterLevel}
 export function audioEngineState(){return context?.state||'none'}
@@ -41,6 +46,8 @@ export function balancedVolume(audio,slider,emphasis=1){
  const volume=Math.max(0,Math.min(1,Number(slider)||0))*emphasis*(audioGains[key]??1);
  if(volume*masterLevel<=0){quiet.add(audio);if(!audio.paused)audio.pause();return}
  quiet.delete(audio);
+ // Android app: a native player (native-audio.js); its gain carries the level, Master Volume is applied natively.
+ if(nativeAudioActive&&'nativeGain' in audio){audio.volume=1;audio.nativeGain=volume;return}
  try{
   const ctx=graph();if(!ctx)throw Error('Web Audio unavailable');
   let voice=voices.get(audio);

@@ -54,6 +54,7 @@ def _clean(card):
 
 def _register(cards):
  global _client
+ randomizer.add_missing_upkeep(cards)   # older dealt cards: the upkeep their script charges (Discord, Dennis, 2026-11-29)
  for card in cards:
   card.setdefault('strings',randomizer._strings(card))
   _cards[card['id']]=card

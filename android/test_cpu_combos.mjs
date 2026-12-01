@@ -105,8 +105,11 @@ r=play({cpu:{hand:['Fire Princess','Dian Keto the Cure Master']},opp:{field:['Vo
 r=play({cpu:{hand:['Asura Priest','Creature Swap']},opp:{field:[BEWD]}});inOrder(r,'summon Asura Priest','activate Creature Swap');ok(r.field.includes(BEWD),'took Blue-Eyes');ok(r.hand.includes('Asura Priest'),'Asura Priest went back to hand');
 r=play({cpu:{hand:['Asura Priest','Creature Swap']},opp:{field:[BEWD,'Battle Ox']}});never(r,'activate Creature Swap');
 
-// Lava Golem needs a lock in play, and takes their two best.
-r=play({cpu:{hand:['Lava Golem']},opp:{field:[BEWD,'Summoned Skull']}});never(r,'special Lava Golem');
+// Lava Golem takes their two best. Without a lock it is still worth it against Blue-Eyes and Summoned Skull: 5500 ATK
+// becomes one 3000 ATK body that burns them (Lava Golem deck review, 2026-11-30, Yarashi Kaminato and flag 89f2ba639f:
+// "allergic to using Lava Golem"); two weak monsters are not worth handing over a free 3000 ATK attacker.
+r=play({cpu:{hand:['Lava Golem']},opp:{field:[BEWD,'Summoned Skull']}});inOrder(r,'special Lava Golem');
+r=play({cpu:{hand:['Lava Golem']},opp:{field:['Mystical Elf','Mystical Elf']}});never(r,'special Lava Golem');
 r=play({cpu:{hand:['Lava Golem'],back:[['Gravity Bind','u']]},opp:{field:[BEWD,'Summoned Skull','Battle Ox']}});inOrder(r,'special Lava Golem');ok(r.theirs.includes('Lava Golem')&&r.theirs.includes('Battle Ox'),'their two best are gone');
 
 // Dark Magician support.

@@ -17,11 +17,13 @@ assert.doesNotMatch(html,/Fused One|data-relic="fused"/,'and never names the fus
 
 const src=fs.readFileSync(new URL('./web/mobile.js',import.meta.url),'utf8');
 assert.match(src,/if\(a==='fusion-info'\)\{const id=el\.dataset\.relic;if\(content\.artifacts\[id\]\)dialog\(content\.artifacts\[id\]\[0\],relicCard\(content,id\)\)/);
-assert.match(src,/attackTargetSelection\(m\)&&m\.can_cancel\?duelCancel\('Cancel attack','cancel-target'\)/,'an attack can be called off');
+// Nov 30: hidden while a drag onto a monster still owes its target tap (attackDrag.owesTarget).
+assert.match(src,/attackTargetSelection\(m\)&&m\.can_cancel(?:&&!attackDrag\.owesTarget)?\?duelCancel\('Cancel attack','cancel-target'\)/,'an attack can be called off');
 assert.match(src,/data-do="difficulty-level"/,'the Normal button level badge opens the level list');
 assert.match(src,/if\(a==='choose-level-start'\)\{[^\n]*newRunEasy=false;return showRunSlots\(true\)\}/,'picking a level there starts the run at Normal');
 assert.match(src,/data-do="\$\{start\?'choose-level-start':'choose-level'\}"/);
-assert.match(src,/yours=state\.settings\?\.characterMusic\?\.\[run\?\.character\],mine=state\.settings\?\.opponentMusic\?\.\[musicKey\(opponent\)\];if\(\(\(run\?\.round\?\?0\)\+1\)%3!==0\)\{if\(has\(yours\)\)return yours;if\(has\(mine\)\)return mine\}return duelTheme\(opponent\?\.name\)/,'your duelist\'s track, then the opponent\'s pick, except in boss duels');
+// Dec 1: with Boss Duel Music off (Settings > Effects), boss duels use your picks too, else the normal duel music.
+assert.match(src,/yours=state\.settings\?\.characterMusic\?\.\[run\?\.character\],mine=state\.settings\?\.opponentMusic\?\.\[musicKey\(opponent\)\];const bossDuel=\(\(run\?\.round\?\?0\)\+1\)%3===0;if\(!bossDuel\|\|!effectOn\('bossMusic'\)\)\{if\(has\(yours\)\)return yours;if\(has\(mine\)\)return mine\}/,'your duelist\'s track, then the opponent\'s pick, except in boss duels (unless Boss Duel Music is off)');
 assert.match(src,/function screenMusic\(\)\{if\(musicPreview\)return musicPreview;/,'previews play over everything');
 for(const a of ['music-roster','music-opponent','music-play','music-pick','music-all','music-reset','character-music'])assert.match(src,new RegExp(`if\\(a==='${a}'\\)`),a);
 assert.doesNotMatch(src,/data-duel-music|data-music-opponent/,'the old dropdowns are gone');

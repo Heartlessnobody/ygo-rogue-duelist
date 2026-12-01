@@ -6,7 +6,10 @@ const readPauses=storage=>{try{const v=JSON.parse(storage.getItem(KEY)||'{}');re
 export function nextUtcMidnight(now=Date.now()){const d=new Date(now);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1)}
 // detail: the Worker's JSON reply. A 503 that says serverLimit:false is a passing outage (a deploy, a busy moment), not
 // the day's limit (Discord 2026-11-16: the notice stayed up all evening while the servers were fine).
-export function quotaExhausted(status,message='',detail=null){if(status===503&&typeof detail?.serverLimit==='boolean')return detail.serverLimit;return status===429||status===503||/daily|allowance|exceeded allowed/i.test(String(message||''))}
+// A 429 "Retry later" is the backup server's 20-second gap between two saves of one code (or its per-address burst
+// limit), not the day's limit (Discord 2026-11-30: saving after every duel showed "servers at today's limit").
+export const retryLater=(status,detail=null)=>status===429&&detail?.error==='Retry later';
+export function quotaExhausted(status,message='',detail=null){if(retryLater(status,detail))return false;if(status===503&&typeof detail?.serverLimit==='boolean')return detail.serverLimit;return status===429||status===503||/daily|allowance|exceeded allowed/i.test(String(message||''))}
 // A pause lasts 30 to 60 minutes (random, so paused devices do not all return in the same second), or until just after
 // the 00:00 UTC reset if that is sooner. On Workers Paid the servers can come back before midnight, so a device tries
 // again within the hour instead of staying paused all day (2026-11-16). Each failed try pauses again.

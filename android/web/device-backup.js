@@ -1,5 +1,6 @@
 import {replayVersion} from './replay-version.js';
-import {quotaExhausted,pauseForQuota,quotaPausedUntil,clearQuotaPause} from './quota-pause.js';
+import {quotaExhausted,retryLater,pauseForQuota,quotaPausedUntil,clearQuotaPause} from './quota-pause.js';
+const SERVER_GAP=21000;
 const OPT_IN='ygo-cloud-saves-enabled';
 export function hasEarnedUnlock(profile){return (profile.unlocked||[]).some(id=>Number(id)!==0&&Number(id)!==1)||Object.values(profile.character_levels||{}).some(level=>Number(level)>=0)||['gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked','shadow_betting_unlocked'].some(k=>profile[k]===true);}
 // LEGACY is the pre-v0.2.10 unencrypted backup identity; it is only read to delete that backup after migrating.
@@ -71,7 +72,7 @@ export function validateRecovery(value){
 }
 export function createBackupClient({storage=localStorage,online=()=>navigator.onLine,visible=()=>!document.hidden,request=fetch,version=replayVersion,platform=()=>window.ShadowDesktop?.platform==='linux'?'Linux app':window.ShadowDesktop?'Windows app':window.ShadowNative?'Android':navigator.standalone?'Home Screen':'Web',enabled=!/^(localhost|127\.0\.0\.1)$/.test(location.hostname),now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout}={}){
  let uploadGuard=()=>true;const optedIn=()=>storage.getItem(OPT_IN)==='true';
- let latest=null,timer=null,busy=false,closed=false,last=0,failures=0,base,lastError='';
+ let latest=null,timer=null,busy=false,closed=false,last=0,failures=0,base,lastError='',rateLimited=false;
  const sent=()=>{try{return JSON.parse(storage.getItem(SENT)||'null')}catch{return null}};
  const forgetSent=()=>storage.removeItem(SENT);
  const digest=async text=>hexOf(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))));
@@ -94,10 +95,10 @@ export function createBackupClient({storage=localStorage,online=()=>navigator.on
   if(!optedIn()||closed||!uploadGuard()||code()!==current)return;last=now();const r=await post('save',{id,auth,blob});
   // Another save already uses this code (about a one-in-a-quadrillion chance): pick a new one and show it.
   if(r.status===409){assignCode('changed');throw Error('Code in use')}
-  if(!r.ok){const detail=await r.json().catch(()=>null);if(quotaExhausted(r.status,detail?.error,detail))pauseForQuota('backup',{storage,now:now()});throw Error('Backup unavailable')}const result=await r.json();clearQuotaPause('backup',{storage});
+  if(!r.ok){const detail=await r.json().catch(()=>null);if(retryLater(r.status,detail)){rateLimited=true;return}if(quotaExhausted(r.status,detail?.error,detail))pauseForQuota('backup',{storage,now:now()});throw Error('Backup unavailable')}const result=await r.json();clearQuotaPause('backup',{storage});
   storage.setItem(SENT,JSON.stringify({code:current,hash}));if(latest===queued)latest=null;failures=0;lastError='';storage.setItem(STATE,JSON.stringify({updatedAt:result.updatedAt}));
   await forgetLegacy().catch(()=>{});
- }catch(error){failures++;lastError=error.message}finally{busy=false;if(!closed)schedule(failures?Math.min(300000,30000*2**Math.min(failures,4)):60000)}}
+ }catch(error){failures++;lastError=error.message}finally{busy=false;if(!closed)schedule(rateLimited?SERVER_GAP:failures?Math.min(300000,30000*2**Math.min(failures,4)):60000);rateLimited=false}}
  const state=()=>{try{return JSON.parse(storage.getItem(STATE)||'{}')}catch{return {}}};
  return {
   isEnabled:optedIn,
@@ -111,7 +112,9 @@ export function createBackupClient({storage=localStorage,online=()=>navigator.on
   // A finished duel uploads at once (user, 2026-11-11 for won runs; every duel since 2026-11-29): no waiting for the timer or the 30 seconds between uploads, so the
   // result is in the cloud even if the player goes straight on or closes the game. A failed try keeps the
   // usual retries.
-  saveNow(){clearTimer(timer);timer=null;last=0;return flush()},
+  // The server refuses a second save of one code within 20 seconds, so a duel that ends sooner after the last upload
+  // waits out that gap instead (Discord 2026-11-30).
+  saveNow(){clearTimer(timer);timer=null;const gap=last?SERVER_GAP-(now()-last):0;if(gap>0){if(enabled&&!closed)timer=setTimer(()=>{timer=null;last=0;void flush()},gap);return Promise.resolve()}last=0;return flush()},
   status(){return {code:optedIn()?code():null,updatedAt:state().updatedAt,error:lastError}},
   // Download and decrypt the save for a code; nothing on this device changes until the player confirms.
   async fetchSave(text){

@@ -70,11 +70,13 @@ const haveReplays=fs.existsSync(replays);
  const body=add('Pyramid of Light',0,'SZONE','FACEUP',1)+add('Waboku',0,'SZONE','FACEDOWN',3)+add('Swarm of Locusts',1,'MZONE','FACEDOWN_DEFENSE',2);
  const lua=relics(['chimera_sphinx'])+pyramid;
  const played=cpuTurn(body,lua);
- const flipped=()=>duel.query(1,L.MZONE).some(c=>c&&duel.name(c.code)==='Swarm of Locusts'&&(c.position&5));
+ // Since the Pacman deck review (2026-11-30) the CPU turns Swarm of Locusts face-down again in Main Phase 2 with its own
+ // effect (an activation the turn records), so it may be Set again at the end of the turn.
+ const flipped=(list=played)=>duel.query(1,L.MZONE).some(c=>c&&duel.name(c.code)==='Swarm of Locusts'&&(c.position&5))||list.includes('Swarm of Locusts');
  ok(flipped(),'the CPU Flip Summons Swarm of Locusts');
  ok(names(0,L.SZONE).includes('Pyramid of Light')&&names(0,L.GRAVE).includes('Waboku'),'Swarm of Locusts destroyed Waboku, not the protected Pyramid of Light');
  const plain=cpuTurn(add('Pyramid of Light',0,'SZONE','FACEUP',1)+add('Swarm of Locusts',1,'MZONE','FACEDOWN_DEFENSE',2));
- ok(flipped()&&names(0,L.GRAVE).includes('Pyramid of Light'),'without the relic an unprotected Pyramid of Light is still a target');
+ ok(flipped(plain)&&names(0,L.GRAVE).includes('Pyramid of Light'),'without the relic an unprotected Pyramid of Light is still a target');
  if(haveReplays){const {m,a}=replayAuto('9823a7f7',154);ok(duel.name(m.selects[a.indicies[0]].code)==='Waboku','9823a7f7 step 154: Swarm of Locusts targets Waboku')}
 }
 // 9ecaf159: Black Luster Soldier - Envoy of the Beginning does not banish itself when King Dragun guards every enemy.

@@ -22,7 +22,9 @@ ROWS=[
  ('village_banner',"Veteran's Might",85,'Level 4 monsters you control gain 200 ATK/DEF.','Gagagigo',''),
  ('dragon_triumph',"Dragon's Claws",90,"Each time a Dragon monster you control destroys an opponent's monster by battle, inflict 500 damage to your opponent.","Dragon's Rage",'Dragon'),
  ('armory_crest','Armory Crest',85,'Equipped monsters you control gain 300 ATK.','Maha Vailo',''),
- ('field_of_attraction','Field of Attraction',90,'Each time you Normal Summon a "Magnet Warrior" monster, add 1 "Magnet Warrior" monster with a different name from your Deck to your hand.','Valkyrion the Magna Warrior',''),
+ # Valkyrion can be searched too (JadeTakesNaps on Discord, user "fair point, will do", 2026-11-30): one dead Magnet
+ # Warrior used to leave Valkyrion a brick at the bottom of the Deck. It still doesn't set the relic off (Special Summon).
+ ('field_of_attraction','Field of Attraction',90,'Each time you Normal Summon a "Magnet Warrior" monster, add 1 "Magnet Warrior" monster with a different name, or 1 "Valkyrion the Magna Warrior", from your Deck to your hand.','Valkyrion the Magna Warrior',''),
  # Bandit Keith's Metalmorph loadout (2026-11-08): like LEVEL UP, the Duel adds a copy to the Deck when it holds none.
  ('metal_coating','Metal Coating',90,'Add 1 "Metalmorph" to your starting hand.','Metalmorph',''),
 ]
@@ -97,8 +99,9 @@ def effect(kind):
  if key=='parasite_infestation':
   # As Parasite Paracide's own FLIP effect does it (c27911549.lua): the card goes face-up into the opponent's Deck and gets
   # the forced trigger for when they draw it (Special Summon to their field in Defense Position, 1000 damage to them,
-  # their monsters become Insect). EVENT_STARTUP runs after the opening hands, so it is never in one.
-  return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
+  # their monsters become Insect). flag Nov 30: EVENT_STARTUP runs BEFORE the opening hands (the opponent drew it in one and
+  # played it as a normal monster), so it is shuffled in at the start of turn 1's Draw Phase, after both opening hands.
+  return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_DRAW)
 e:SetOperation(function(e) e:Reset() local tc=Duel.CreateToken(0,PARACIDE) Duel.SendtoDeck(tc,1,SEQ_DECKSHUFFLE,REASON_RULE)
  if not tc:IsLocation(LOCATION_DECK) then return end
  --[[relic-hint]] Duel.ShuffleDeck(1) tc:ReverseInDeck()
@@ -121,13 +124,13 @@ e:SetOperation(function(e) e:Reset() local tc=Duel.CreateToken(0,PARACIDE) Duel.
  if key=='ritual_incense':return event('EVENT_SPSUMMON_SUCCESS','Duel.Draw(0,1,REASON_EFFECT)','eg:IsExists(function(c) return c:IsControler(0) and c:IsSummonType(SUMMON_TYPE_RITUAL) end,1,nil)')
  if key=='village_banner':return stat('EFFECT_UPDATE_ATTACK',200,'c:IsLevel(4)')+'\n'+stat('EFFECT_UPDATE_DEFENSE',200,'c:IsLevel(4)')
  if key=='dragon_triumph':return event('EVENT_BATTLE_DESTROYING','Duel.Damage(1,500,REASON_EFFECT)','eg:IsExists(function(c) return c:IsControler(0) and c:IsRace(RACE_DRAGON) and c:IsStatus(STATUS_OPPO_BATTLE) end,1,nil)')
- # Magnet Warrior is set code 0x3066 (Alpha, Beta, Gamma); Valkyrion is a Magna Warrior (0x1066) and isn't searched.
+ # Magnet Warrior is set code 0x3066 (Alpha, Beta, Gamma); Valkyrion is a Magna Warrior (0x1066), added to the search by id (2026-11-30).
  if key=='field_of_attraction':
   # Name Changer's "Magnet Warrior" is 0x2066 (data/archetypes.json), which 0x3066 does not match: its monsters never set
   # this off (Discord, 2026-11-20). The added set code counts; an original 0x2066 card (Panther Warrior) still does not.
   member='(c:IsSetCard(0x3066) or c:IsSetCard(0x2066) and not c:IsOriginalSetCard(0x2066))'
   magnet=f'function(c) return c:IsControler(0) and {member} end'
-  return event('EVENT_SUMMON_SUCCESS',f'local sc=eg:Filter({magnet},nil):GetFirst() if not sc then return end local g=Duel.GetMatchingGroup(function(c) return c:IsMonster() and {member} and not c:IsCode(sc:GetCode()) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil) if #g==0 then return end --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_ATOHAND) local s=g:Select(0,1,1,nil) --[[relic-hint]] Duel.SendtoHand(s,nil,REASON_EFFECT) Duel.ConfirmCards(1,s)',f'eg:IsExists({magnet},1,nil)')
+  return event('EVENT_SUMMON_SUCCESS',f'local sc=eg:Filter({magnet},nil):GetFirst() if not sc then return end local g=Duel.GetMatchingGroup(function(c) return c:IsMonster() and ({member} or c:IsCode(75347539)) and not c:IsCode(sc:GetCode()) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil) if #g==0 then return end --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_ATOHAND) local s=g:Select(0,1,1,nil) --[[relic-hint]] Duel.SendtoHand(s,nil,REASON_EFFECT) Duel.ConfirmCards(1,s)',f'eg:IsExists({magnet},1,nil)')
  if key=='armory_crest':return stat('EFFECT_UPDATE_ATTACK',300,'c:GetEquipCount()>0')
  if key=='metal_coating':return f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
 e:SetOperation(function(e) e:Reset() if Duel.IsExistingMatchingCard(Card.IsCode,0,LOCATION_HAND,0,1,nil,{METALMORPH}) then return end local g=Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_DECK,0,nil,{METALMORPH}) if #g>0 then Duel.SendtoHand(g:GetFirst(),0,REASON_RULE) end end) Duel.RegisterEffect(e,0) end'''

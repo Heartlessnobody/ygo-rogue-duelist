@@ -1,4 +1,5 @@
 import {HubSocket} from './hub-socket.js';
+import {parseRemote} from './safe-json.js';
 // Reliable partner link. Frames start on the room hub, so play begins as soon as both players are there, and move to a
 // direct WebRTC channel when one opens. Numbered, acknowledged frames survive any change of route or a dropped socket.
 const DIRECT_PING=2000,DIRECT_SILENCE=5000,DIRECT_LIMIT=200000,ATTEMPT_WAIT=15000,TOUCH_EVERY=7200000;
@@ -45,7 +46,9 @@ export class TagPeer {
  }
  hubClosed(code){if(code===4001){this.suspend();this.onState('error','This room was opened somewhere else.');return}if(!this.directUp)this.linkDown()}
  hubMessage(text){
-  let packet;try{packet=JSON.parse(text)}catch{return}
+  // A partner's frames pass through the hub as they were sent: parsed without prototype keys, and only objects.
+  let packet;try{packet=parseRemote(text)}catch{return}
+  if(!packet||typeof packet!=='object'||Array.isArray(packet))return;
   if(packet.hub==='welcome'){if(packet.peer)this.announce();else if(!this.directUp)this.linkDown();return}
   if(packet.hub==='peer'){if(packet.online)this.announce();else if(!this.directUp)this.linkDown();return}
   if(packet.sig){this.signal(packet.sig);return}
@@ -101,7 +104,7 @@ export class TagPeer {
  attach(channel){
   this.channel=channel;const attempt=this.attempt;channel.binaryType='arraybuffer';
   channel.onopen=()=>{if(attempt!==this.attempt)return;clearTimeout(this.attemptTimer);this.directSeen=Date.now();this.directFailures=0;this.wasDirect=true;this.directPingAt=0;this.resend();this.onState('route','direct')};
-  channel.onmessage=e=>{if(attempt!==this.attempt||typeof e.data!=='string')return;this.directSeen=Date.now();try{this.frame(JSON.parse(e.data))}catch(error){console.warn('Peer frame:',error.message)}};
+  channel.onmessage=e=>{if(attempt!==this.attempt||typeof e.data!=='string')return;this.directSeen=Date.now();try{const packet=parseRemote(e.data);if(packet&&typeof packet==='object'&&!Array.isArray(packet))this.frame(packet)}catch(error){console.warn('Peer frame:',error.message)}};
   channel.onclose=()=>{if(attempt===this.attempt)this.directLost()};
  }
  // The hub is already carrying the room, so losing the direct route costs one resend, not a reconnect.

@@ -1,7 +1,8 @@
 const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'};
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
 export const LINK_CODE_LIFETIME=24*60*60*1000;
-const flags=['gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked','sleeves_all'];
+// shadow_betting_unlocked (2026-11-30): progress_sync.py has sent it since v0.2.49, but linked devices never received it.
+const flags=['gallery_unlocked','relicless_unlocked','cpu_viewer_unlocked','shadow_betting_unlocked','sleeves_all'];
 // Achievements: duelist unlocks (character:N) and card sleeves (sleeve:<id>, data/card-sleeves.json; user, 2026-11-14).
 const ACHIEVEMENT=/^(?:character:(?:[0-9]|[12][0-9]|3[0-8])|sleeve:[a-z0-9-]{1,60})$/;
 // Challenge levels run 0-6 (challenge_levels.py); dropping 6 hid Level 6 clears on linked devices.

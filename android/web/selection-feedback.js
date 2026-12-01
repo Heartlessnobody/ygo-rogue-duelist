@@ -38,7 +38,7 @@ function feedbackAnimation(el,frames,options){
  a.finished.catch(()=>{}).finally(()=>{if(feedbackAnimations.get(el)===a)feedbackAnimations.delete(el)});return a;
 }
 export function pulseRelic(root,id){
- for(const el of root.querySelectorAll('[data-relic]'))if(el.dataset.relic===id)feedbackAnimation(el,compatibility()?[{scale:'1'},{scale:'1.12',offset:.35},{scale:'1'}]:[{filter:'brightness(1)',scale:'1'},{filter:'brightness(1.8) drop-shadow(0 0 8px #ffd86b)',scale:'1.12',offset:.35},{filter:'brightness(1)',scale:'1'}],{duration:500});
+ for(const el of root.querySelectorAll('[data-relic]'))if(el.dataset.relic===id)feedbackAnimation(el,compatibility()?[{scale:'1'},{scale:'1.12',offset:.35},{scale:'1'}]:[{filter:'brightness(1)',scale:'1'},{filter:'brightness(1.8) drop-shadow(0 0 8px #2fd0ff)',scale:'1.12',offset:.35},{filter:'brightness(1)',scale:'1'}],{duration:500});
 }
 // A relic that needs an answer shows its art over the board first, so the prompt has a visible cause.
 export async function relicAskArt(field,{src,name,reduced=false}){
@@ -59,5 +59,5 @@ export function deckReadyFeedback(root,count,minimum,owner=root){
  const was=deckCounts.get(owner);deckCounts.set(owner,count);
  if(was===undefined||was>=minimum||count<minimum||count>60)return;
  const el=root.querySelector('.deck-count-arrow,.draft-count');if(!el)return;
- feedbackAnimation(el,[{filter:'brightness(1)'},{filter:'brightness(1.7) drop-shadow(0 0 10px #ffd76b)',offset:.4},{filter:'brightness(1)'}],{duration:650});
+ feedbackAnimation(el,[{filter:'brightness(1)'},{filter:'brightness(1.7) drop-shadow(0 0 10px #2fd0ff)',offset:.4},{filter:'brightness(1)'}],{duration:650});
 }

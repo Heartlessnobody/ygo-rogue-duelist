@@ -20,7 +20,10 @@ export function chainWindowAllowed(m,mode,activeChain=[],context={}){
  if(mode==='sometimes'&&(m?.selects||[]).some(choice=>sometimesExceptions.has(context.card?.(choice.code)?.name)))return true;
  // Kunai with Chain answers an attack, a summon or an activation; its text matches the timing words below in
  // every window, so it waits for those events (Discord 2026-10-29: "Chain sometimes" asked too often).
- const eventOnly=new Set(['Kunai with Chain']),selects=m?.selects||[];
+ // De-Fusion's "if all the Fusion Materials ... Fusion Summon are in your GY" matched the timing words too, so it asked
+ // in every window while a Fusion Monster was on the field (Discord, Sigma, 2026-11-29). It answers a summon, an attack
+ // or a chain (saving your Fusion Monster from removal), like Kunai with Chain.
+ const eventOnly=new Set(['Kunai with Chain','De-Fusion']),selects=m?.selects||[];
  if(mode==='sometimes'&&selects.length&&selects.every(choice=>eventOnly.has(context.card?.(choice.code)?.name))){const timing=Number(m?.hint_timing||0)|Number(m?.hint_timing_other||0);return !!(timing&(Timing.SUMMON|Timing.SPSUMMON|Timing.FLIPSUMMON|Timing.ATTACK))||activeChain.length>0}
  // Fairy Box and Half or Nothing are legal through the whole Battle Phase, but only matter once an attack is declared
  // (Discord 2026-11-03: they asked too often).

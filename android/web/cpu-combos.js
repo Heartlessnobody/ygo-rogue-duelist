@@ -129,6 +129,17 @@ export function comboPlanner(x){
   }
   return lines;
  }
+ // Gatling Hex deck review, 2026-11-30 (Araw's deck): The Dark - Hex-Sealed Fusion fuses with its own effect, face-up only,
+ // from the field (deck_policy hexScore judges the Fusion). It was Set 33 times in 50 duels, where it cannot fuse: beside
+ // its partner, Normal Summon it face-up or flip a Set one. Not while a partner Blowback Dragon still has its coins to fire.
+ function hexLine(){
+  const HEX='The Dark - Hex-Sealed Fusion';if(!x.hexPlans||!x.hexScore||up(HEX))return [];
+  const down=set(HEX),body=down||hand.find(c=>name(c)===HEX);if(!body||!down&&free<1)return [];
+  const fake={...body,controller:p,location:L.MZONE,position:1};
+  const plan=x.hexPlans().map(pl=>({...pl,score:x.hexScore(pl,fake)})).filter(pl=>pl.score>0).sort((a,b)=>b.score-a.score)[0];
+  const start=plan&&reveal(HEX);
+  return start?[{id:'hex',start,payoff:[plan.fusion],normal:start.kind==='summon',lost:plan.used,bonus:Math.round(plan.score)}]:[];
+ }
  // Free bodies pay for a Tribute Summon: Gilasaurus from hand, and a face-up Rescue Cat's two Beasts.
  function fodderLine(){
   const lines=[];if(!normalLeft())return lines;
@@ -179,7 +190,9 @@ export function comboPlanner(x){
  // and equip it to a face-up Giant Orc, so the Orc goes back to Attack after each attack (Kyky's Sergei Ivanoff deck,
  // Discord 2026-11-28: the CPU only ever Set Boar Soldier). Only when nothing has gone to our GY this turn yet.
  // Not an Orc held by Spellbinding Circle and the like: Second Goblin was equipped to one and lost with it (2026-11-29).
- const bareOrc=()=>own.find(c=>face(c)&&name(c)==='Giant Orc'&&!e.attackLocks?.has(`${c.controller??p}:${c.sequence}`)&&!back.some(t=>name(t)==='Second Goblin'&&same(t.equipCard||t.equip_card,c)));
+ // Under a face-up Skill Drain there is none: Second Goblin's equip (an effect from the field) is negated, and the Orc no
+ // longer goes to Defense anyway (Sergei T3 deck review, 2026-11-30).
+ const bareOrc=()=>!([...back,...theirBack].some(c=>face(c)&&!c.is_disabled&&!((c.status||0)&1)&&name(c)==='Skill Drain'))&&own.find(c=>face(c)&&name(c)==='Giant Orc'&&!e.attackLocks?.has(`${c.controller??p}:${c.sequence}`)&&!back.some(t=>name(t)==='Second Goblin'&&same(t.equipCard||t.equip_card,c)));
  function boarWillLine(){
   if(!spellsOk||!has(hand,'Last Will')||free<1||e.fieldToGraveTurn?.[p]===e.turn)return [];
   const start=summonStep('Boar Soldier');if(!start)return [];
@@ -191,6 +204,89 @@ export function comboPlanner(x){
   if(!bareOrc())return [];
   const start=reveal('Second Goblin');
   return start?[{id:'goblin-equip',start,payoff:[],normal:start.kind==='summon',lost:[],bonus:1200}]:[];
+ }
+ // Rescue Cat OTK (Araw's "Rescue Rabbits OTK" deck, Discord 2026-11-30; Rescue Cat OTK deck review, 2026-11-30). Rescue Cat
+ // sends itself to the GY to Special Summon 2 Level 3 or lower Beasts from the Deck (destroyed in the End Phase). That turns
+ // on Last Will, which Special Summons a second Rescue Cat from the Deck for two more: 3 Milus Radiant (+500 ATK to every
+ // EARTH monster) and a Gyaku-Gire Panda hit for 7700. The CPU used one Cat at a time and Last Will took Giant Rat (30 of 30).
+ // Cats in the order they are used: one on the field (a Set one is flipped), Last Will once a monster of ours went to the GY
+ // this turn, then one Normal Summoned from the hand. Two activations at most: each needs a zone besides its own (Lua ft+1>1).
+ // Judged by the board it ends on (the Milus auras on each other and on our EARTH attackers already out, Panda's 500 per
+ // monster of theirs), Main Phase 1 only. Played when lethal (a Set Ceasefire's 500 per Effect Monster counts), with Giant
+ // Trunade or Heavy Storm first when their Set cards could stop it and it stays lethal without our own; or with both Cats
+ // ready on an empty field of theirs when it is near lethal (rescueCatBoard). Otherwise the Cat's own rules decide.
+ const EARTH=0x1,WIND=0x8;
+ const catName=c=>name(c)==='Rescue Cat',catPool=()=>deck().filter(c=>monster(c)&&race(c)==='Beast'&&lvl(c)<=3&&specialOk(c));
+ // The board `acts` Cat activations leave (2 Beasts each), `field` being the Cat already out: the damage it deals, a Set
+ // Ceasefire's burn, and whether that is lethal, or near it on an empty field of theirs: 1000 LP or less left, or 6000 damage
+ // (2 Milus Radiant and 2 Pandas, 6200, were held on an empty field at 8000 and both Last Wills went on other picks).
+ function rescueCatBoard(acts,field){
+  const pool=catPool(),milus=pool.filter(c=>name(c)==='Milus Radiant'),rest=bestOf(pool.filter(c=>name(c)!=='Milus Radiant')),picks=2*acts;
+  const lift=(c,k)=>k*((data(c).attribute&EARTH?500:0)-(data(c).attribute&WIND?400:0));
+  // Without the Equip Spells in hand: each forecast counted United We Stand on every Beast (a 6200 board read as lethal).
+  const bare=c=>Math.max(0,projectedAttack(asSummoned(c),{equips:false}));
+  // Our attackers already out (the first Cat's Beasts) are lifted too, so they count in the choice: 2 Pandas tied 2 Milus
+  // Radiant on the picks alone and the line missed the 2000 the Milus gave the Milus and Panda already out (sim game 06).
+  // Theirs are lifted as well, so their face-up EARTH monsters in Attack Position cut ours (only ATK rises: a Giant Soldier
+  // of Stone in Defense Position keeps its 2000).
+  const out=own.filter(c=>!catName(c)&&face(c)&&(c.position&1)&&!c.attack_disabled&&!(c.attack_count>0));
+  let best=null;
+  for(let k=0;k<=Math.min(picks,milus.length);k++){
+   if(rest.length<picks-k)continue;
+   const board=[...milus.slice(0,k),...rest.slice(0,picks-k)],values=board.map(c=>Math.max(0,bare(c)+lift(c,k-(name(c)==='Milus Radiant'?1:0))));
+   const total=values.reduce((a,b)=>a+b,0)+out.reduce((a,c)=>a+lift(c,k),0);if(!best||total>best.total)best={board,values,total,k};
+  }
+  if(!best)return null;
+  const ready=out.filter(c=>lift(c,best.k)!==0);
+  const cut=best.k&&enemy.some(t=>face(t)&&(t.position&1)&&(data(t).attribute&EARTH))?500*best.k:0;
+  // One Equip Spell from the hand goes on one Beast: its forecast bonus is added once, to the strongest.
+  const equip=Math.max(0,...best.board.map(c=>power(c)-bare(c)));
+  const spent=[...(field?[field]:[]),...ready],strikers=[...best.values,...ready.map(c=>Math.max(0,atk(c)+lift(c,best.k)))].map(v=>Math.max(0,v-cut)).sort((a,b)=>b-a).map((v,i)=>i?v:v+equip);
+  const dmg=planDamage(strikers,[],spent);
+  const effect=c=>!!(data(c).type&0x20),ceasefire=back.some(c=>!face(c)&&c.sequence<5&&name(c)==='Ceasefire'&&!(c.status&0x10));
+  const raw=ceasefire?500*[...own.filter(c=>!(field&&same(c,field))&&effect(c)),...best.board.filter(effect),...enemy.filter(c=>face(c)&&effect(c))].length:0;
+  const burn=x.burnDamage?x.burnDamage(raw):raw,lp=e.lp[1-p];
+  return {board:best.board,strikers,spent,dmg,burn,lethal:dmg>=lp||dmg+burn>=lp,near:!enemy.length&&dmg+burn>=Math.min(lp-1000,6000)};
+ }
+ function rescueCatLine(){
+  if(e.phase!==4||e.turn<=1||prompt?.to_bp===false)return [];
+  const pool=catPool();if(pool.length<2)return [];
+  const field=own.find(c=>catName(c)&&!c.is_disabled&&(face(c)?useStep('Rescue Cat'):flip(c)>=0));
+  const will=spellsOk&&has(hand,'Last Will')&&back.filter(c=>c.sequence<5).length<(e.aiModifiers?.spellTrapZones??5)&&deck().some(catName)?useStep('Last Will'):null;
+  const fromHand=summonStep('Rescue Cat'),sent=e.fieldToGraveTurn?.[p]===e.turn;
+  let n=own.length,acts=0;const used=[];
+  for(const s of [field&&'field',will&&sent&&'will',fromHand&&'hand',will&&!sent&&'will'].filter(Boolean)){
+   if(acts>=2||pool.length<2*(acts+1))break;
+   if(s==='will'&&!sent&&!acts)continue;
+   if(s!=='field'){if(n>=5)break;n++}
+   if(n>4)break;
+   acts++;n++;used.push(s);
+  }
+  const plan=acts&&rescueCatBoard(acts,field);if(!plan)return [];
+  const lp=e.lp[1-p],hidden=theirBack.filter(c=>!face(c)&&c.sequence<5).length;
+  // Not with our face-up Snatch Steal, Premature Burial or Call of the Haunted out: their monster would leave with them.
+  const lent=back.some(c=>face(c)&&['Snatch Steal','Premature Burial','Call of the Haunted'].includes(name(c)));
+  const clear=plan.dmg>=lp&&hidden&&spellsOk&&!lent&&(useStep('Giant Trunade')||useStep('Heavy Storm'));
+  if(!plan.lethal&&!(acts===2&&plan.near))return [];
+  // Two or more Set cards of theirs and nothing to clear them now: wait while Giant Trunade or Heavy Storm is still in the
+  // Deck (Waboku and Sakuretsu Armor stopped an 8000 board, sim 2026-11-30).
+  if(!clear&&hidden>=2&&deck().some(c=>['Giant Trunade','Heavy Storm'].includes(name(c))))return [];
+  const first=used[0],start=clear||(first==='field'?(face(field)?useStep('Rescue Cat'):flipStep(field)):first==='will'?will:fromHand);
+  return start?[{id:'rescue-cat',start,payoff:plan.board,normal:start.kind==='summon',lost:plan.spent,strikers:plan.strikers,lethal:plan.lethal,burn:plan.lethal?0:plan.burn}]:[];
+ }
+ // Last Will's pick: a Rescue Cat from the Deck when that Cat's two Beasts finish them, or nearly on an empty field of theirs
+ // (Main Phase 1, a zone for it and one besides). Otherwise its other picks (it took Rescue Cat for a 2200
+ // trade into two monsters and lost the board, sim 2026-11-30).
+ function rescueCatFinish(){
+  if(e.player!==p||e.phase!==4||e.turn<=1||own.length>3||catPool().length<2)return false;
+  const plan=rescueCatBoard(1,null);return !!plan&&(plan.lethal||plan.near);
+ }
+ // Rescue Cat and Last Will both in hand with Milus Radiant in the Deck, and the line not lethal yet: keep the pair for the OTK
+ // instead of one Cat's 2600 (it spent the Milus Radiant it needs on turn 2 or 3 in 9 of 50 duels, sim 2026-11-30).
+ function rescueCatHold(){
+  if(e.cpuReviewRules?.rescueHold?.[p]===false||!effectsEnabled(p)||!has(hand,'Rescue Cat')||!has(hand,'Last Will'))return false;
+  if(deck().filter(c=>name(c)==='Milus Radiant').length<2||!deck().some(catName))return false;
+  return !rescueCatLine().length;
  }
  // Legion the Fiend Jester allows an extra Tribute Summon of a Spellcaster and searches a Spellcaster Normal
  // Monster when it leaves the field: summon it face-up, then Tribute it. It was Set or skipped (deck trace, 2026-11-06).
@@ -267,7 +363,11 @@ export function comboPlanner(x){
  }
  // Soul Exchange pays a Tribute with their monster. It costs the Battle Phase, so nothing that can win a fight may be waiting.
  function soulExchangeLine(){
-  const paid=list('summons').map((c,index)=>({c,index})).filter(({c})=>tributes(c)>own.length&&tributes(c)<=own.length+1);
+  // The prompt's summon entry has no live Level: judge the hand copy's (Daedalus deck review, 2026-11-30). A Level 7
+  // WATER monster that A Legendary Ocean lowers to 6 looked like a two-Tribute summon paid by Soul Exchange, and its one
+  // real Tribute was our only monster: Levia-Dragon - Daedalus Tributed for Daedalus, Dark Magician of Chaos for Daedalus.
+  const live=c=>hand.find(x=>same(x,c))||c;
+  const paid=list('summons').map((c,index)=>({c,index})).filter(({c})=>tributes(live(c))>own.length&&tributes(live(c))<=own.length+1);
   if(paid.length){const {c,index}=bestOf(paid.map(x=>x.c)).map(y=>paid.find(x=>x.c===y))[0];return [{id:'soul-exchange',start:{kind:'summon',index,code:name(c)},payoff:[c],normal:true,tribute:true,lost:[]}]}
   // Only their monsters it can affect (Silent Magician LV8 is unaffected by Spells: both copies were wasted on it, 2026-11-21).
   const start=spellsOk&&useStep('Soul Exchange'),takers=start?enemy.filter(t=>removalAffects(list('activates')[start.index],t,'Soul Exchange',{destroy:false,targeting:true})):[];
@@ -311,13 +411,28 @@ export function comboPlanner(x){
     const spent=mats.reduce((v,c)=>v+(c===searcher?0:cost(c)),0),lost=paid.filter(c=>c.location===L.MZONE);
     if(name(m)==='Relinquished'){
      // Relinquished takes their best monster (a Set one too) and attacks with its ATK.
-     const prey=enemy.filter(t=>!t.is_immune).sort((a,b)=>targetValue(b)-targetValue(a))[0];
+     // Only a monster it can take (King Dragun shields Dragons) (Relinquished deck review, 2026-11-30).
+     const prey=enemy.filter(t=>!t.is_immune&&removalAffects(m,t,'Relinquished',{destroy:false,targeting:true})).sort((a,b)=>targetValue(b)-targetValue(a))[0];
      if(!prey||!effectsEnabled(p)||targetValue(prey)+kept.reduce((v,c)=>v+power(c),0)-spent<=direct)continue;
      lines.push({id:'ritual-search',start,payoff:[m],kept,normal:true,lost,strikers:[face(prey)?Math.max(0,atk(prey)):0,...kept.map(power)].filter(v=>v>0),removed:[prey],bonus:targetValue(prey)});
     }else if(power(m)>=1800&&power(m)+kept.reduce((v,c)=>v+power(c),0)-spent>direct)lines.push({id:'ritual-search',start,payoff:[m],kept,normal:true,lost});
    }
   }
   return lines;
+ }
+ // Zorc deck review, 2026-11-30 (Araw): with Dark Master - Zorc and Contract with the Dark Master both in hand but the
+ // 8 Levels short, Senju or Manju fetches The Masked Beast (else another Zorc) as the material: the CPU Set Senju instead
+ // and sat on the Ritual for turns (sim game 08). The search pick is smart targetScore, the material pick duel.js SELECT_SUM.
+ function zorcFodderLine(){
+  if(!spellsOk||back.filter(c=>c.sequence<5).length>=(e.aiModifiers?.spellTrapZones??5))return [];
+  const zorc=hand.find(c=>name(c)==='Dark Master - Zorc'),contract=hand.find(c=>name(c)==='Contract with the Dark Master');
+  if(!zorc||!contract||!specialOk(zorc)||ritualMaterialReady(contract,zorc))return [];
+  if(!deck().some(c=>name(c)==='The Masked Beast'||name(c)==='Dark Master - Zorc'))return [];
+  for(const n of ['Senju of the Thousand Hands','Manju of the Ten Thousand Hands']){
+   const searcher=hand.find(c=>name(c)===n),start=searcher&&summonStep(n);
+   if(start)return [{id:'zorc-fodder',start,payoff:[zorc],kept:[searcher],normal:true,lost:[]}];
+  }
+  return [];
  }
  function captainLine(){
   const start=summonStep('Marauding Captain');if(!start||free<2)return [];
@@ -333,13 +448,22 @@ export function comboPlanner(x){
  }
  function metamorphosisPick(){
   const enemyBest=Math.max(0,...enemy.filter(face).map(atk));let best=null;
-  const worth=f=>name(f)==='Thousand-Eyes Restrict'?enemyBest:power(f);
+  // Thousand-Eyes Restrict also takes one of their monsters: that removal counts, so Metamorphosis on our own TER (a new
+  // TER takes a second monster) is a fair trade. The baseline only made it by paying the first card listed (game 43,
+  // Relinquished deck review, 2026-11-30).
+  const terPrey=f=>Math.max(0,...enemy.filter(t=>!t.is_immune&&removalAffects(f,t,'Thousand-Eyes Restrict',{destroy:false,targeting:true})).map(targetValue));
+  const worth=f=>name(f)==='Thousand-Eyes Restrict'?enemyBest+terPrey(f):power(f);
   // A monster borrowed with Change of Heart or Snatch Steal costs nothing to Tribute: Metamorphosis keeps its Fusion for good.
   // PaniK's Zombie decks never cast it in 150 duels (deck trace, 2026-11-17).
   const lent=c=>c.owner!==undefined&&c.owner!==p;
-  for(const body of own)for(const f of extra())if(lvl(f)===lvl(body)&&specialOk(f)){
+  // Two Thousand-Eyes Restricts stop each other attacking, and everything else: a second one beside ours left a 3000 Black
+  // Luster Soldier and both TERs idle for 25 turns against an empty field, and the duel was lost on deck-out at 7400 LP
+  // (Relinquished deck review, 2026-11-30). Only the TER itself may become a new one.
+  const terUp=body=>own.some(x=>!same(x,body)&&face(x)&&name(x)==='Thousand-Eyes Restrict'&&!x.is_disabled);
+  for(const body of own)for(const f of extra())if(lvl(f)===lvl(body)&&specialOk(f)&&!(name(f)==='Thousand-Eyes Restrict'&&terUp(body))){
    const gain=worth(f)-(lent(body)?0:Math.max(0,atk(body)));
-   if(!best||gain>best.gain)best={body,fusion:f,gain,bonus:name(f)==='Thousand-Eyes Restrict'?enemyBest:0};
+   // On a tie a Token goes first: a 0/0 Relinquished was paid beside Sheep Tokens (Relinquished deck review, 2026-11-30).
+   if(!best||gain>best.gain||gain===best.gain&&(data(body).type&0x4000)&&!(data(best.body).type&0x4000))best={body,fusion:f,gain,bonus:name(f)==='Thousand-Eyes Restrict'?enemyBest:0};
   }
   return best&&best.gain>=1000?best:null;
  }
@@ -391,6 +515,9 @@ export function comboPlanner(x){
  // Lava Golem takes two of their monsters and burns its new owner, with a lock to stop it swinging back.
  function lavaGolemLine(){
   const start=specialStep('Lava Golem');if(!start||enemy.length<2)return [];
+  // Lava Golem deck review, 2026-11-30: the same trade as its summon check (smart lavaGolemTrade), not only under a lock
+  // or with them at 1000 LP.
+  if(x.lavaGolemTrade){const trade=x.lavaGolemTrade();return trade?[{id:'lava-golem',start,payoff:[],normal:false,lost:[],bonus:trade.gain}]:[];}
   const locked=[...back,...theirBack].some(c=>face(c)&&LOCKS.has(name(c)));
   if(!locked&&e.lp[1-p]>1000)return [];
   const taken=[...enemy].sort((a,b)=>targetValue(b)-targetValue(a)).slice(0,2).reduce((sum,c)=>sum+targetValue(c),0);
@@ -498,17 +625,17 @@ export function comboPlanner(x){
   if(cached)return cached;cached=[];
   if(!prompt||!Array.isArray(prompt.summons)||e.player!==p||!(e.phase===4||e.phase===256))return cached;
   const main=e.phase===4,spells=[waveMotionLine,metamorphosisLine,fluteLine,levelUpLine,egotistLine,arcanaLine,fusionLine,dimensionLine,burstLine,mirrorLine,mummyLine,oceanLine,soulExchangeLine,reviveTributeLine];
-  const monsters=effectsEnabled(p)?[kaibamanLine,ancientLampLine,gradiusLine,contactLine,fodderLine,captainLine,kaiserLine,firePrincessLine,lavaGolemLine,gadgetLine,valkyrionLine,saturnLine,burnLine,legionLine,boarWillLine,goblinEquipLine,ritualSearchLine,...(main?[snipeLine,scientistSwapLine]:[])]:[contactLine,gradiusLine];
+  const monsters=effectsEnabled(p)?[kaibamanLine,ancientLampLine,gradiusLine,contactLine,hexLine,fodderLine,captainLine,kaiserLine,firePrincessLine,lavaGolemLine,gadgetLine,valkyrionLine,saturnLine,burnLine,legionLine,boarWillLine,goblinEquipLine,rescueCatLine,ritualSearchLine,zorcFodderLine,...(main?[snipeLine,scientistSwapLine]:[])]:[contactLine,gradiusLine];
   for(const build of [...spells,...monsters,...(main?[spiritSwapLine]:[])])cached.push(...build());
   for(const line of cached){line.kept??=[];line.lost??=[];line.strikers??=[...line.payoff.map(power),...line.kept.map(power)].filter(v=>v>0);line.gain=line.strikers.reduce((a,b)=>a+b,0)-line.lost.reduce((a,c)=>a+Math.max(0,atk(c)),0)+(line.bonus||0)+(line.burn||0)}
   return cached;
  }
  // Lethal first, then the line ending on the biggest board. These lines are justified by what they do,
  // not by the size of the monster they leave behind.
- const selfJustified=new Set(['gradius','gradius-option','fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','snipe','scientist-swap','boar-will','goblin-equip']);
+ const selfJustified=new Set(['hex','gradius','gradius-option','fire-princess','lava-golem','metamorphosis','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','zorc-fodder','snipe','scientist-swap','boar-will','goblin-equip']);
  function choose(useful){
   const direct=Math.max(0,...list('summons').filter(c=>tributes(c)===0).map(power));
-  const candidates=lines().map(line=>({...line,lethal:(line.burn||0)>=e.lp[1-p]||line.strikers.length>0&&planDamage(line.strikers,line.removed||[],line.lost)>=e.lp[1-p]})).filter(line=>{
+  const candidates=lines().map(line=>({...line,lethal:line.lethal===true||(line.burn||0)>=e.lp[1-p]||line.strikers.length>0&&planDamage(line.strikers,line.removed||[],line.lost)>=e.lp[1-p]})).filter(line=>{
    if(line.lethal)return true;
    if(line.onlyLethal)return false;
    if(selfJustified.has(line.id))return true;
@@ -520,5 +647,5 @@ export function comboPlanner(x){
  }
  // The attackers a Normal Summon of `c` really adds, follow-ups included; null when it starts nothing.
  const strikersFor=c=>lines().find(l=>l.start.kind==='summon'&&l.start.code===name(c))?.strikers||null;
- return {lines,choose,strikersFor,metamorphosisPick,burnPlan,battleLine};
+ return {lines,choose,strikersFor,metamorphosisPick,burnPlan,battleLine,rescueCatFinish,rescueCatHold};
 }

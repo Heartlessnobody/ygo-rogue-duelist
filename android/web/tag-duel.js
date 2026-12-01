@@ -18,6 +18,8 @@ export class TagDuel extends MobileDuel {
  startTag({teams,lp,enemyLP,draw=5,enemyDraw=5,seed,passives='',names,mode='tag',rules=null}){
   this.presentationKey=seed;this.team=mode==='team';this.pvp=mode==='pvp'||this.team;
   if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>t.length!==(this.pvp&&!this.team?1:2)||t.some(d=>!d.main?.length)))throw Error('Tag duels need four decks.');
+  // Human engine seats (time-wizard-growth.js): Tag's team 0; PvP and 2v2 are humans on both sides.
+  this.humanSeats=this.pvp?[0,1]:[0];
   this.activeSeats=[0,0];this.tagNames=names||[['Host','Partner'],['Opponent 1','Opponent 2']];this.responseNumber=0;
   return this.start(teams[0][0].main,teams[1][0].main,lp,enemyLP,draw,seed,teams[0][0].extra||[],teams[1][0].extra||[],passives,enemyDraw,this.pvp&&!this.team?null:teams,rules);
  }

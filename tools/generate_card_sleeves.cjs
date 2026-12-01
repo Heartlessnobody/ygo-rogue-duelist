@@ -3,6 +3,9 @@
 // The foil is baked into the image, so the duel draws a still picture; the Settings picker adds the moving sheen.
 // Art: the card's artwork box, or tools/sleeve-art/cards/<id>.webp when present (Deds' fuller arts, 2026-11-20, his own
 // frame already trimmed off), used whole.
+// Rows marked "prebuilt" ship a finished picture and are skipped: the Rogue Duelist sleeve (2026-11-30) comes from the
+// shareable sleeve kit (exports/sleeve-kit-src/kit.cjs, local only); Millennium Trials is the user's pixel-art picture, kept at
+// its own 480x700 so the pixels stay sharp.
 // Usage: runtime/ai/node.exe tools/generate_card_sleeves.cjs [--only <sleeve id>[,<sleeve id>...]]
 // Rendered at half scale (deviceScaleFactor .5): sleeves only cover small face-down cards, so they ship 214x307 (the
 // Rainbow strip 642x307; user, 2026-11-20). Layout stays in 428x614 CSS pixels.
@@ -10,7 +13,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('./require-module.cjs').requireModule('playwright');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'assets/sleeves/cards');
 const only=process.argv.includes('--only')?process.argv[process.argv.indexOf('--only')+1].split(','):null;
-const rows=JSON.parse(fs.readFileSync(path.join(root,'data/card-sleeves.json'),'utf8')).sleeves.filter(s=>!only||only.includes(s.id))
+const rows=JSON.parse(fs.readFileSync(path.join(root,'data/card-sleeves.json'),'utf8')).sleeves.filter(s=>!s.prebuilt&&(!only||only.includes(s.id)))
  .map(s=>({...s,artFile:fs.existsSync(path.join(root,'tools/sleeve-art/cards',s.id+'.webp'))?`/tools/sleeve-art/cards/${s.id}.webp`:null}));
 if(!rows.length)throw Error('No sleeve matched');
 const R='#ff4f8b,#ff9f43,#ffe45c,#5cf08f,#45c8ff,#8f6bff,#ff5fd2,#ff4f8b';

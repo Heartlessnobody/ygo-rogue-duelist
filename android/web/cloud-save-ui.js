@@ -39,7 +39,7 @@ export async function copyCloudCode(code){
 export async function saveCloudCode(code){
  if(globalThis.ShadowNative?.saveDeckImage){
   const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=420;const g=canvas.getContext('2d');
-  g.fillStyle='#102833';g.fillRect(0,0,1000,420);g.fillStyle='#ffe2a3';g.font='600 40px Georgia,serif';g.textAlign='center';g.fillText('YGO Rogue Duelist cloud save code',500,90);
+  g.fillStyle='#102833';g.fillRect(0,0,1000,420);g.fillStyle='#ffffff';g.font='600 40px Georgia,serif';g.textAlign='center';g.fillText('YGO Rogue Duelist cloud save code',500,90);
   g.fillStyle='#ffffff';g.font='800 96px "Courier New",monospace';g.fillText(code,500,230);
   g.fillStyle='#b9d2da';g.font='28px Arial,sans-serif';g.fillText('Settings › Saved Data › Restore from code',500,320);g.fillText('Keep this private: it unlocks your save.',500,365);
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not prepare the image.')),'image/png'));

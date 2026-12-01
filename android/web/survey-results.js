@@ -144,7 +144,7 @@ function finish(){
 }
 
 // ---- Score image (1080 × 1350, like the run card) ----
-const W=1080,H=1350,GOLD='#ffd76e',INK='#f4f8ff',SOFT='#a9bde0',DISPLAY='Impact,"YGO Display","Arial Black",sans-serif',UI='Arial,"Helvetica Neue",sans-serif';
+const W=1080,H=1350,GOLD='#2fd0ff',INK='#f4f8ff',SOFT='#a9bde0',DISPLAY='Impact,"YGO Display","Arial Black",sans-serif',UI='Arial,"Helvetica Neue",sans-serif';
 const loadImage=src=>new Promise(resolve=>{if(!src)return resolve(null);const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=src});
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function fit(c,text,max,size,font){let s=size;do{c.font=font.replace('{s}',s)}while(c.measureText(text).width>max&&--s>12);return s}
@@ -155,16 +155,15 @@ export async function drawShareImage(canvas,{score,best,title,picks}){
  // Studio: deep blue, two gold spotlights from the top corners.
  let g=c.createRadialGradient(W/2,H*.35,80,W/2,H*.45,H*.85);g.addColorStop(0,'#1f3c8f');g.addColorStop(.55,'#0c1a4a');g.addColorStop(1,'#040818');c.fillStyle=g;c.fillRect(0,0,W,H);
  for(const [x,dir] of [[0,1],[W,-1]]){c.save();c.globalCompositeOperation='lighter';const b=c.createLinearGradient(x,0,x+dir*700,H*.8);b.addColorStop(0,'rgba(255,224,140,.28)');b.addColorStop(1,'rgba(255,224,140,0)');c.fillStyle=b;c.beginPath();c.moveTo(x,0);c.lineTo(x+dir*760,H*.85);c.lineTo(x+dir*420,H*.95);c.closePath();c.fill();c.restore()}
- // Frame of bulbs.
- c.strokeStyle=GOLD;c.lineWidth=10;rr(c,22,22,W-44,H-44,34);c.stroke();
- c.fillStyle='#fff3c4';for(let i=0;i<26;i++){const x=60+i*(W-120)/25;for(const y of [22,H-22]){c.beginPath();c.arc(x,y,6,0,7);c.fill()}}
+ // Frame of bulbs (no frame line behind them: user, 2026-11-30, no yellow frames).
+ c.fillStyle='#ffffff';for(let i=0;i<26;i++){const x=60+i*(W-120)/25;for(const y of [22,H-22]){c.beginPath();c.arc(x,y,6,0,7);c.fill()}}
  if(hat)c.drawImage(hat,W-250,64,170,138);
  c.textAlign='center';c.textBaseline='alphabetic';
  c.fillStyle=SOFT;fit(c,t('10K player survey').toUpperCase(),W-420,40,`700 {s}px ${UI}`);c.fillText(t('10K player survey').toUpperCase(),W/2,118);
  c.fillStyle=GOLD;fit(c,t('Survey says!'),W-360,96,`700 {s}px ${DISPLAY}`);c.fillText(t('Survey says!'),W/2,206);
  c.fillStyle=SOFT;fit(c,t('Family Feud style quiz'),W-200,32,`{s}px ${UI}`);c.fillText(t('Family Feud style quiz'),W/2,252);
  // Score board.
- const bx=190,by=286,bw=W-380,bh=220;g=c.createLinearGradient(0,by,0,by+bh);g.addColorStop(0,'#2a5bd7');g.addColorStop(1,'#122c7a');c.fillStyle=g;rr(c,bx,by,bw,bh,28);c.fill();c.strokeStyle=GOLD;c.lineWidth=6;c.stroke();
+ const bx=190,by=286,bw=W-380,bh=220;g=c.createLinearGradient(0,by,0,by+bh);g.addColorStop(0,'#2a5bd7');g.addColorStop(1,'#122c7a');c.fillStyle=g;rr(c,bx,by,bw,bh,28);c.fill();
  c.fillStyle=SOFT;c.font=`700 30px ${UI}`;c.fillText(t('Your score').toUpperCase(),W/2,by+52);
  c.fillStyle='#ffffff';c.font=`150px ${DISPLAY}`;c.fillText(String(score),W/2,by+182);
  c.fillStyle=GOLD;fit(c,t(title),bw-40,40,`700 {s}px ${UI}`);c.fillText(t(title),W/2,by+bh+52);
@@ -179,7 +178,7 @@ export async function drawShareImage(canvas,{score,best,title,picks}){
   c.fillStyle=INK;fit(c,t(p.name),W-430,30,`700 {s}px ${UI}`);c.fillText(t(p.name),150,y+55);
   c.textAlign='center';
   if(!p.onBoard){c.fillStyle='#ff5a5a';c.font=`48px ${DISPLAY}`;c.fillText('✕',W-212,y+50)}
-  c.fillStyle=p.onBoard?'#ffffff':'#d7deef';rr(c,W-170,y+8,86,rowH-24,10);c.fillStyle=p.onBoard?'#e2a21b':'#3b4a72';c.fill();c.fillStyle='#fff';c.font=`40px ${DISPLAY}`;c.fillText(String(p.pts),W-127,y+48);
+  c.fillStyle=p.onBoard?'#ffffff':'#d7deef';rr(c,W-170,y+8,86,rowH-24,10);c.fillStyle=p.onBoard?'#1f9fd6':'#3b4a72';c.fill();c.fillStyle='#fff';c.font=`40px ${DISPLAY}`;c.fillText(String(p.pts),W-127,y+48);
  });
  c.textAlign='center';c.fillStyle=SOFT;c.font=`24px ${UI}`;c.fillText(`YGO Rogue Duelist · v${replayVersion} · ${t(`${num(data.players)} players answered`)}`,W/2,H-52);
  canvas.dataset.ready='1';

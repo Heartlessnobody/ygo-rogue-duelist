@@ -2,6 +2,24 @@
  "note": "Card-art sleeves (2026-11-12). Rules are read by sleeve_progress.py; art by tools/generate_card_sleeves.cjs.",
  "sleeves": [
   {
+   "id": "rogue-duelist",
+   "art": "Rogue Duelist",
+   "text": "Unlocked from the start.",
+   "rule": {
+    "kind": "default"
+   },
+   "prebuilt": true
+  },
+  {
+   "id": "millennium-trials",
+   "art": "Millennium Trials",
+   "text": "Unlocked from the start.",
+   "rule": {
+    "kind": "default"
+   },
+   "prebuilt": true
+  },
+  {
    "id": "blue-eyes-ultimate-dragon",
    "art": "Blue-Eyes Ultimate Dragon",
    "text": "Win a duel while you control Blue-Eyes Ultimate Dragon.",
@@ -1588,6 +1606,19 @@
     ]
    },
    "card": 22056710
+  },
+  {
+   "id": "solid-gold",
+   "art": "Solid Gold",
+   "text": "Earn 100T in Shadow Betting.",
+   "rule": {
+    "kind": "shadow_betting",
+    "key": "lifetime",
+    "min": 100000000000000
+   },
+   "tier": "gold",
+   "prebuilt": true,
+   "card": null
   },
   {
    "id": "rainbow",

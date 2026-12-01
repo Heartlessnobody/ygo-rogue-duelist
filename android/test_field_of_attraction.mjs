@@ -22,8 +22,9 @@ const rest=Array.from({length:35},(_,i)=>[BETA,GAMMA,VALK,ROCK,ALPHA][i%5]);
 const on=summonAlpha(['field_of_attraction'],rest),off=summonAlpha([],rest);
 assert.deepEqual(on.errors,[],'no script errors');
 assert(on.offered,'a Magnet Warrior is offered after Normal Summoning Alpha');
-assert.deepEqual([...new Set(on.offered)].sort(),[BETA,GAMMA].sort(),'only Magnet Warriors with a different name: Beta and Gamma, never Alpha or Valkyrion');
+// User, 2026-11-30 (Discord, JadeTakesNaps): Field of Attraction also searches Valkyrion the Magna Warrior (75347539).
+assert.deepEqual([...new Set(on.offered)].sort(),[BETA,GAMMA,75347539].sort(),'Magnet Warriors with a different name (Beta, Gamma) and Valkyrion, never Alpha');
 assert(on.hand.includes(on.picked),'the chosen card is added to the hand');
 assert.equal(off.offered,null,'without the relic nothing is offered');
-console.log('PASS Field of Attraction: Normal Summon Alpha adds Beta or Gamma, never Alpha or Valkyrion');
+console.log('PASS Field of Attraction: Normal Summon Alpha adds Beta, Gamma or Valkyrion, never Alpha');
 process.exit(0);

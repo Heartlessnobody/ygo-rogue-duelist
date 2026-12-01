@@ -212,6 +212,20 @@ def servers_and_signature():
  node=ROOT/'runtime/ai/node.exe'
  subprocess.run([str(node) if node.exists() else 'node',str(ROOT/'tools/sign_build.mjs')],check=True,cwd=ROOT)
 
+# Audio is stored uncompressed (as aapt would), so NativeAudio.java plays it straight from the APK through openFd instead
+# of copying it out first (Android audio focus, 2026-11-30). Compression saved only ~6 MB on these already-compressed files.
+AUDIO=('.wav','.mp3','.m4a','.ogg')
+def stored_aligned(archive,name,source):
+ """Writes an uncompressed entry whose data starts on a 4-byte boundary, using the alignment extra field apksigner and
+ zipalign write (0xD935), so the archive passes zipalign -c 4 without being rewritten."""
+ import struct
+ data=source if isinstance(source,bytes) else Path(source).read_bytes()
+ stamp=time.localtime(Path(source).stat().st_mtime if not isinstance(source,bytes) else time.time())[:6]
+ info=zipfile.ZipInfo(name,date_time=max(stamp,(1980,1,1,0,0,0)));info.compress_type=zipfile.ZIP_STORED;info.external_attr=0o644<<16
+ pad=(-(archive.fp.tell()+30+len(name.encode('utf8'))+6))%4
+ info.extra=struct.pack('<HHH',0xD935,2+pad,4)+bytes(pad)
+ archive.writestr(info,data)
+
 def build():
  BUILD.mkdir(exist_ok=True);jdk=next((DEP/'jdk').glob('jdk-*'));sdk=DEP/'sdk';bt=sdk/'android-15';platform=sdk/'android-35/android.jar'
  def run(args):subprocess.run([str(x) for x in args],check=True,cwd=A)
@@ -246,8 +260,10 @@ def build():
   # WebP images, only the card scripts/data a duel can reach, no unused textures (tools/package_assets.py).
   from package_assets import packaged_files
   for relative,source in packaged_files(WEB,list(web_files(WEB))):
-   if isinstance(source,bytes):archive.writestr('assets/web/'+relative.as_posix(),source)
-   else:archive.write(source,'assets/web/'+relative.as_posix())
+   name='assets/web/'+relative.as_posix()
+   if relative.suffix.lower() in AUDIO:stored_aligned(archive,name,source)
+   elif isinstance(source,bytes):archive.writestr(name,source)
+   else:archive.write(source,name)
  with zipfile.ZipFile(BUILD/'unsigned.apk') as archive:
   if archive.getinfo('resources.arsc').compress_type!=zipfile.ZIP_STORED:
    raise RuntimeError('Android resource table must be stored uncompressed in the APK')

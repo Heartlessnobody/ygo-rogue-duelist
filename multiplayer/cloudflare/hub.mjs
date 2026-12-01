@@ -87,6 +87,17 @@ export const TURN_TIME=180000,DISCONNECT_ALLOWANCE=300000,HANDOFF_GRACE=2000,DRO
 // A player may ask for PAUSES per match; the opponent must accept within PAUSE_ASK. A pause freezes the turn clock
 // and the disconnect allowance for up to PAUSE_TIME and ends early when its asker resumes or makes a play. Asking is
 // capped by PAUSE_ASKS and PAUSE_RETRY so declined asks cannot be spammed. Draft rooms keep the old clock.
+// Online chat limits, the same as android/web/chat-core.js (android/test_online_chat_nov30.mjs compares the two).
+export const CHAT_MAX=200,CHAT_HISTORY=30,CHAT_EVERY=1500,CHAT_BURST=5,CHAT_FRAME_MAX=2048;
+const CHAT_ID=/^[A-Za-z0-9_-]{1,24}$/;
+// Control characters, zero-width and invisible format characters, line separators and every bidirectional override,
+// embedding and isolate (U+202A-202E, U+2066-2069): names and text cannot be spoofed visually. One line per message.
+const CHAT_HIDDEN=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g;
+export function cleanChat(value,max=CHAT_MAX){
+ if(typeof value!=='string')return '';
+ const text=value.slice(0,max*8).replace(/[\t\r\n]+/g,' ').replace(CHAT_HIDDEN,'').replace(/\s+/g,' ').trim();
+ return Array.from(text).slice(0,max).join('').trim();
+}
 export const PLAY_BONUS=15000,MAX_TURN_BONUS=180000,PAUSES=2,PAUSE_TIME=180000,PAUSE_ASK=30000,PAUSE_ASKS=5,PAUSE_RETRY=60000;
 // Wire responses (engine.js, vendor ocgcore types): idle Summon / Special Summon / Set monster / Set Spell-Trap /
 // activate (type 1, actions 0, 1, 3, 4, 5), a Battle Phase activation (type 0, action 0) and a chain activation
@@ -134,7 +145,7 @@ export class MatchHub extends Hub {
  // Idempotent, because it arrives both from the registry and with every connection.
  async apply(s){
   const now=Date.now();
-  if(s.phase==='complete'){this.broadcast({t:'room',phase:s.phase,game:s.game});await this.ctx.storage.deleteAlarm();await this.ctx.storage.deleteAll();this.meta=null;return}
+  if(s.phase==='complete'){this.broadcast({t:'room',phase:s.phase,game:s.game});await this.ctx.storage.deleteAlarm();await this.ctx.storage.deleteAll();this.meta=null;this.chatLog=null;this.chatRates=null;return}
   const n=s.size===4?4:2,m=this.meta??={kind:s.kind,code:s.code,phase:s.phase,game:0,players:s.players,...(n===4?{size:4}:{}),actor:null,turn:1,turnLeft:Array(n).fill(TURN_TIME),clockAt:now,count:0,votes:{},clockVotes:{},disconnectLeft:Array(n).fill(DISCONNECT_ALLOWANCE),offlineAt:Array(n).fill(null),chargedAt:Array(n).fill(null),alarmAt:null,open:[],openFrom:0,openBytes:0};
   const changed=m.phase!==s.phase||m.game!==s.game||m.players!==s.players;
   if(!changed){
@@ -235,8 +246,13 @@ export class MatchHub extends Hub {
  async webSocketMessage(ws,message){
   const attachment=ws.deserializeAttachment();if(attachment?.replaced)return;const seat=attachment.seat;
   if(typeof message!=='string'||message.length>65536){ws.close(1009,'Packet too large');return}
-  let v;try{v=JSON.parse(message)}catch{return}
+  // Chat (2026-11-30): an oversized chat frame is dropped before it is parsed; the room carries on.
+  if(message.length>CHAT_FRAME_MAX&&message.startsWith('{"t":"chat"'))return;
+  // Players' answers are stored and sent on to the other seats, so keys that could reach a prototype are dropped here.
+  let v;try{v=JSON.parse(message,(key,value)=>key==='__proto__'||key==='constructor'||key==='prototype'?undefined:value)}catch{return}
+  if(!v||typeof v!=='object'||Array.isArray(v))return;
   const m=this.meta;if(!m)return ws.send(JSON.stringify({t:'room',phase:'complete'}));
+  if(v.t==='chat')return this.chat(seat,v,message);
   if(v.t==='hello')return this.hello(ws,v);
   if(v.t==='check'){let gone=false;for(const other of seatList(this.size()))if(other!==seat&&this.stale(other)){gone=true;await this.drop(other)}if(!gone)ws.send(JSON.stringify({t:'presence',...this.presenceData()}));return}
   if(v.t==='emote'){if(m.phase!=='duel'||v.game!==m.game||!['❤️','😜','🍆'].includes(v.emoji))return;const at=Date.now();this.lastEmote??={};if(at-(this.lastEmote[seat]||0)<1500)return;this.lastEmote[seat]=at;this.broadcast({t:'emote',seat,emoji:v.emoji});return}
@@ -250,7 +266,23 @@ export class MatchHub extends Hub {
  async hello(ws,v){
   const m=this.meta,after=Number.isInteger(v.after)&&v.after>=0&&v.game===m.game?v.after:0,events=[];
   if(m.phase==='duel'&&after<m.count)events.push(...await this.eventsFrom(after));
-  ws.send(JSON.stringify({t:'sync',phase:m.phase,game:m.game,from:after,count:m.count,events,...this.presenceData()}));
+  // chat:1 tells clients this hub carries chat; chatLog is the room's recent chat for a player who (re)joins.
+  ws.send(JSON.stringify({t:'sync',phase:m.phase,game:m.game,from:after,count:m.count,events,...this.presenceData(),chat:1,chatLog:this.chatLog||[]}));
+ }
+ // Online chat (user, 2026-11-30). The sender's seat is the socket's own record, never a message field. Only a fresh
+ // copy of the known fields is sent on (seat, id, seq, cleaned text, the hub's time). Each seat gets CHAT_BURST
+ // messages at once, then one per CHAT_EVERY ms; extra ones are dropped. The last CHAT_HISTORY messages stay in this
+ // object's memory for rejoining players and are never written to storage (they are gone when the hub sleeps).
+ chat(seat,v,raw){
+  if(typeof raw!=='string'||raw.length>CHAT_FRAME_MAX||!Number.isInteger(seat)||seat<0||seat>=this.size())return;
+  const id=v.id,seq=v.seq;
+  if(typeof id!=='string'||!CHAT_ID.test(id)||!Number.isSafeInteger(seq)||seq<0||typeof v.text!=='string'||v.text.length>CHAT_MAX*4)return;
+  const text=cleanChat(v.text);if(!text)return;
+  const now=Date.now(),rates=this.chatRates??=[],b=rates[seat]??={tokens:CHAT_BURST,at:now};
+  b.tokens=Math.min(CHAT_BURST,b.tokens+(now-b.at)/CHAT_EVERY);b.at=now;if(b.tokens<1)return;b.tokens-=1;
+  const out={t:'chat',seat,id,seq,text,at:now},history=this.chatLog??=[];
+  history.push(out);if(history.length>CHAT_HISTORY)history.splice(0,history.length-CHAT_HISTORY);
+  this.broadcast(out);
  }
  async response(ws,seat,v){
   const m=this.meta;

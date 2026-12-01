@@ -3,13 +3,15 @@ const STATUS_KEY='ygo-device-sync-status';
 export function syncStatus(){try{return JSON.parse(localStorage.getItem(STATUS_KEY)||'null')}catch{return null}}
 function saveStatus(value){try{localStorage.setItem(STATUS_KEY,JSON.stringify(value))}catch{}}
 export class DeviceSync{
- constructor(backend){this.backend=backend;this.queue=Promise.resolve()}
+ // afterSync(link, op): runs after every successful create/join/sync with this device's link (mobile.js: Shadow Betting's save,
+ // idle-bets-link.js). Its failure never fails the unlock sync. link: this device's link once known, null when not linked.
+ constructor(backend,{afterSync=null}={}){this.backend=backend;this.afterSync=afterSync;this.link=undefined;this.queue=Promise.resolve()}
  // The last sync and its error stay on this device, shown in Settings › Link devices (Sir Renity, 2026-11-26: two linked PCs
  // never synced and nothing said why).
  run(op,code){const job=this.queue.then(()=>this.request(op,code));this.queue=job.catch(()=>{});if(op!=='status')job.then(()=>saveStatus({at:Date.now(),error:''}),e=>saveStatus({at:Date.now(),error:String(e?.message||e)}));return job}
  async request(op,code){
-  const local=await this.backend('device-sync-read');this.linked=!!local.link.group;
-  if(op==='unlink'){await this.backend('device-sync-unlink');this.linked=false;return {linked:false}}
+  const local=await this.backend('device-sync-read');this.linked=!!local.link.group;this.link=local.link.group?local.link:null;
+  if(op==='unlink'){await this.backend('device-sync-unlink');this.linked=false;this.link=null;return {linked:false}}
   if(op==='status')return {linked:!!local.link.group,group:local.link.group||'',last:syncStatus()};
   if(op==='sync'&&!local.link.group)return {linked:false};
   // Joining while linked moves this device to the other link; progress only ever merges, so nothing is lost. A device
@@ -20,7 +22,8 @@ export class DeviceSync{
   const result=await response.json().catch(()=>({}));if(!response.ok){if(quotaExhausted(response.status,result.error,result))pauseForQuota('progress');throw Error(result.error||'Could not sync. Try again.')}clearQuotaPause('progress');
   if(result.group)await this.backend('device-sync-link',{group:result.group,token:result.token});
   if(JSON.stringify(local.progress)!==JSON.stringify(result.progress))await this.backend('device-sync-merge',result.progress);
-  this.linked=true;
+  this.linked=true;if(result.group)this.link={group:result.group,token:result.token};
+  if(this.afterSync&&this.link)try{await this.afterSync(this.link,op)}catch(error){console.warn('Shadow Betting link sync',error)}
   return {...result,linked:true};
  }
 }

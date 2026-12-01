@@ -56,6 +56,11 @@ for(const key of ['','harpie_nest']){
  else assert.ok(!harpie||e.lp[0]===8000,'without the relic a 1300 Harpie loses to Goblin Attack Force when attacked');
 }
 
+// Buffed 2026-12-01: card effects too, and every Harpie at once. Our own Dark Hole on turn 3 leaves the Harpie standing.
+{let holed=false;
+ duel('harpie_nest',fill('Harpie Lady','Dark Hole'),WALL,{turns:3,step:m=>{if(m.type!==M.SELECT_IDLECMD||e.turn!==3||holed||!named('Harpie Lady'))return null;const k=m.activates.findIndex(c=>c.code===id('Dark Hole'));if(k<0)return null;holed=true;return {type:R.SELECT_IDLECMD,action:I.SELECT_ACTIVATE,index:k}}});
+ assert.ok(holed,'Harpie Nest: Dark Hole was played');assert.equal(e.query(0,L.GRAVE).filter(c=>c&&c.code===id('Harpie Lady')).length,0,'Harpie Nest: the Harpie survives a card effect (Dark Hole): none in the Graveyard');}
+
 duel('amazoness_village',fill('Amazoness Swords Woman'),WALL);
 assert.equal(named('Amazoness Swords Woman')?.attack,2300,'Amazoness Village: +800 ATK');
 

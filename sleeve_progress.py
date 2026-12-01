@@ -123,12 +123,15 @@ def evaluate(profile, run=None):
     for s in SLEEVES:
         rule = s['rule']
         kind = rule['kind']
-        if (kind == 'level6_all' and level_six[0] >= level_six[1]
+        # 'default': unlocked for everyone from the start (Rogue Duelist and Millennium Trials sleeves, user, 2026-11-30).
+        if (kind == 'default'
+                or kind == 'level6_all' and level_six[0] >= level_six[1]
                 or kind == 'lifetime' and stats.get(rule['key'], 0) >= rule['min']
                 or kind == 'lifetime_all' and all(stats.get(k, 0) >= v for k, v in rule['keys'].items())
                 or kind == 'duelists' and duelists >= rule['min']
                 or kind == 'duelists_level' and _duelists_at(profile, rule['level']) >= rule['min']
                 or kind == 'mark' and rule['key'] in marks
+                or kind == 'shadow_betting' and (profile.get('shadow_betting_stats') or {}).get(rule['key'], 0) >= rule['min']
                 or kind == 'run' and run_flags.get(rule['key'])):
             earned.add(s['id'])
     profile['sleeves_earned'] = sorted(earned)
@@ -159,6 +162,21 @@ def mark(profile, key):
     if key not in MARKS:
         raise ValueError('Unknown sleeve mark.')
     profile['sleeve_marks'] = sorted(set(profile.get('sleeve_marks', [])) | {key})
+    return evaluate(profile)
+
+
+def shadow_betting(profile, stats):
+    """Shadow Betting's own save lives on the client (idle-bets-model.js); it reports its totals here. 'lifetime' is the
+    money earned across every Shadow Betting run, regresses included (the Solid Gold sleeve, user, 2026-12-01: "making
+    100T"). A save that used the debug Infinite money option never reports. Totals only ever rise, so a reset or an
+    older linked save never takes a sleeve back."""
+    if not isinstance(stats, dict):
+        raise ValueError('Bad Shadow Betting stats.')
+    kept = profile.setdefault('shadow_betting_stats', {})
+    for key in ('lifetime',):
+        value = stats.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 1e300:
+            kept[key] = max(kept.get(key, 0), value)
     return evaluate(profile)
 
 
@@ -200,6 +218,9 @@ def achievements(profile):
     for s in SLEEVES:
         rule = s['rule']
         kind = rule['kind']
+        # A sleeve everyone starts with is not an achievement.
+        if kind == 'default':
+            continue
         if kind == 'lifetime':
             value, target = stats.get(rule['key'], 0), rule['min']
         elif kind == 'lifetime_all':

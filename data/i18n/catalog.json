@@ -29932,5 +29932,563 @@
   "en": "Tap the duelist you want to play.",
   "kind": "exact",
   "ctx": "Shadow Betting minigame, 2026-11-29"
+ },
+ {
+  "group": "ui",
+  "en": "Each time you Normal Summon a \"Magnet Warrior\" monster, add 1 \"Magnet Warrior\" monster with a different name, or 1 \"Valkyrion the Magna Warrior\", from your Deck to your hand.",
+  "kind": "exact",
+  "ctx": "variant_relics.py Field of Attraction text (Discord 2026-11-30)"
+ },
+ {
+  "group": "relic",
+  "en": "Add 1 \"Stronghold the Moving Fortress\" to your starting hand. \"Gadget\" monsters you control gain 500 ATK. Each time you Normal Summon a \"Gadget\" monster, Special Summon 2 \"Gadget\" monsters with different names from your Deck, then add 1 \"Stronghold the Moving Fortress\" from your Deck to your hand.",
+  "kind": "exact",
+  "ctx": "relic_fusions.py Gadget Gadget text (starting hand, 2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Portraits",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Sleeves",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Backgrounds",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Duel backgrounds",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Character backgrounds",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Gallery categories",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Time Wizard",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Spiral",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Summoning Circle",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Glyphs",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Embers",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Starfield",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Aurora",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Ripples",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Light Rays",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Audio",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Images",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Soundtrack",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Boss duels",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Legendary summons",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Finishers",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Defeat taunts",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Duelist sleeves",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Card sleeves",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Music is at 0% in Settings.",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Voice Lines are at 0% in Settings.",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Gallery sections",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Tier 4",
+  "kind": "exact",
+  "ctx": "mobile.js Gallery tabs (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Legendary Monster Music",
+  "kind": "exact",
+  "ctx": "effect-options.js Legendary Monster Music (itch Nov 30b)"
+ },
+ {
+  "group": "ui",
+  "en": "Their summon theme takes over the duel music.",
+  "kind": "exact",
+  "ctx": "effect-options.js Legendary Monster Music (itch Nov 30b)"
+ },
+ {
+  "group": "ui",
+  "en": "Destiny Duels",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "When off, Destiny Duels never start and betting carries on as usual.",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Press F11 for full screen.",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Cloud and devices",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Saved in the game's cloud save.",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Synced with your linked devices.",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Saved on this device only. Cloud save and Link devices are in the game's Settings.",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Destiny Duels are off. Turn them on in Settings to choose your {0} duelist.",
+  "kind": "pattern",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Shadow Betting progress syncs too. The save with the most progress is kept.",
+  "kind": "exact",
+  "ctx": "Shadow Betting settings and linked devices, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Rejoin your Tag run?",
+  "kind": "exact",
+  "ctx": "tag-ui.js rejoin window instead of auto-reconnect (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "You left this Tag room before the run was over. Rejoin it, or leave it and start something new?",
+  "kind": "exact",
+  "ctx": "tag-ui.js rejoin window instead of auto-reconnect (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Rejoin",
+  "kind": "exact",
+  "ctx": "tag-ui.js rejoin window instead of auto-reconnect (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Leave it",
+  "kind": "exact",
+  "ctx": "tag-ui.js rejoin window instead of auto-reconnect (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Ready for a Destiny Duel?",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Upgrades",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "You can afford an upgrade. Tap the money button to open the upgrades.",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Tap the money button at the bottom right to open or close the upgrades.",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "All the upgrades you can buy are in there.",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Now and then a big red bar asks if you are ready for a Destiny Duel.",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Yes starts it at once and pauses everything else. No keeps it waiting, and the game goes on.",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "A waiting Destiny Duel lights up the D button next to the Time Wizard. Tap it when you are ready.",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "You can turn Destiny Duels off in Settings.",
+  "kind": "exact",
+  "ctx": "Shadow Betting Destiny Duel button and upgrades button, 2026-11-30"
+ },
+ {
+  "group": "ui",
+  "en": "Close chat",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat phase 1 (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Type a message",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat phase 1 (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Messages in this room show here.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat phase 1 (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Three of your duelists have beaten Level {0}, so every duelist can start at Level {1}.",
+  "kind": "pattern",
+  "ctx": "mobile.js level menu: shared Challenge Level start note (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Report",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Report these messages",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Mute",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Unmute",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Send the last messages of this chat to the developer as a report?",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Chat is not available in this room yet.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Chat opens when the other players are connected.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Slow down: wait a moment before the next message.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Not connected. Your message was not sent.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Sending report…",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Report sent. Thank you.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Report saved on this device; it will be sent when the service is reachable.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "The report could not be sent.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Online chat",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "The chat button in Tag, Draft Duels and Ultimate Collector rooms. Off hides it and ignores incoming messages.",
+  "kind": "exact",
+  "ctx": "online-chat.js, online chat (2026-11-30)"
+ },
+ {
+  "group": "ui",
+  "en": "A petting zoo of Beasts that rally behind The Big March of Animals, while Rescue Cat and Scapegoat call in more friends.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-30 (new opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "A kitchen Ritual deck that cooks up Hungry Burger with Hamburger Recipe and serves stolen monsters a Bad Reaction to Simochi.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-30 (new opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "A burn lock deck that hands Mushroom Man #2 to the opponent while Kaiser Colosseum and Gravity Bind keep their monsters in check.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-30 (new opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "A Ritual deck that calls Relinquished with Black Illusion Ritual and turns it into Thousand-Eyes Restrict, backed by Chaos Sorcerer.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-30 (new opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "A burn deck that gives Lava Golem to the opponent and takes it back with Owner's Seal, while Mystic Tomato and Gravity Bind hold the line.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-30 (new opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "A flip lock deck whose Des Lacooda, Golem Sentry and Medusa Worm flip again and again, while Threatening Roar and Gravity Bind stop attacks.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-11-30 (new opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "Solid Gold",
+  "kind": "exact",
+  "ctx": "Solid Gold card sleeve (Cosmetics, Gallery, Achievements), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Earn 100T in Shadow Betting.",
+  "kind": "exact",
+  "ctx": "Solid Gold card sleeve (Cosmetics, Gallery, Achievements), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Starter relics",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Starter relic",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Random starter relic",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Hosting only: each player also plays their duelist's starter relic.",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Each player also plays their duelist’s starter relic.",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "With Starter relics, each player also plays their duelist’s starter relic in every duel. A starter relic that only works outside duels is replaced by a duel relic that suits the duelist.",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Fortune's Favorite: one of these relics, drawn when the draft starts.",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Starter relics are not available yet. This room plays without them.",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "This room gives starter relics. Update or refresh the game to join it.",
+  "kind": "exact",
+  "ctx": "Draft Duels Starter relics room option (2026-12-01)"
+ },
+ {
+  "group": "relic",
+  "en": "Your Harpie monsters gain 800 ATK. The first time each turn that one or more of your Harpie monsters would be destroyed by battle or card effect, they are not destroyed.",
+  "kind": "exact",
+  "ctx": "relic_fusions.py Harpie Lady Sisters' Nest text (buffed 2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Boss Duel Music",
+  "kind": "exact",
+  "ctx": "effect-options.js Boss Duel Music (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Boss duels play the boss's own theme.",
+  "kind": "exact",
+  "ctx": "effect-options.js Boss Duel Music (2026-12-01)"
  }
 ]

@@ -16,7 +16,7 @@ function ensureStyles(){
 .toss3d-coin .toss3d-face.back{transform:rotateY(180deg) translateZ(5px)}
 .toss3d-coin svg{width:100%;height:100%;display:block;fill:none;stroke:#eddaa7;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .toss3d-rim{position:absolute;inset:0;border-radius:50%;border:1.5px solid #a58b58;background:transparent;transform:translateZ(var(--depth))}
-.toss3d-label{font-size:15px;color:#fff0c2;font-weight:bold;line-height:1.2}
+.toss3d-label{font-size:15px;color:#ffffff;font-weight:bold;line-height:1.2}
 .toss3d-row.rolling .toss3d-label,.toss3d-row.settling .toss3d-label{visibility:hidden}
 .toss3d-row.rolling .toss3d-die{animation:toss3d-roll .65s linear infinite}
 .toss3d-row.rolling .toss3d-coin{animation:toss3d-flip .55s linear infinite}

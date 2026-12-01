@@ -1327,6 +1327,9 @@ body:has(.tag-room-code){--screen-top:max(18px,calc(var(--safe-top) + 18px))}
 .cloud-code{margin:14px 0;padding:12px;border:1px dashed transparent;border-radius:10px;font:800 clamp(26px,7vw,40px)/1.2 "Courier New",monospace;letter-spacing:.12em;text-align:center;user-select:all;color:#ffffff;background:#0c1f28}
 .cloud-code-inline{font-family:"Courier New",monospace;letter-spacing:.08em;color:#ffffff;user-select:all;white-space:nowrap}
 .cloud-code-actions{display:flex;flex-wrap:wrap;gap:8px}.cloud-code-actions button{flex:1 1 140px}
+/* Cloud save and this device's save differ (2026-12-01): two plain columns, white text, pastel-blue headings, no box borders. */
+.cloud-sync-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}.cloud-sync-side{padding:10px 12px;border-radius:10px;background:rgba(var(--ui-accent-rgb),.08)}.cloud-sync-side h3{margin:0 0 6px;font-size:1.05em;color:var(--ui-accent)}.cloud-sync-side p{margin:0 0 6px}.cloud-sync-side ul{margin:0;padding-left:18px;color:#ffffff;line-height:1.5}
+.cloud-sync-actions{display:flex;flex-wrap:wrap;gap:8px}.cloud-sync-actions button{flex:1 1 180px}
 .cloud-restore-field{display:grid;gap:6px}.cloud-restore-field input{font:700 22px "Courier New",monospace;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:8px}
 
 .legendary-summon{position:absolute;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;pointer-events:none;overflow:hidden;background:#02081255}

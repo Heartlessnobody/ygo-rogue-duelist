@@ -211,6 +211,17 @@ export function cardSearchText(c){
 }
 // Every word of the query must appear (in either language).
 export function cardMatchesQuery(c,query){const words=foldSearch(query).split(/\s+/).filter(Boolean);if(!words.length)return true;const text=cardSearchText(c);return words.every(w=>text.includes(w))}
+// Relic search (X0dia, Discord 2026-12-01): a relic matches its name and effect text the same way, in English and, in
+// another language, as the UI shows them translated ("Dark Magician" finds every relic that supports it). Shadow relics
+// also match their benefit and drawback lines. Callers decide which relics may be searched (undiscovered fused relics stay
+// out of the Collection's list).
+export function relicSearchText(id){
+ const a=content?.artifacts?.[id];if(!a)return '';const key='relic:'+id,hit=searchMemo.get(key);if(hit&&hit[0]===a)return hit[2];
+ const name=a[0]||'',text=a[2]||'',parts=content.artifactInfo?.[id]?.parts||[],all=[name,text,...parts];
+ const folded=foldSearch(all.join(' ')+(lang==='en'?'':' '+all.map(x=>t(x)).join(' ')));
+ searchMemo.set(key,[a,null,folded]);return folded;
+}
+export function relicMatchesQuery(id,query){const words=foldSearch(query).split(/\s+/).filter(Boolean);if(!words.length)return true;const text=relicSearchText(id);return words.every(w=>text.includes(w))}
 export function attachContent(c,displayCardText){content=c;if(displayCardText)cleanText=displayCardText;buildCardMaps()}
 
 // Loads a language bundle (android/web/i18n/<code>.json) and starts translating the page.

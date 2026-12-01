@@ -30712,5 +30712,137 @@
   "en": "A Sphinx deck: Pyramid of Light calls Andro Sphinx and Sphinx Teleia, Skill Drain lets them attack at once, and A Cat of Ill Omen digs out the Pyramid.",
   "kind": "exact",
   "ctx": "opponent theme added 2026-12-01 (new Tier 3 opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "Other apps' music and videos keep playing.",
+  "kind": "exact",
+  "ctx": "mobile.js Settings › Sound › Mute all sounds (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Cheer music",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Settings › Sound › Cheer music (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "When off, a full cheer bar no longer interrupts the music.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Settings › Sound › Cheer music (2026-12-01)"
+ },
+ {
+  "group": "relic",
+  "en": "You pay with LP instead of coins: 10 LP for every coin a purchase or reroll costs, after discounts and refunds. You cannot pay if it would leave you below 1 LP.",
+  "kind": "exact",
+  "ctx": "relic effect (cursed_blood_toll), 2026-12-01"
+ },
+ {
+  "group": "relic",
+  "en": "You pay with LP instead of coins: 10 LP for every coin a purchase or reroll costs, after discounts and refunds.",
+  "kind": "exact",
+  "ctx": "relic effect part (cursed_blood_toll), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Your cloud save and this device's save are different.",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Both changed since they last matched. Choose the save to keep; the other one is kept on this device as a backup.",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "This device",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "A run in progress",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Use cloud save",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Keep this device's save",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Bring back the replaced save",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "The replaced save from",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Restoring replaces the progress on this device with it, and the next upload sends it to your cloud save.",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "No replaced save is kept on this device.",
+  "kind": "exact",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Last saved: {0}",
+  "kind": "pattern",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Duelists unlocked: {0}",
+  "kind": "pattern",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Achievements: {0}",
+  "kind": "pattern",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Wins: {0}",
+  "kind": "pattern",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Shadow Betting coins: {0}",
+  "kind": "pattern",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Saved from: {0}",
+  "kind": "pattern",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Replaced save kept on this device: {0}",
+  "kind": "pattern",
+  "ctx": "cloud-save-ui.js cloud save and this device differ (2026-12-01)"
  }
 ]

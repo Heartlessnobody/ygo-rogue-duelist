@@ -4,12 +4,14 @@ import {saveDeckImage} from './save-deck-image.js';
 
 const PRIVACY='<p>Cloud save is off unless you turn it on.</p><p>Your save is encrypted on this device with your code before it is uploaded. The server only keeps that encrypted file and when it was last updated: no name, email or account. It cannot read your save or work out your code.</p><p>Only someone with your code can open your save, so keep it private. If you lose it, nobody can recover your cloud save for you, not even the developer.</p><p>A cloud save that has not been updated for a year is deleted. You can delete yours at any time under Reset Progress.</p>';
 
-export function cloudSettingsMarkup({enabled,code,updatedAt,error},btn,esc){
+export function cloudSettingsMarkup({enabled,code,updatedAt,error,replaced},btn,esc){
  const last=updatedAt?`Last backup: ${esc(new Date(updatedAt).toLocaleString())}`:'Your progress is backed up after your next duel while online.';
  const on=enabled&&code?`<p>Cloud save is on. Your code: <strong class="cloud-code-inline">${esc(code)}</strong></p><p class="muted">${last}${error?' The last upload failed and will be retried.':''}</p><div class="settings-actions">${btn('Show my code','cloud-code-show')}</div>`
   :'';
+ // The save a "saves are different" choice replaced (2026-12-01) stays on this device until the next such choice.
+ const kept=replaced?`<p class="muted">${esc(`Replaced save kept on this device: ${new Date(replaced.at).toLocaleString()}`)}</p><div class="settings-actions">${btn('Bring back the replaced save','cloud-replaced-open')}</div>`:'';
  const desc=enabled&&code?'On: backed up after each duel while online.':'Backs up after each duel; a code restores it on any device.';
- return `<label class="set-row"><span class="set-text"><b>Cloud Save</b><small>${desc}</small></span><input type="checkbox" class="switch" id="cloud-saves-enabled" ${enabled?'checked':''}></label>${on}<div class="settings-actions">${btn('Restore from code','cloud-restore-open')}</div><details><summary>How cloud save works</summary>${PRIVACY}</details>`;
+ return `<label class="set-row"><span class="set-text"><b>Cloud Save</b><small>${desc}</small></span><input type="checkbox" class="switch" id="cloud-saves-enabled" ${enabled?'checked':''}></label>${on}<div class="settings-actions">${btn('Restore from code','cloud-restore-open')}</div>${kept}<details><summary>How cloud save works</summary>${PRIVACY}</details>`;
 }
 
 export function cloudCodeMarkup(code,intro,btn,esc){
@@ -24,7 +26,21 @@ export function cloudRestoreMarkup(btn,message=''){
 export function cloudFoundMarkup(found,btn,esc){
  const s=found.summary,when=found.savedAt?new Date(found.savedAt).toLocaleString():'an unknown time';
  const facts=[`${s.wins} ${s.wins===1?'win':'wins'}`,`${s.runs} ${s.runs===1?'run':'runs'}`,`${s.characters} ${s.characters===1?'character':'characters'} unlocked`];if(s.inRun)facts.push('a run in progress');
- return `<p>Found your cloud save from <strong>${esc(when)}</strong>: ${esc(facts.join(', '))}.</p><p>Restoring replaces the progress on this device with it, and this device keeps saving to the same code.</p><div class="settings-actions">${btn('Restore this save','cloud-restore-confirm','','danger')}${btn('Cancel','close')}</div>`;
+ return `<p>${found.replaced?'The replaced save from':'Found your cloud save from'} <strong>${esc(when)}</strong>: ${esc(facts.join(', '))}.</p><p>${found.replaced?'Restoring replaces the progress on this device with it, and the next upload sends it to your cloud save.':'Restoring replaces the progress on this device with it, and this device keeps saving to the same code.'}</p><div class="settings-actions">${btn('Restore this save','cloud-restore-confirm','','danger')}${btn('Cancel','close')}</div>`;
+}
+
+// Two devices on one code (NickDemon, Discord 2026-12-01): both saves changed since they last matched, so the player
+// picks one before anything uploads or downloads. Each line is its own text so the 8 languages translate it.
+const count=n=>Math.max(0,Math.floor(Number(n)||0)).toLocaleString('en-US');
+// Shadow Betting's own short form (K, M, B, T...) without loading the minigame's model at the start.
+const coins=n=>{const units=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];let v=Math.max(0,Number(n)||0),i=0;while(v>=1000&&i<units.length-1){v/=1000;i++}return i?(Math.floor(v*100)/100).toLocaleString('en-US')+units[i]:Math.floor(v).toLocaleString('en-US')}
+export function cloudSyncSideMarkup(title,side,esc){
+ const when=side.savedAt?new Date(side.savedAt).toLocaleString():'';
+ const rows=[when?`Last saved: ${when}`:'',`Duelists unlocked: ${count(side.characters)}`,`Achievements: ${count(side.achievements)}`,`Wins: ${count(side.wins)}`,side.coins!==null&&side.coins!==undefined?`Shadow Betting coins: ${coins(side.coins)}`:'',side.inRun?'A run in progress':''].filter(Boolean);
+ return `<section class="cloud-sync-side"><h3>${esc(title)}</h3>${side.platform&&title==='Cloud save'?`<p class="muted">${esc(`Saved from: ${side.platform}`)}</p>`:''}<ul>${rows.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></section>`;
+}
+export function cloudSyncMarkup(found,esc){
+ return `<p>Your cloud save and this device's save are different.</p><p class="muted">Both changed since they last matched. Choose the save to keep; the other one is kept on this device as a backup.</p><div class="cloud-sync-sides">${cloudSyncSideMarkup('Cloud save',found.cloud,esc)}${cloudSyncSideMarkup("This device",found.device,esc)}</div><div class="settings-actions cloud-sync-actions"><button type="button" data-cloud-sync="cloud">Use cloud save</button><button type="button" data-cloud-sync="device">Keep this device's save</button></div>`;
 }
 
 export function cloudFirstBootMarkup(btn){

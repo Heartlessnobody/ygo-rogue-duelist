@@ -55,12 +55,12 @@ import {installAmbientClock} from './ambient-clock.js';
 import {play3DToss} from './toss-3d.js';
 import {playWheelSpin,coinCallLabel,isCoinCall} from './time-wizard-wheel.js';
 
-import {deviceBackup,validateRecovery,restoreRecovery,recoveryFromFile} from './device-backup.js';
+import {deviceBackup,validateRecovery,restoreRecovery,recoveryFromFile,noteLocalSave} from './device-backup.js';
 // Shadow Betting's standalone app and site run this game in Shadow Betting mode (user, 2026-11-30 hotfix): straight into the
 // minigame, no main menu; Destiny Duels and the secret Free Duels use the game's own duel screen (idle-bets-standalone.js).
 import {isStandalone,standaloneOptions} from './idle-bets-standalone.js';
 const SB_MODE=isStandalone();
-import {cloudSettingsMarkup,cloudCodeMarkup,cloudRestoreMarkup,cloudFoundMarkup,cloudFirstBootMarkup,copyCloudCode,saveCloudCode} from './cloud-save-ui.js';
+import {cloudSettingsMarkup,cloudCodeMarkup,cloudRestoreMarkup,cloudFoundMarkup,cloudFirstBootMarkup,cloudSyncMarkup,copyCloudCode,saveCloudCode} from './cloud-save-ui.js';
 
 import {characterEntrance,cancelCharacterEntrance} from './character-entrance.js';
 
@@ -224,7 +224,7 @@ let bootDiag=null;
 
 import {MobileDuel,M,R,I,B,L,P} from './duel.js';
 import {japaneseNames} from './character-names.js';
-import {LANGUAGES,savedLanguage,browserLanguage,setLanguage,setJapaneseNames,attachContent,currentLanguage,flagSvg,cardMatchesQuery,foldSearch,localCardText,t as tr} from './i18n.js';
+import {LANGUAGES,savedLanguage,browserLanguage,setLanguage,setJapaneseNames,attachContent,currentLanguage,flagSvg,cardMatchesQuery,relicMatchesQuery,relicSearchText,foldSearch,localCardText,t as tr} from './i18n.js';
 import {loadFavouritePacks,isFavouritePack,toggleFavouritePack,favouritesFirst,packStar,packFavouriteToggle,favouritesInStock} from './pack-favourites.js';
 import {relicLockButton,relicLockClass,relicBanishButton,relicBanishPrice,shopRelicPrice} from './relic-lock.js';
 let banishArmed=null;
@@ -347,6 +347,10 @@ function toast(text,{replace=false}={}){
 
 }
 
+// Windows app launchers up to build 4 swallow every target="_blank" link (Discord, 2026-12-01: "the discord button in the
+// game doesn't work"). Build 5 opens them in the browser; older ones get the link copied instead of a dead click.
+document.addEventListener('click',e=>{const d=window.ShadowDesktop;if(!d||d.platform==='linux'||d.launcherBuild>=5)return;const a=e.target?.closest?.('a[target="_blank"][href^="https://"]');if(!a)return;e.preventDefault();const url=a.href,done=ok=>toast(ok?tr("Link copied. Paste it into your browser's address bar."):url,{replace:true});const old=()=>{try{const t=document.createElement('textarea');t.value=url;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();return ok}catch{return false}};try{navigator.clipboard.writeText(url).then(()=>done(true),()=>done(old()))}catch{done(old())}},true);
+
 // Short messages stay 3 seconds; longer ones keep 4.2 so they can be read.
 let toastShowing=null,toastTimer=0;
 function showToast(){if(toastBusy||!toastQueue.length)return;toastBusy=true;const el=document.querySelector('#toast');toastShowing=toastQueue.shift();el.textContent=toastShowing;el.classList.add('show');toastTimer=setTimeout(()=>{el.classList.remove('show');toastBusy=false;toastShowing=null;showToast()},toastShowing.startsWith('Could not save')?8000:toastShowing.length>60?4200:3000)}
@@ -354,7 +358,7 @@ function showToast(){if(toastBusy||!toastQueue.length)return;toastBusy=true;cons
 let lastPersistedData=null;
 
 // A refused write (device storage full, or the browser's storage quota) says so; showToast keeps it up 8 seconds.
-async function persist(cloudCheckpoint=false){const SAVE_FAILED='Could not save the game on this device, so your latest changes will be lost when you close it. Free up some storage space, then try again.';const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});const data=JSON.stringify(files);if(data===lastPersistedData){if(cloudCheckpoint)deviceBackup.queue(data);return;}if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error(SAVE_FAILED)}else try{localStorage.setItem('shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}lastPersistedData=data;if(cloudCheckpoint)deviceBackup.queue(data)}
+async function persist(cloudCheckpoint=false){const SAVE_FAILED='Could not save the game on this device, so your latest changes will be lost when you close it. Free up some storage space, then try again.';const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});const data=JSON.stringify(files);if(data===lastPersistedData){if(cloudCheckpoint)deviceBackup.queue(data);return;}if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error(SAVE_FAILED)}else try{localStorage.setItem('shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}lastPersistedData=data;noteLocalSave();if(cloudCheckpoint)deviceBackup.queue(data)}
 
 let commandQueue=Promise.resolve();
 
@@ -1367,7 +1371,7 @@ function packHoldsCard(pid,query){
  if(!names){const p=content.packs.find(x=>x.id===pid);names=p?[...new Set([...(p.common||[]),...(p.rare||[])])].map(id=>{const c=card(id);return c?foldSearch(c.name+' '+(localCardText(c)?.name||'')):''}):[];packNames.set(key,names)}
  return names.some(n=>n.includes(q));
 }
-function renderCollection(){if(collectionKind==='achievements'){renderAchievements();return;}if(collectionKind==='collectors'){void renderCollectorLeaderboard();return;}if(['personal','global','characters'].includes(collectionKind))collectionKind='cards';if(collectionKind==='history'){renderRunHistory();return}let rows=collectionKind==='cards'?collectionCards().map(c=>({id:c.id,name:c.name,img:image(c.id)})):collectionKind==='packs'?[...content.packs.map(p=>({id:p.id,name:p.name,img:'assets/packs/'+p.id+'.jpg'})),...collectionDecks().map(d=>({id:'deck:'+d.id,name:d.name,img:'assets/decks/'+d.art+'.jpg'}))]:Object.entries(content.artifacts).filter(([id])=>!(content.retiredArtifacts||[]).includes(id)&&(!(content.fusedRelics||[]).includes(id)||(state.profile?.fused_relics||[]).includes(id))).map(([id,r])=>({id,name:r[0],img:relicImage(content.artifactInfo[id].art)}));if(collectionKind==='packs'){loadActiveFavourites();if(collectionFavouritePacks)rows=rows.filter(r=>isFavouritePack(r.id));if(collectionPackCards){for(const r of rows)r.matches=String(r.id).startsWith('deck:')?0:packFilterCount(content,r.id,collectionPackCards);rows=rows.filter(r=>r.matches).sort((a,b)=>b.matches-a.matches)}rows=favouritesFirst(rows,r=>r.id)}rows=rows.filter(r=>(collectionKind==='cards'?cardMatchesQuery(card(r.id),collectionQuery):r.name.toLowerCase().includes(collectionQuery.toLowerCase())||collectionKind==='packs'&&packHoldsCard(r.id,collectionQuery))&&(collectionKind!=='cards'||matchesFilters(card(r.id),collectionType,collectionAttribute,'Any effect')&&matchesSearch(card(r.id),'collection')));if(collectionKind==='cards'&&collectionRegistration!=='All cards')rows=rows.filter(r=>registeredCard(r.id)===(collectionRegistration==='Registered'));if(collectionKind==='cards')rows.sort((a,b)=>(collectionSort==='Default'?0:collectionSort==='Name'?a.name.localeCompare(b.name):collectionSort==='ATK'?(card(b.id).atk||0)-(card(a.id).atk||0):collectionSort==='DEF'?(card(b.id).defense||0)-(card(a.id).defense||0):(card(b.id).level||0)-(card(a.id).level||0)||(card(b.id).atk||0)-(card(a.id).atk||0))||frameLevelName(card(a.id),card(b.id)));// Ties keep the Default order, so Spells and Traps no longer mix (Discord, 2026-11-16).
+function renderCollection(){if(collectionKind==='achievements'){renderAchievements();return;}if(collectionKind==='collectors'){void renderCollectorLeaderboard();return;}if(['personal','global','characters'].includes(collectionKind))collectionKind='cards';if(collectionKind==='history'){renderRunHistory();return}let rows=collectionKind==='cards'?collectionCards().map(c=>({id:c.id,name:c.name,img:image(c.id)})):collectionKind==='packs'?[...content.packs.map(p=>({id:p.id,name:p.name,img:'assets/packs/'+p.id+'.jpg'})),...collectionDecks().map(d=>({id:'deck:'+d.id,name:d.name,img:'assets/decks/'+d.art+'.jpg'}))]:Object.entries(content.artifacts).filter(([id])=>!(content.retiredArtifacts||[]).includes(id)&&(!(content.fusedRelics||[]).includes(id)||(state.profile?.fused_relics||[]).includes(id))).map(([id,r])=>({id,name:r[0],img:relicImage(content.artifactInfo[id].art)}));if(collectionKind==='packs'){loadActiveFavourites();if(collectionFavouritePacks)rows=rows.filter(r=>isFavouritePack(r.id));if(collectionPackCards){for(const r of rows)r.matches=String(r.id).startsWith('deck:')?0:packFilterCount(content,r.id,collectionPackCards);rows=rows.filter(r=>r.matches).sort((a,b)=>b.matches-a.matches)}rows=favouritesFirst(rows,r=>r.id)}rows=rows.filter(r=>(collectionKind==='cards'?cardMatchesQuery(card(r.id),collectionQuery):collectionKind==='relics'?relicMatchesQuery(r.id,collectionQuery):r.name.toLowerCase().includes(collectionQuery.toLowerCase())||collectionKind==='packs'&&packHoldsCard(r.id,collectionQuery))&&(collectionKind!=='cards'||matchesFilters(card(r.id),collectionType,collectionAttribute,'Any effect')&&matchesSearch(card(r.id),'collection')));if(collectionKind==='cards'&&collectionRegistration!=='All cards')rows=rows.filter(r=>registeredCard(r.id)===(collectionRegistration==='Registered'));if(collectionKind==='cards')rows.sort((a,b)=>(collectionSort==='Default'?0:collectionSort==='Name'?a.name.localeCompare(b.name):collectionSort==='ATK'?(card(b.id).atk||0)-(card(a.id).atk||0):collectionSort==='DEF'?(card(b.id).defense||0)-(card(a.id).defense||0):(card(b.id).level||0)-(card(a.id).level||0)||(card(b.id).atk||0)-(card(a.id).atk||0))||frameLevelName(card(a.id),card(b.id)));// Ties keep the Default order, so Spells and Traps no longer mix (Discord, 2026-11-16).
 if(collectionKind==='relics')rows=sortRelicCollection(rows,content.artifacts,content.fusedRelics,content.artifactInfo);const pages=Math.max(1,Math.ceil(rows.length/36));collectionPage=Math.min(collectionPage,pages-1);shell('Collection',`<div class="collection-nav">${COLLECTION_TABS.map(([k,label])=>btn(label,'collection-kind',`data-kind="${k}"`,k===collectionKind?'primary':'')).join('')}<input id="collection-search" placeholder="Search collection" value="${esc(collectionQuery)}">${btn('Search','collection-search')}${collectionKind==='packs'?btn('<span aria-hidden="true">★</span> <span>Favourites</span>','collection-favourite-packs',`aria-pressed="${collectionFavouritePacks}"`,collectionFavouritePacks?'primary':'')+packCardsFilter():''}${collectionKind==='cards'?searchButton('collection')+collectionFilters()+`<label>Sort<select data-collection-sort>${['Default','Name','ATK','DEF','Level'].map(v=>`<option value="${v}" ${v===collectionSort?'selected':''}>${v}</option>`).join('')}</select></label><label>Registration<select data-collection-filter="registration">${['All cards','Registered','Missing'].map(x=>`<option value="${x}" ${x===collectionRegistration?'selected':''}>${x}</option>`).join('')}</select></label><small class="registration-progress">${collectionCards().filter(c=>registeredCard(c.id)).length} / ${collectionCards().length} registered</small>`:''}</div><div class="scroll cardgrid">${collectionKind==='packs'&&collectionFavouritePacks&&!rows.length?'<p class="collection-empty">No favourite packs yet. Tap ☆ on a pack here or in the shop.</p>':''}${rows.slice(collectionPage*36,(collectionPage+1)*36).map((r,index)=>`${collectionKind==='relics'&&(index===0||rows[collectionPage*36+index-1].relicKind!==r.relicKind)?`<h2 class="relic-group-heading">${r.relicKind}</h2>`:''}${collectionKind==='relics'&&(index===0||rows[collectionPage*36+index-1].relicKind!==r.relicKind||rows[collectionPage*36+index-1].effectGroup!==r.effectGroup)?`<h3 class="relic-group-heading">${r.effectGroup}</h3>`:''}${collectionKind==='packs'&&!String(r.id).startsWith('deck:')?`<div class="collection-pack${isFavouritePack(r.id)?' favourite-pack':''}">`:''}<button class="cardbtn ${collectionKind==='cards'&&registeredCard(r.id)?'card-registered':''}" ${collectionKind==='cards'?`data-inspect="${r.id}"`:`data-do="collection-item" data-id="${r.id}"`}>${collectionKind==='relics'?`<div class="collection-relic-art">${relicArtwork(r.img)}</div>`:`<img loading="lazy" src="${r.img}">`}<span>${esc(r.name)}</span>${r.matches?`<small class="pack-match-count" title="Matching cards in this pack">${r.matches}</small>`:''}</button>${collectionKind==='packs'&&!String(r.id).startsWith('deck:')?packStar(r.id,r.name,'collection-pack-fav')+'</div>':''}`).join('')}</div><footer>${btn('Previous','collection-prev',collectionPage?'':'disabled')} ${rows.length} entries · ${collectionPage+1} / ${pages} ${btn('Next','collection-next',collectionPage+1<pages?'':'disabled')}</footer>`)}
 
 let tutorialPage=0,tutorialReturn="title";
@@ -1378,6 +1382,8 @@ function renderTutorial(){const pages=content.tutorial,p=pages[tutorialPage]||pa
 
 // Original Japanese Names (user, 2026-11-23): display only, through i18n.js; cards keep their names.
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-japanese-names]'))return;state.settings.japaneseNames=e.target.checked;setJapaneseNames(state.settings.japaneseNames,japaneseNames);await command('settings',state.settings)});
+document.addEventListener('input',e=>{if(e.target.id!=='master')return;const m=document.querySelector('[data-mute-all]');if(m)m.checked=!+e.target.value});
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-mute-all]'))return;const s=state.settings;if(e.target.checked){if(s.master??100)s.unmuteMaster=s.master??100;s.master=0}else s.master=Number(s.unmuteMaster)||100;const slider=document.getElementById('master');if(slider){slider.value=s.master;if(slider.nextElementSibling)slider.nextElementSibling.textContent=s.master+'%'}track(screenMusic());await command('settings',s)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-reduce-motion]'))return;state.settings.reduceMotion=e.target.checked;applyDisplayOptions(state.settings);await command('settings',state.settings)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-notch-space]'))return;state.settings.notchSpace=e.target.checked;applyDisplayOptions(state.settings);dispatchEvent(new Event('resize'));await command('settings',state.settings)});
 // Greyed-out Activate with its reason (activation-reasons.js) can be switched off (user, 2026-11-14).
@@ -1454,7 +1460,10 @@ async function pickMusic(kind,key,id){
  if(id)all[key]=id;else delete all[key];state.settings[field]=all;await command('settings',state.settings);
  if(kind==='opponent')musicRoster();else openCharacterSettings(+key);
 }
-function soundSettings(){return settingSlider('Master Volume','','master',state.settings.master??100,0,100,1,'%')+settingSlider('Music','','music',state.settings.music,0,100,1,'%')+duelMusicSetting()+settingSlider('Sound Effects','','sound',state.settings.sound,0,100,1,'%')+settingSlider('Voice Lines','Summons, finishers and taunts.','voice',state.settings.voice,0,100,1,'%')+settingSlider('Menu Sounds','','menu',state.settings.menu,0,100,1,'%')}
+// Settings › Sound › Mute all sounds (user, 2026-12-01, after native Android audio was reverted): Master Volume 0, which
+// suspends the audio engine and starts no sound element (audio-balance.js), so music and videos from other apps keep
+// playing. Off brings the previous level back (settings.unmuteMaster).
+function soundSettings(){return settingToggle('Mute all sounds',"Other apps' music and videos keep playing.",'data-mute-all',!(state.settings.master??100))+settingSlider('Master Volume','','master',state.settings.master??100,0,100,1,'%')+settingSlider('Music','','music',state.settings.music,0,100,1,'%')+duelMusicSetting()+settingSlider('Sound Effects','','sound',state.settings.sound,0,100,1,'%')+settingSlider('Voice Lines','Summons, finishers and taunts.','voice',state.settings.voice,0,100,1,'%')+settingSlider('Menu Sounds','','menu',state.settings.menu,0,100,1,'%')}
 const effectSettings=()=>VISUAL_EFFECTS.filter(([key])=>key!=='vibration'||window.ShadowNative?.vibrate).map(([key,title,desc])=>settingToggle(title,desc,`data-visual-effect="${key}"`,effectChosen(key))).join('');// the player's choice, not a Destiny Duel's Performance mode
 const duelThemeSetting=()=>`<div class="set-row set-looks"><span class="set-text"><b>Duel Look</b></span><div class="duel-looks" role="radiogroup" aria-label="Duel Look">${DUEL_THEMES.map(([id,name])=>`<label class="duel-look"><input type="radio" name="duel-theme" value="${id}" ${id===(state.settings.duelTheme||'')?'checked':''}><img src="assets/ui/duel-looks/${id||'default'}.webp" alt="" loading="lazy"><span>${name}</span></label>`).join('')}</div></div>`;
 // Card sleeves (2026-11-12, sleeves.js): duelist sleeves (Challenge Level 6 wins) and card-art sleeves (their own
@@ -3178,7 +3187,7 @@ if(a==='difficulty-level'){levelMenu({start:true});return}
  if(a==='route-relic'){const id=el.dataset.relic,r=content.artifacts[id],info=content.artifactInfo[id];const cost=shopRelicPrice(content,state.run,id);if(r)dialog(r[0],`<div class="route-relic-detail">${relicArtwork(relicImage(info?.art))}${cost?`<span class="relic-card-price">${priceMarkup(state.run,cost)}</span>`:''}<p>${esc(r[2])}</p>${fusionHint(content,id)}</div>`);return}
  if(a==='relic-detail'){dialog('Run relics',relicLedgerMarkup(null,screen==='shop',undefined,el.dataset.relic));modal.querySelector('.relic-icon-grid [aria-selected="true"]')?.scrollIntoView({block:'nearest'});return}
 
- if(a==='item-info'){const x=state.run.shop[+el.dataset.index];if(x.kind==='single'){inspect(x.id);return}if(x.kind==='pack'){inspectPack(x.id);return}if(x.kind==='deck'){dialog(x.name,`<p>${x.price} coins. Adds these ${x.cards.length} cards to your collection. Your equipped deck stays the same.</p><div class="cardgrid">${x.cards.map(id=>cardButton(id,`data-inspect="${id}"`)).join('')}</div>`);return}dialog('',relicCard(content,x.id,{price:x.sold?'':priceMarkup(state.run,x.price)}));return}
+ if(a==='item-info'){const x=state.run.shop[+el.dataset.index];if(x.kind==='single'){inspect(x.id);return}if(x.kind==='pack'){inspectPack(x.id);return}if(x.kind==='deck'){dialog(x.name,`<p>${payCost(state.run,x.price)} ${lpPay(state.run)?'LP':'coins'}. Adds these ${x.cards.length} cards to your collection. Your equipped deck stays the same.</p><div class="cardgrid">${x.cards.map(id=>cardButton(id,`data-inspect="${id}"`)).join('')}</div>`);return}dialog('',relicCard(content,x.id,{price:x.sold?'':priceMarkup(state.run,x.price)}));return}
 
  if(a==='select-purchase'){const i=+el.dataset.index;const stock=state.run.shop[i];if(stock&&!shopSelection.has(i)&&(restockLocked(state.run,stock)||restockOne(state.run)&&[...shopSelection].some(j=>!state.run.shop[j]?.greed)&&!stock.greed)){playUISound('count-coins');return toast('Cursed Restock: you can only buy one item per reroll.')}if(!stock||stock.sold||((character().copycat||character().engine_deck)&&stock.kind!=='artifact'))return;if(shopSelection.has(i))shopSelection.delete(i);else {const total=[...shopSelection].reduce((n,j)=>n+state.run.shop[j].price,0)+state.run.shop[i].price;if(!canPay(state.run,total)){playUISound('count-coins');return toast(lpPay(state.run)?'Not enough LP (Blood Toll keeps you at 1 or more)':'Not enough gold')}shopSelection.add(i)}playUISound('shop-select');renderShop();return}
 
@@ -3220,11 +3229,12 @@ if(a==='difficulty-level'){levelMenu({start:true});return}
 
  if(a==='cloud-copy-code'||a==='cloud-save-code-file'){const code=deviceBackup.status().code,status=modal.querySelector('.cloud-code-status');if(!code)return;try{const text=a==='cloud-copy-code'?await copyCloudCode(code):await saveCloudCode(code);if(status)status.textContent=text}catch(error){if(status)status.textContent=error.message}return}
 
+ if(a==='cloud-replaced-open'){try{cloudRestore=await deviceBackup.openReplaced();dialog('Restore from code',cloudFoundMarkup(cloudRestore,btn,esc))}catch(error){dialog('Cloud save',`<p>${esc(error.message)}</p>`)}return}
  if(a==='cloud-restore-open'){localStorage.setItem(CLOUD_ASKED,'true');dialog('Restore from code',cloudRestoreMarkup(btn));modal.querySelector('#cloud-restore-code')?.focus();return}
 
  if(a==='cloud-restore-find'){if(el.disabled)return;const status=modal.querySelector('.cloud-restore-status');el.disabled=true;status.classList.add('muted');status.textContent='Looking for your save…';try{cloudRestore=await deviceBackup.fetchSave(modal.querySelector('#cloud-restore-code')?.value);dialog('Restore from code',cloudFoundMarkup(cloudRestore,btn,esc))}catch(error){const reason=await explainNetworkError(error);if(status.isConnected){status.classList.remove('muted');status.textContent=reason}}finally{el.disabled=false}return}
 
- if(a==='cloud-restore-confirm'){const found=cloudRestore;if(!found||el.disabled)return;el.disabled=true;deviceBackup.destroy();try{await restoreRecovery(found.recovery,{loadSave:loadDeviceSave,storeSave:storeDeviceSave});deviceBackup.adopt(found.code);location.reload()}catch(error){deviceBackup.resume();dialog('Restore from code',`<p>${esc(error.message)}</p>`)}return}
+ if(a==='cloud-restore-confirm'){const found=cloudRestore;if(!found||el.disabled)return;el.disabled=true;deviceBackup.destroy();try{await restoreRecovery(found.recovery,{loadSave:loadDeviceSave,storeSave:storeDeviceSave});if(!found.replaced)deviceBackup.adopt(found.code,found);location.reload()}catch(error){deviceBackup.resume();dialog('Restore from code',`<p>${esc(error.message)}</p>`)}return}
 
  if(a==='cloud-first-on'){localStorage.setItem(CLOUD_ASKED,'true');deviceBackup.setEnabled(true);queueCloudSave();showCloudCode('Cloud save is on. Your code:');return}
 
@@ -3437,6 +3447,8 @@ async function boot(){try{
  document.querySelector('#loading-status').textContent='Step 1 of 6 · Reading game data and saved progress…';{const tip=document.createElement('p');tip.className='loading-tip';tip.textContent=loadingTip();document.querySelector('#loading-status').after(tip)}
 
  await installDesktopStorage();
+ // Cloud save on two devices (2026-12-01): compare with the cloud save while the game loads (cloudSyncBeforeLoad).
+ const cloudSyncCheck=SB_MODE||new URLSearchParams(location.search).has('desktop')?null:deviceBackup.syncCheck(loadDeviceSave);
 
  const [files,meta]=await Promise.all([fetch('campaign-files.json',{cache:'no-store'}).then(r=>r.json()),fetch('content.json',{cache:'no-store'}).then(r=>r.json())]);content=meta;attachContent(content,displayCardText);juice.setDefeatVoices(content.loseVoices);for(const c of [...content.cards,...(content.tokenCards||[])])if(!cardsById.has(c.id))cardsById.set(c.id,c);setupRandomCards({content,cardsById,cardImages});
 
@@ -3470,6 +3482,7 @@ async function boot(){try{
 
  for(const [name,text] of Object.entries(files))py.FS.writeFile('/game/'+name,text);
 
+ await cloudSyncBeforeLoad(cloudSyncCheck);
  const stored=window.ShadowNative?await ShadowNative.load():localStorage.getItem('shadow-run-mobile')||'{}';
 
  let saved={};try{saved=JSON.parse(stored)}catch{throw Error('Saved progress could not be read. It has not been overwritten.')}
@@ -3492,7 +3505,7 @@ async function boot(){try{
  screen='title';render();await notices();document.dispatchEvent(new CustomEvent('game-startup-ready',{detail:{newDevice:Object.keys(saved).length===0}}));if(!new URLSearchParams(location.search).has('desktop'))cloudStartup(Object.keys(saved).length===0);firefoxNotice();soundNotice(soundCheck);if(new URLSearchParams(location.search).has('desktop')){if(new URLSearchParams(location.search).get('mode')==='cpu')await openCPU();else await openTag();}
  startDeviceSync();clearRetry();
 
- window.shadowTest={command,state:()=>state,collector:()=>tagUI?.isCollector?tagUI:null,engine:()=>engine,screen:()=>screen,go,startDuel,respond};
+ window.shadowTest={cloudSyncAsk,command,state:()=>state,collector:()=>tagUI?.isCollector?tagUI:null,engine:()=>engine,screen:()=>screen,go,startDuel,respond};
 
  }catch(e){console.error(e);
  // Python failing to start is retried once on its own; the delay lets pwa.js apply a waiting update first.
@@ -3998,11 +4011,14 @@ async function renderGlobalStats(){
 
 
 
+// The Stats relic search matches effect text too (X0dia, Discord 2026-12-01), except for fused relics this profile has
+// not found yet: those match their name only, so a search cannot hint at their effect.
+const relicStatsSearch=id=>(content.fusedRelics||[]).includes(id)&&!(state.profile?.fused_relics||[]).includes(id)?content.artifacts[id][0]:relicSearchText(id);
 // Finished solo runs per relic held at the end ("r:relic:w|l"), most played first. Retired relics are left out.
 function relicStatsMarkup(results){
  const tally=new Map();for(const [k,n] of Object.entries(results)){const m=/^r:([a-z0-9_]+):([wl])$/.exec(k);if(!m||!content.artifacts[m[1]]||(content.retiredArtifacts||[]).includes(m[1]))continue;const t=tally.get(m[1])||{id:m[1],w:0,l:0};t[m[2]]+=Number(n)||0;tally.set(m[1],t)}
  const rows=[...tally.values()].sort((a,b)=>b.w+b.l-(a.w+a.l)||b.w-a.w);if(!rows.length)return '';
- const table=(title,list)=>list.length?`<div class="stats-group"><h2>${title}</h2><div class="character-stats-wrap"><table class="character-stats-table relic-stats-table"><thead><tr><th scope="col">Relic</th><th scope="col">Runs</th><th scope="col">Won</th><th scope="col">Win rate</th></tr></thead><tbody>${list.map(t=>{const n=t.w+t.l,rate=t.w/n;return `<tr data-name="${esc(content.artifacts[t.id][0])}"><th scope="row"><button type="button" class="relic-stats-name" data-do="stats-relic" data-relic="${esc(t.id)}" aria-label="Inspect ${esc(content.artifacts[t.id][0])}"><img loading="lazy" decoding="async" src="${relicImage(content.artifactInfo[t.id]?.art)}" alt="">${esc(content.artifacts[t.id][0])}</button></th><td data-v="${n}" data-n="${t.w}">${n}</td><td data-v="${t.w}" data-n="${n}">${t.w}</td><td class="cs-rate" data-v="${rate}" data-n="${n}" style="background:hsla(${Math.round(rate*120)},55%,42%,${(Math.min(1,n/10)*.35+.06).toFixed(2)})">${Math.round(100*rate)}%</td></tr>`}).join('')}</tbody></table></div></div>`:'';
+ const table=(title,list)=>list.length?`<div class="stats-group"><h2>${title}</h2><div class="character-stats-wrap"><table class="character-stats-table relic-stats-table"><thead><tr><th scope="col">Relic</th><th scope="col">Runs</th><th scope="col">Won</th><th scope="col">Win rate</th></tr></thead><tbody>${list.map(t=>{const n=t.w+t.l,rate=t.w/n;return `<tr data-name="${esc(relicStatsSearch(t.id))}"><th scope="row"><button type="button" class="relic-stats-name" data-do="stats-relic" data-relic="${esc(t.id)}" aria-label="Inspect ${esc(content.artifacts[t.id][0])}"><img loading="lazy" decoding="async" src="${relicImage(content.artifactInfo[t.id]?.art)}" alt="">${esc(content.artifacts[t.id][0])}</button></th><td data-v="${n}" data-n="${t.w}">${n}</td><td data-v="${t.w}" data-n="${n}">${t.w}</td><td class="cs-rate" data-v="${rate}" data-n="${n}" style="background:hsla(${Math.round(rate*120)},55%,42%,${(Math.min(1,n/10)*.35+.06).toFixed(2)})">${Math.round(100*rate)}%</td></tr>`}).join('')}</tbody></table></div></div>`:'';
  return `<section class="relic-stats"><p>Finished solo runs by the relics they ended with.</p>${statsSearch('relics','Search relics')}${table('Relics',rows.filter(t=>!isShadowRelic(t.id,content.artifactInfo)))}${table('Shadow relics',rows.filter(t=>isShadowRelic(t.id,content.artifactInfo)))}<p class="stats-no-match" hidden>No matching relics.</p></section>`;
 }
 
@@ -4225,6 +4241,33 @@ function firefoxNotice(){
 // nothing until the next duel ended, so typing your own code in Restore found no save (Knightbloo, Discord 2026-11-28).
 // The upload is skipped when this exact save was already sent with this code (device-backup.js).
 function queueCloudSave(){try{const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});deviceBackup.queue(JSON.stringify(files))}catch(error){console.warn('Cloud save:',error.message)}}
+// Cloud save on two devices (NickDemon, Discord 2026-12-01: the older PC's save overwrote the other one's progress).
+// device-backup.js compares the saves once per start and uploads nothing until this settles it. A difference found while
+// the game loads is settled before the saves are read, so using the cloud save needs no reload: only the cloud changed,
+// it is used silently; both changed, the player picks. Found later (slow or no network at the start), the player is
+// always asked, since this session may already have changed the save; using the cloud save then reloads.
+let cloudSyncEarly=true,cloudSyncFound=null;
+deviceBackup.setSyncHandler(found=>{if(cloudSyncEarly)cloudSyncFound=found;else void cloudSyncLate(found)});
+async function cloudSyncBeforeLoad(check){
+ if(check)await Promise.race([check,new Promise(resolve=>setTimeout(resolve,2500))]);
+ cloudSyncEarly=false;const found=cloudSyncFound;cloudSyncFound=null;if(!found)return;
+ const choice=found.action==='download'?'cloud':await cloudSyncAsk(found);
+ try{if(choice)await deviceBackup.resolveSync(choice,cloudSyncReplace)}catch(error){console.warn('Cloud save:',error.message)}
+}
+// "Use cloud save": this device's save is replaced as Restore from code does (device link kept).
+const cloudSyncReplace=found=>restoreRecovery(found.recovery,{loadSave:loadDeviceSave,storeSave:storeDeviceSave});
+// Resolves 'cloud', 'device', or null when the window closed without an answer (nothing uploads this session then).
+function cloudSyncAsk(found){return new Promise(resolve=>{
+ dialog('Cloud save',cloudSyncMarkup(found,esc),false);
+ for(const b of modal.querySelectorAll('[data-cloud-sync]'))b.addEventListener('click',()=>{resolve(b.dataset.cloudSync);modal.close()},{once:true});
+ modal.addEventListener('close',()=>resolve(null),{once:true});
+})}
+async function cloudSyncLate(found){
+ while(modal.open)await new Promise(resolve=>modal.addEventListener('close',resolve,{once:true}));
+ const choice=await cloudSyncAsk(found);if(!choice)return;
+ if(choice==='device'){await deviceBackup.resolveSync('device');queueCloudSave();return}
+ deviceBackup.destroy();try{await deviceBackup.resolveSync('cloud',cloudSyncReplace);location.reload()}catch(error){deviceBackup.resume();dialog('Cloud save',`<p>${esc(error.message)}</p>`)}
+}
 function cloudStartup(newDevice){
  deviceBackup.migrate();if(deviceBackup.isEnabled())queueCloudSave();const notice=deviceBackup.notice();
  if(notice){deviceBackup.clearNotice();showCloudCode(notice==='changed'?'Your cloud save needed a new code. Your new code:':'Cloud save is now encrypted with a code that only you have. Your code:');return}

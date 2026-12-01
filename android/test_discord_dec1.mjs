@@ -29,9 +29,9 @@ assert.doesNotMatch(last('.stack-pips i'),/transparent/);
 assert.match(last('.page.tag-page:not(.boss) .tag-draft-controls .tag-boss-coins'),/display:inline/);
 assert.match(read('android/web/tag-ui.js'),/const coinsLine=`<span class="tag-boss-coins">/);
 
-// 5. Native audio (static: needs a device to hear).
-const java=read('android/src/com/shadowrun/game/NativeAudio.java');
-for(const bit of ['MAX_SOUNDS = 6','capSounds(id)','setOnSeekCompleteListener','RINGER_MODE_CHANGED_ACTION','unregisterReceiver(ringer)','silent ? 0f : v.volume * master','LONG_MS'])assert.ok(java.includes(bit),bit);
+// 5. Native audio was removed again (user, 2026-12-01: "sound is completely broken on mobile now, just revert it"): the
+// app plays sound through the WebView like before v0.2.51, and Settings › Sound › Mute all sounds keeps other apps playing.
+assert.ok(!fs.existsSync(root+'android/src/com/shadowrun/game/NativeAudio.java')&&!fs.existsSync(root+'android/web/native-audio.js'),'native audio removed');
 
 // 6. Extra Deck fold.
 const search=await import('./web/card-search.js');

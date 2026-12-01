@@ -153,6 +153,7 @@ def install(g):
    # Retire removed relics without invalidating an existing run.
    ar.drop_removed(r)
    ar.reconcile_turn_order(r)
+   if r.get('stage')=='shop':settle_lp_refunds(r)  # Blood Toll shops saved before pack refunds lowered LP prices
    r['_save_slot']=slot
    r['content_unlocks_earned']=[]
    r['pool']=[aliases.get(c,c) for c in r['pool']]
@@ -800,9 +801,29 @@ def install(g):
   options=[p['id'] for p in PACKS if (not p.get('draft_only') or ar.has(run,'duelist_catalogue')) and p['id'] not in current and shop_rewards.pack_offered(p,rng) and unlocks.available('pack',p['id'],profile)]
   # Copycat's Randomizer sells Random Packs only.
   if random_cards.has_pool(run):options=[random_cards.RANDOM_PACK]*count
-  price=ar.price(run,'pack',max(1,round(35*max(0,1-amount(run,'discount')/100))))
+  price=pack_price(run)
   for pid in (options if random_cards.has_pool(run) else rng.sample(options,min(count,len(options)))):run['shop'].append(dict(kind='pack',id=pid,price=price,sold=False,opponent_pack=False))
+  settle_lp_refunds(run)
   return bool(options)
+ def pack_price(run):
+  """A booster pack's coin price under the relics owned now (same steps as restock: discount, then ar.price)."""
+  return ar.price(run,'pack',max(1,round(35*max(0,1-amount(run,'discount')/100))))
+ def pack_refund(run,price):
+  """Coins buying a booster pack gives back (Golden Receipt, Cursed Refund), at most its price minus 1."""
+  return max(0,min(price-1,amount(run,'pack_refund')+20*ar.copies(run,'cursed_cursed_refund')))
+ def settle_lp_refunds(run):
+  """Blood Toll (Lawzt, Discord 2026-12-01; user: "discounts should lower LP costs"): coins are worth nothing while the
+  shop takes LP, so a booster pack's refund comes off its price instead of being paid in coins. item['lp_refund'] holds
+  the coins taken off (list price = price + lp_refund), so the LP shown and charged stay 10 per coin of item['price'].
+  Idempotent; call it whenever the stock, Blood Toll or a refund relic changes. Without Blood Toll it restores the list
+  price and buy() pays the refund in coins as before."""
+  import payment
+  lp=payment.in_lp(run)
+  for it in run.get('shop') or []:
+   if it.get('kind')!='pack' or it.get('sold'):continue
+   full=it['price']+int(it.pop('lp_refund',0) or 0);cut=pack_refund(run,full) if lp else 0
+   it['price']=full-cut
+   if cut:it['lp_refund']=cut
  def restock(run,rng=random,general_stock=False,spend=0):
   import payment
   challenge_levels.suppress(run)
@@ -960,6 +981,7 @@ def install(g):
    item['price']=max(1,round(item['price']*modifier))
   for item in items:item['price']=ar.price(run,item['kind'],item['price'])
   run['shop']=items
+  settle_lp_refunds(run)
   # Cursed Restock: one purchase per stock, so a new stock opens the shop again.
   run.pop('restock_bought',None)
   relic_fusions.greed_free_relic(run,rng)
@@ -1033,6 +1055,7 @@ def install(g):
    import choice_relics
    choice_relics.clear_weight(run,key)
   stats=run.setdefault('stats',{});stats['coins_earned']=stats.get('coins_earned',0)+price
+  settle_lp_refunds(run)  # a sold Golden Receipt no longer takes its refund off Blood Toll's LP prices
   save(run)
   return dict(relic=key,coins=price,gold=run['gold'])
  def shackles_stock(run,cards):
@@ -1052,6 +1075,10 @@ def install(g):
   import choice_relics
   _price_mod=lambda:max(0,1-amount(run,'discount')/100)*ar.price_mult(run)
   _pre_mod=_price_mod();obtained=[]
+  # Only stock priced under the old relics is rescaled below. Packs Booster Box or a Grand Bazaar fusion add here were
+  # priced partway through (ensure_shop_packs) and rescaling them too discounted them twice: they get the price a pack
+  # made now would have instead.
+  _old_stock={id(_it) for _it in run.get('shop') or []}
   run['artifacts'].append(key)
   if key=='bounty_list':ensure_bounty(run,rng,force=True)
   if key=='booster_shelf':ensure_shop_packs(run,rng)
@@ -1070,7 +1097,14 @@ def install(g):
    _new_mod=_price_mod();_old_mod=_pre_mod
    if _old_mod>0:
     for _it in run['shop']:
-     if not _it.get('sold') and not _it.get('greed'):_it['price']=max(1,round(_it['price']*_new_mod/_old_mod))
+     if id(_it) in _old_stock and _it.get('kind')!='pack' and not _it.get('sold') and not _it.get('greed'):_it['price']=max(1,round((_it['price']+int(_it.pop('lp_refund',0) or 0))*_new_mod/_old_mod))
+  # Every pack costs the same, so packs get the exact fresh price instead of a rescaled one (rescaling a rounded price
+  # drifted by 1: 16 beside a new 15 after Grand Bazaar fused).
+  _mod_changed=_price_mod()!=_pre_mod
+  for _it in run.get('shop') or []:
+   if _it.get('kind')=='pack' and not _it.get('sold') and (_mod_changed or id(_it) not in _old_stock):_it.pop('lp_refund',None);_it['price']=pack_price(run)
+  # Blood Toll: a new refund relic (Golden Receipt) lowers the LP price of the packs in stock, one fused away raises it.
+  settle_lp_refunds(run)
   # Choice relics wait for the player's pick; Relic Picker and Card Picker are used up by it.
   if key in ar.CONSUMED_RELICS and key in run['artifacts']:run['artifacts'].remove(key)
   relic_fusions.greed_free_relic(run,rng)
@@ -1101,6 +1135,7 @@ def install(g):
  def buy(run,index,rng=random):
   cursed_relics.require_choice(run)
   if run['stage']!='shop':raise ValueError('Shop is closed.')
+  settle_lp_refunds(run)  # no-op unless a save from before 2026-12-01 holds Blood Toll pack prices without their refund
   item=run['shop'][index]
   if run.get('challenge_level')==-1 and item['kind']=='artifact':raise ValueError('Relics are disabled at LVL -1.')
   if copies_deck(run) and item['kind']!='artifact':raise ValueError('Copycat borrows the opponent deck and can only buy relics.')
@@ -1145,8 +1180,9 @@ def install(g):
   if item['kind']=='artifact' and item['id'] in (run.get('relic_locks') or []):run['relic_locks']=[a for a in run['relic_locks'] if a!=item['id']]
   # A bought relic is no longer an opponent's guaranteed shop relic (Nori, Discord 2026-11-28: Earth Orb bought, then previewed).
   if item['kind']=='artifact':shop_rewards.refresh_route_relics(run,rng)
-  if item['kind']=='pack' and (amount(run,'pack_refund') or ar.has(run,'cursed_cursed_refund')):
-   refund=min(item['price']-1,amount(run,'pack_refund')+20*ar.copies(run,'cursed_cursed_refund'));run['gold']+=refund;stats=run.setdefault('stats',{});stats['coins_earned']=stats.get('coins_earned',0)+refund
+  # Under Blood Toll the refund already came off the LP price (settle_lp_refunds), so no coins are paid out here.
+  if item['kind']=='pack' and not payment.in_lp(run) and (amount(run,'pack_refund') or ar.has(run,'cursed_cursed_refund')):
+   refund=pack_refund(run,item['price']);run['gold']+=refund;stats=run.setdefault('stats',{});stats['coins_earned']=stats.get('coins_earned',0)+refund
   update_profile(run);save(run);return obtained
  def buy_many(run,indices,rng=random):
   indices=list(dict.fromkeys(int(i) for i in indices))
@@ -1154,6 +1190,7 @@ def install(g):
   if any(i<0 or i>=len(run['shop']) for i in indices):raise ValueError('Unknown shop item.')
   items=[run['shop'][i] for i in indices]
   import payment
+  if run.get('stage')=='shop':settle_lp_refunds(run)
   if not payment.can_pay(run,sum(x['price'] for x in items)):payment.pay(run,sum(x['price'] for x in items),'these items')
   if run['stage']!='shop' or any(x['sold'] for x in items):raise ValueError('Item unavailable.')
   if ar.has(run,'cursed_cursed_restock') and (sum(not x.get('greed') for x in items)>1 or any(ar.restock_locked(run,x) for x in items)):raise ValueError('Cursed Restock: you can only buy one item per reroll.')

@@ -23,7 +23,7 @@ STAGE = {1: 1, 2: 4, 3: 7}
 NEW = [(144, 'Daedalus', 'daedalus-tier-3', 'opponents/daedalus.png', 50, {37721209: 3, 295517: 3, 23557835: 3, 218704: 3, 40916023: 3}),
        (145, 'Rebecca Hawkins', 'rebecca-hawkins-tier-3', 'dm40.png', 25, {14878871: 3, 7489323: 3, 9817927: 3, 85602018: 3, 42703248: 3}),
        (146, 'Anubis', 'anubis-tier-3', 'anubis.png', 31, {53569894: 3, 82732705: 3, 15013468: 3, 51402177: 3, 41420027: 3})]
-ok(max(r['opponent_id'] for r in json.loads((ROOT / 'data/fallen-collectors.json').read_text(encoding='utf8'))['opponents']) < 144, 'no Collector holds 144-146')
+ok(not {144, 145, 146} & {r['opponent_id'] for r in json.loads((ROOT / 'data/fallen-collectors.json').read_text(encoding='utf8'))['opponents']}, 'no Collector holds 144-146 (the registry hands out ids after them, e.g. 147+)')
 ok(len(content.CHARACTERS) >= 147 and not {144, 145, 146} & set(content.UC_OPPONENTS), 'identities 144-146 are these opponents')
 playable = {'Rebecca Hawkins': 25, 'Anubis': 31}
 for cid, name, deck, sprite, bg, marks in NEW:

@@ -13,7 +13,6 @@ import java.util.*;
 /** Offline game container. Only bundled HTTPS-origin assets can access save storage. */
 public final class MainActivity extends Activity {
     private WebView web;
-    private NativeAudio nativeAudio;
     private static final int SAVE_DECK_IMAGE = 4102;
     private byte[] pendingDeckImage;
     private static final int PICK_FILE = 4103;
@@ -39,7 +38,7 @@ public final class MainActivity extends Activity {
             }catch(IOException | SecurityException e){exportNotice("Could not save the image. Please try again.");}
         },"Deck-image-export").start();
     }
-    @Override protected void onDestroy(){synchronized(this){pendingDeckImage=null;}if(nativeAudio!=null){nativeAudio.destroy();nativeAudio=null;}if(web!=null){web.removeJavascriptInterface("ShadowNative");web.removeJavascriptInterface("AndroidAudio");web.stopLoading();web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){synchronized(this){pendingDeckImage=null;}if(web!=null){web.removeJavascriptInterface("ShadowNative");web.stopLoading();web.destroy();web=null;}super.onDestroy();}
 
     private static final String HOST = "appassets.androidplatform.net";
     private static boolean bundled(Uri uri) {
@@ -64,10 +63,6 @@ public final class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new SaveStore(), "ShadowNative");
-        // Music and sound effects play through native players that never take audio focus (NativeAudio.java), so
-        // YouTube, Spotify and podcasts keep playing; the volume keys always set media volume.
-        nativeAudio=new NativeAudio(this,web);web.addJavascriptInterface(nativeAudio.new Bridge(),"AndroidAudio");
-        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         // File inputs (save import, recovery files) need the app to open the picker; a bare WebChromeClient ignores them.
         // Any file type is offered because browsers save .json downloads with assorted MIME types; the game checks the contents.
         web.setWebChromeClient(new WebChromeClient() {
@@ -237,6 +232,6 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed() { web.evaluateJavascript("window.androidBack && window.androidBack()",null); }
-    @Override protected void onPause() { web.evaluateJavascript("window.suspendAudio && window.suspendAudio()",null); if(nativeAudio!=null)nativeAudio.pauseAll(); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { web.evaluateJavascript("window.suspendAudio && window.suspendAudio()",null); web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web!=null){web.onResume();web.evaluateJavascript("window.resumeAudio && window.resumeAudio()",null);} }
 }

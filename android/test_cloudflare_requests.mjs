@@ -28,7 +28,9 @@ const quotaState=()=>quota.quotaPausedUntil('backup',{now:clock});
 // 4. Cloud save: unchanged progress is not re-sent, even after a restart or when only play time moved; no .bak files.
 const backup=await import('./web/device-backup.js');
 const server=[];let status=200,timers=[];
-const worker=async(url,options)=>{if(url==='multiplayer-config.json')return Response.json({signalingUrl:'https://rooms.example'});server.push({url,options});if(status!==200)return Response.json({error:'Exceeded allowed rows written'},{status});return Response.json({updatedAt:clock})};
+// Each start compares with the cloud save once (2026-12-01): loads are counted apart and answered like the real Worker.
+const loads=[];let stored=null;
+const worker=async(url,options)=>{if(url==='multiplayer-config.json')return Response.json({signalingUrl:'https://rooms.example'});if(url.endsWith('/load')){loads.push(url);return stored?Response.json(stored):Response.json({error:'No cloud save matches this code.'},{status:404})}server.push({url,options});if(status===200)stored={savedAt:clock,blob:JSON.parse(options.body).blob};if(status!==200)return Response.json({error:'Exceeded allowed rows written'},{status});return Response.json({updatedAt:clock})};
 const make=()=>backup.createBackupClient({storage:localStorage,enabled:true,online:()=>true,visible:()=>true,platform:()=>'test',version:'test',now:()=>clock,setTimer:(f,ms)=>{timers.push(ms);return timers.length},clearTimer:()=>{},request:worker});
 localStorage.setItem('ygo-cloud-saves-enabled','true');localStorage.setItem('ygo-cloud-save-code-v1','K7QXM-4TB9R');
 const statsExtra=s=>localStorage.setItem('ygo-global-stats-v1',JSON.stringify({counts:{runs:1,duels:4,wins:2,losses:2,seconds:s},seen:['runs:a'],playUntil:clock}));
@@ -37,7 +39,7 @@ statsExtra(100);let client=make();clock+=60000;client.queue(JSON.stringify(saves
 const uploaded=await backup.openSave('K7QXM-4TB9R',JSON.parse(server[0].options.body).blob);assert.deepEqual(Object.keys(uploaded.files).sort(),['profile.json','run.json']);
 assert.equal(server[0].options.headers['Content-Type'],'text/plain;charset=UTF-8');
 statsExtra(160);clock+=60000;client.queue(JSON.stringify(saves));await client.flush();assert.equal(server.length,1,'only play time changed');
-client.destroy();client=make();clock+=60000;client.queue(JSON.stringify(saves));await client.flush();assert.equal(server.length,1,'a restart does not force an upload');
+client.destroy();client=make();clock+=60000;client.queue(JSON.stringify(saves));await client.flush();assert.equal(server.length,1,'a restart does not force an upload');assert.equal(loads.length,2,'one load per start');
 saves['run.bak']='{"round":2}';clock+=60000;client.queue(JSON.stringify(saves));await client.flush();assert.equal(server.length,1,'.bak changes alone are not sent');
 saves['run.json']='{"round":3}';clock+=60000;client.queue(JSON.stringify(saves));await client.flush();assert.equal(server.length,2,'a real change (a duel) is sent');
 // Out of quota: the next attempts wait 30 to 60 minutes without a request, then try again (2026-11-16: on Workers

@@ -79,7 +79,10 @@ REGULAR=[
 ('dragon_lords_decree',"Dragon Lord's Decree",90,'Once per Duel: You can discard 2 Dragon monsters; Special Summon 1 Level 7 or higher Dragon monster from your hand.','Lord of D.'),
 ('twin_eyes','Twin Eyes',150,'Once per Duel, during your first Standby Phase: Special Summon 1 "Blue-Eyes" or "Red-Eyes" monster from your hand or Deck in Attack Position.','Red-Eyes Black Dragon'),
 ('dragon_blood_fusion','Dragon Blood Fusion',100,'Once per turn: You can banish 1 "Blue-Eyes" or "Red-Eyes" monster you control; Special Summon 1 Fusion Monster from your Extra Deck that lists the banished monster as Fusion Material, ignoring its Summoning conditions.','Blue-Eyes Ultimate Dragon'),
-('titans_charge',"Titan's Charge",100,"Once per turn, when a Level 7 or higher monster you control destroys an opponent's monster by battle: It can make a second attack in a row.",'Tyrant Dragon')]
+('titans_charge',"Titan's Charge",100,"Once per turn, when a Level 7 or higher monster you control destroys an opponent's monster by battle: It can make a second attack in a row.",'Tyrant Dragon'),
+# The user's relic (Discord, 2026-12-01: "Harpie's call (90)"), 90 coins like every "(price)" in their relic posts. Cards
+# whose name is always treated as "Harpie Lady" (Harpie Lady 1/2/3, Cyber Harpie Lady) count; Harpie Lady Sisters does not.
+('harpies_call',"Harpie's Call",90,'Add up to 3 random "Harpie Lady" from your Deck to your starting hand.','Harpie Lady')]
 CURSED=[
 (1,'blood_crown','Blood Crown','Monsters you control gain 500 ATK. Once per turn, at the start of your End Phase, take 300 damage.','Axe of Despair'),
 (2,'hollow_chalice','Hollow Chalice','Once per turn, at the start of your Standby Phase, gain 600 LP. Increase all damage you receive by 50% (rounded down).','Dian Keto the Cure Master'),
@@ -141,7 +144,7 @@ CURSED=[
 (70,'spell_sanctuary','Spell Sanctuary',"You can activate Spell Cards during your opponent's turn. You cannot activate Spell Cards unless they are Set first. You cannot activate a Set Spell Card the turn it was Set.",'The Sanctuary in the Sky'),
 # 10K survey (row 209, "a relic that makes battle damage effect damage") as the user changed it (2026-11-25): a shadow
 # relic that halves the damage. Name and art are mine.
-(71,'scorching_strikes','Scorching Strikes','Battle damage your opponent would take is inflicted as effect damage instead. Halve that damage (rounded down).','Tremendous Fire')]
+(71,'scorching_strikes','Scorching Strikes','Battle damage your opponent would take is inflicted as effect damage instead. Halve that damage (rounded down). Effects that change damage into LP gain do not apply to that damage.','Tremendous Fire')]
 CURSED_IDS=tuple('cursed_'+r[1] for r in CURSED)
 # How the shadow relic screen splits a relic into its upside and drawback, where the rules text alone does not
 # split cleanly. Other relics split at ", but" or after their first sentence (experience-ui.js cursedParts).

@@ -1,6 +1,7 @@
 import {rankedDecision} from './cpu-ranking.js';
 import {tributeSelection} from './cpu-card-plans.js';
 import {trackEffectTargets} from './selection-feedback.js';
+import {forcedSourceCode,battleLockState} from './prompt-sources.js';
 import {dnaSurgeryRace} from './dna-surgery-policy.js';
 import {warlordsKeep} from './warlords-policy.js';
 import {effectMessageCue,effectChoiceCue} from './effect-feedback.js';
@@ -66,7 +67,7 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.SHUFFLE_SET_CARD)for(const c of m.cards||[]){memory.delete(key(c.from));memory.delete(key(c.to));}
   }
  }
- start(...args){this.metalmorphShields=null;this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.summonedMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;
+ start(...args){this.selfReturns=null;this.metalmorphShields=null;this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.summonedMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;
   // Secret (time-wizard-growth.js): only for human seats (humanSeats) holding a Time Wizard; recorded with the duel.
   if(this.humanSeats?.length)args[8]=withGrowth(args[8],args,this.humanSeats,this.data);
   return super.start(...args)}
@@ -181,6 +182,8 @@ export class MobileDuel extends DuelEngine {
   // Secret (time-wizard-growth.js): the giggle plays on the device whose side it is (cuesFor flips PvP seat 1).
   if(m.type===M.HINT&&m.hint_type===2&&Number(m.hint)===GROWTH_HINT)this.visuals.push({kind:'giggle',player:m.player});
   if(m.type===M.HINT&&m.hint_type===2&&Number(m.hint)===1900000051&&m.player===0){this.events.push({kind:'ritual_scar'});this.ritualScarSummons=(this.ritualScarSummons||0)+1;}
+  // A mandatory effect names its card before the choice it asks for; the Battle Phase lock is named on a tap (prompt-sources.js).
+  if(m.type===M.HINT&&m.hint_type===2){const code=forcedSourceCode(m.hint);if(code)this.visuals.push({kind:'forced-source',code,player:m.player});const lock=m.player===0&&battleLockState(m.hint);if(lock)this.battleLock=lock.kind?lock:null;}
   this.trackReborn(m);
   if(m.type===M.HINT&&m.hint_type===2){const id=Number(m.hint)-1800000000,relic=this.aiModifiers?.relicFeedback?.[id];if(relic)this.visuals.push({kind:'relic',relic});const asking=this.aiModifiers?.relicFeedback?.[Number(m.hint)-1850000000];if(asking)this.visuals.push({kind:'relic-ask',relic:asking});}
   this.trackPromptRelic(m);
@@ -319,7 +322,12 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.CHAIN_SOLVING)this.solvingMoves=[];
   if(m.type===M.MOVE){if(this.solvingMoves)this.solvingMoves.push(m.from);for(const z of [m.from,m.to])if(z)this.effectShieldUsed?.delete(`${z.controller}:${z.location}:${z.sequence}`);}
   if(m.type===M.CHAIN_SOLVED){const x=this.activeChain?.find(c=>c.link===m.chain_size);
-   if(x&&!x.inactive&&/destroy/i.test(this.cards.get(x.code)?.desc||''))for(const t of x.targets||[])if(t&&!(this.solvingMoves||[]).some(z=>z&&z.controller===t.controller&&z.location===t.location&&z.sequence===t.sequence))(this.effectShieldUsed??=new Map()).set(`${t.controller}:${t.location}:${t.sequence}`,this.turn);
+   // flag Dec 1 (29270e1e4d): smart_policy now also reads a record as "this card survives destroy effects", so only a
+   // face-up target of a destroy that does not hang on a die roll or coin toss (Snipe Hunter rolling a 1) is recorded.
+   if(x&&!x.inactive&&/destroy/i.test(this.cards.get(x.code)?.desc||'')&&!/\b(?:roll|rolls|toss|tosses|coin|dice)\b/i.test(this.cards.get(x.code)?.desc||''))for(const t of x.targets||[])if(t&&!(this.solvingMoves||[]).some(z=>z&&z.controller===t.controller&&z.location===t.location&&z.sequence===t.sequence)&&(this.query(t.controller,t.location)?.[t.sequence]?.position&5))(this.effectShieldUsed??=new Map()).set(`${t.controller}:${t.location}:${t.sequence}`,this.turn);
+   // flag Dec 1 (fbdc514f6a): a monster whose own effect from the GY Special Summons it "during your next Standby Phase"
+   // (Revival Jam) is coming back: smart_policy selfReturning keeps revival cards off it until that Standby Phase is over.
+   if(x&&!x.inactive&&x.location===L.GRAVE&&/Special Summon (?:this card|it)\b[^.]*?during (?:your|its owner.s|the) next (?:turn.s )?Standby Phase/i.test(this.cards.get(x.code)?.desc||""))(this.selfReturns??=new Map()).set(`${x.player}:${x.code}`,this.turn+(this.player===x.player?2:1));
    this.solvingMoves=null;}
   // Boss Monster (player relic, once per Duel) spent: the CPU's link on their Level 7+ monster was negated (flag Nov 30).
   if([M.CHAIN_NEGATED,M.CHAIN_DISABLED].includes(m.type)&&!this.bossMonsterSpent&&(this.aiModifiers?.activeRelics?.[0]||[]).includes('boss_monster')){const link=this.activeChain?.find(c=>c.link===m.chain_size);if(link&&link.player===1&&(link.targets||[]).some(t=>t&&t.controller===0&&t.location===L.MZONE&&(this.query(0,L.MZONE)[t.sequence]?.level??0)>=7))this.bossMonsterSpent=true;}
@@ -868,6 +876,8 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   if(m.type===M.SELECT_CARD||m.type===M.SELECT_TRIBUTE){
    const targetAttack=this.selectionHint===549&&this.attacker?.player===p&&m.selects.every(c=>c.controller!==p&&c.location===L.MZONE);
    const candidates=m.selects.map((c,i)=>({c,i,score:0}));
+   // hidden info Dec 1: their Set monster the CPU has never seen face-up (its real card is not public).
+   const unseenFoe=f=>!!f&&f.controller!==p&&f.location===L.MZONE&&!visible(f)&&!this.knownFieldCard(p,f);
    const fxN=this.name(this.effect?.code);const _locs=m.selects.map(_s=>_s.location);const _tinfo={text:text,min:m.min,cands:m.selects,allGrave:_locs.length>0&&_locs.every(_l=>_l===L.GRAVE),maha:benefit&&m.selects.some(_s=>_s.controller===p&&_s.location===L.MZONE)};
     for(const x of candidates){const c=x.c,field=c.location===L.MZONE?this.query(c.controller,L.MZONE)[c.sequence]:null;
      // This outranks card-specific target heuristics and works without effect text
@@ -892,13 +902,14 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
      if(this.selectionHint===501&&this.phase===512&&!/discard/.test(text)&&m.selects.every(x=>x.controller===p&&x.location===L.HAND)){const value=smart.handLimitScore(c);if(value!==null){x.score=value;continue;}}
      if(m.selects.every(x=>x.controller===p&&x.location===L.HAND)&&(this.selectionHint===501||/discard/.test(text))){x.score=-smart.handLoss(c);continue;}
      const _over=targetAttack?null:smart.targetScore(fxN,c,_tinfo);if(_over!==null&&_over!==undefined){x.score=_over;continue;}
-    if(m.type===M.SELECT_TRIBUTE)x.score=c.controller!==p?smart.expendable(field||c):-smart.expendable(field||c)+(stat(c).type&0x4000?5000:0)+smart.tributeAdj(field||c);
+    if(m.type===M.SELECT_TRIBUTE)x.score=c.controller!==p?(unseenFoe(field)?1000:smart.expendable(field||c)):-smart.expendable(field||c)+(stat(c).type&0x4000?5000:0)+smart.tributeAdj(field||c);
     else if(['Monster Reborn','Premature Burial','Call of the Haunted','Re-Fusion'].includes(this.name(this.effect?.code)))x.score=atk(c);
     else if(m.selects.every(x=>x.controller===p&&x.location===L.HAND)&&/discard/.test(text))x.score=-(smart.expendable(c)+(stat(c).type&6?1600:0)+(this.name(c.code)==='Raigeki'?5000:0)+(this.name(c.code).includes('Forbidden One')?100000:0));
     else if(targetAttack){const power=field?strength(field):900;const fAtk=field?(field.attack??this.data[field.code]?.attack??0):0,fDef=field?(field.defense??this.data[field.code]?.defense??0):0;if(field&&visible(field)&&this.battleProtected?.[1-p])x.score=-Infinity;else if(field&&visible(field)&&!(field.position&1)&&fAtk>this.attacker.attack&&fDef<this.attacker.attack)x.score=20000+fAtk;else x.score=power<this.attacker.attack?10000+power:-power}
-    else if(benefit)x.score=(c.controller===p?10000:-10000)+atk(field||c);
+    // hidden info Dec 1: a Set monster of theirs that the CPU has not seen counts as 1000, not its real ATK.
+    else if(benefit)x.score=(c.controller===p?10000:-10000)+(unseenFoe(field)?1000:atk(field||c));
     else if((hostileEquip||/destroy|banish|return.*hand|take control/.test(text))&&[L.MZONE,L.SZONE].includes(c.location))x.score=(c.controller!==p?10000:-10000)+(field&&visible(field)?atk(field):800);
-    else x.score=atk(c)+(c.controller===p?200:0);
+    else x.score=(unseenFoe(field)?1000:atk(c))+(c.controller===p?200:0);
    }
    candidates.sort(rank);if(targetAttack&&m.can_cancel&&this.attacker.canStop!==false&&candidates.every(x=>x.score===-Infinity))return {type:R.SELECT_CARD,indicies:null};
    // Face-down monsters it cannot tell apart (Magical Hats; user, 2026-11-23, after idkjustputagoodname on Discord): when the

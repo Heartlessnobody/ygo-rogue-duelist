@@ -22,9 +22,16 @@ export const VISUAL_EFFECTS=[
  ['coinText','Coin Reward Pop-ups','The "+15 Tribute Summon" texts.'],
  ['vibration','Vibration','On big hits and chain prompts.']
 ];
-let off=new Set();
-export const effectOn=key=>!off.has(key);
+let off=new Set(),forced=new Set();
+export const effectOn=key=>!off.has(key)&&!forced.has(key);
+// The player's own choice in Settings › Effects (what its switches show), whatever is forced off for the moment.
+export const effectChosen=key=>!off.has(key);
+function paint(){for(const [key] of VISUAL_EFFECTS)document.documentElement.classList.toggle('no-fx-'+key,off.has(key)||forced.has(key))}
 export function applyEffectOptions(list){
  off=new Set(Array.isArray(list)?list:[]);
- for(const [key] of VISUAL_EFFECTS)document.documentElement.classList.toggle('no-fx-'+key,off.has(key));
+ paint();
 }
+// Shadow Betting's Performance mode in a Destiny Duel (user, 2026-12-01; mobile.js syncDestinyPerf): every visual effect off
+// for that duel only, without touching settings.effectsOff. The music choices and vibration are not animations and stay.
+export const PERFORMANCE_OFF=VISUAL_EFFECTS.map(([key])=>key).filter(key=>!['summonMusic','bossMusic','vibration'].includes(key));
+export function setForcedEffectsOff(list){forced=new Set(Array.isArray(list)?list:[]);paint()}

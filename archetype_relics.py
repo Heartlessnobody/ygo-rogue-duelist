@@ -87,7 +87,8 @@ def weight(key,run):
 #   EARLY_SHOPS shops a relic costing more than the player's coins plus EARLY_SLACK counts PRICEY.
 # Bad Reaction to Simochi (cursed_reversed_remedy): x.5 and in no theme since 2026-11-23 (user; Discord called it broken
 # with burn and LP costs). Its weight no longer follows the Deck: the burn/LP-cost theme chance used to push it to those decks.
-RARITY={'traps_no_more':.25,'spells_no_more':.25,'cursed_reversed_remedy':.5,
+# Berserker's Pact: x.5, about half as likely to appear (user, 2026-12-01).
+RARITY={'traps_no_more':.25,'spells_no_more':.25,'cursed_reversed_remedy':.5,'cursed_berserkers_pact':.5,
         'almighty':.1,'the_creator':.1,'dimensional_rift':.1,'dark_lotus':.1}
 BOOST_CAP=10.0
 # Relics that name specific cards and do nothing without them (user, 2026-11-18): x NOT_OWNED in every offer while the
@@ -329,6 +330,9 @@ CARD_THEMES={'magicians_bond':_dark_magician,'master_and_apprentice':_dark_magic
 # Sphinx relics (2026-11-23): "Sphinx" monsters (set code 0x5c) and the cards that mention them, Pyramid of Light and Exxod.
 def _sphinx(c):return _setcode(c,0x5c) or c['name'] in ('Pyramid of Light','Exxod, Master of The Guard')
 CARD_THEMES.update({key:_sphinx for key in ('pyramid_of_lightning','bond_of_egypt','shadow_of_anubis')})
+# Harpie's Call (user, 2026-12-01): "Harpie Lady" and the cards always treated as it (alias: Harpie Lady 1/2/3, Cyber Harpie
+# Lady). Its card list sits inside Harpie Feather's, so it joins the Harpie theme (relic_affinity.theme_groups).
+CARD_THEMES['harpies_call']=lambda c:76812113 in (c['id'],c.get('data',{}).get('alias'))
 def member_test(key,run):
  """The card test for an archetype relic, True if Name Changer already covers it, None for every other relic."""
  from content import ART_INFO

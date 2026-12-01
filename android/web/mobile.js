@@ -64,7 +64,7 @@ import {cloudSettingsMarkup,cloudCodeMarkup,cloudRestoreMarkup,cloudFoundMarkup,
 
 import {characterEntrance,cancelCharacterEntrance} from './character-entrance.js';
 
-import {decorateEffectTargets,pulseRelic,relicAskArt,negateCard,deckReadyFeedback,cardPlace} from './selection-feedback.js';
+import {decorateEffectTargets,pulseRelic,relicAskArt,negateCard,deckReadyFeedback,cardPlace,forcedSourceArt} from './selection-feedback.js';
 import {compactLifeBursts} from './lp-cue-burst.js';
 
 import {configureCounterAudio,stopCounterAudio,purchaseCoins,stopPurchaseCoins} from './counter-audio.js';
@@ -174,7 +174,7 @@ import {motionPreferences,wallMs,attributeColor,activationColor,cardFlight,landi
 
 import {createDuelSounds,duelSoundPath} from './duel-sfx.js';
 
-import {VISUAL_EFFECTS,effectOn,applyEffectOptions} from './effect-options.js';
+import {VISUAL_EFFECTS,effectOn,effectChosen,applyEffectOptions,PERFORMANCE_OFF,setForcedEffectsOff} from './effect-options.js';
 import {uploadReplays,replayRows,saveRecording,captureBehaviour,uploadBehaviour,sendUnsentFlags,runReplayIndex,loadReplay} from './replays.js';
 import {ReplayViewer} from './duel-replay-viewer.js';
 
@@ -247,7 +247,7 @@ import {floppyIcon,deckSlots,slotFromDeck,deckFromSlot,withSlot,deckSlotsMarkup,
 const app=document.querySelector('#app'),modal=document.querySelector('#modal');
 
 let duelScene=null,duelSceneOwner=null,duelSceneNumber=0;
-installVectorBackgrounds(app,modal,()=>({...state?.settings,duelScene:duelSceneOwner&&snapshot&&duelSceneOwner===engine?duelScene:null}));
+installVectorBackgrounds(app,modal,()=>({...state?.settings,...(destinyPerfOn()?{performanceMode:true}:{}),duelScene:duelSceneOwner&&snapshot&&duelSceneOwner===engine?duelScene:null}));
 // Endless ambient loops share one 50 ms tick (ambient-clock.js), so the screen is redrawn 20 times a second for them.
 installAmbientClock();
 
@@ -1455,7 +1455,7 @@ async function pickMusic(kind,key,id){
  if(kind==='opponent')musicRoster();else openCharacterSettings(+key);
 }
 function soundSettings(){return settingSlider('Master Volume','','master',state.settings.master??100,0,100,1,'%')+settingSlider('Music','','music',state.settings.music,0,100,1,'%')+duelMusicSetting()+settingSlider('Sound Effects','','sound',state.settings.sound,0,100,1,'%')+settingSlider('Voice Lines','Summons, finishers and taunts.','voice',state.settings.voice,0,100,1,'%')+settingSlider('Menu Sounds','','menu',state.settings.menu,0,100,1,'%')}
-const effectSettings=()=>VISUAL_EFFECTS.filter(([key])=>key!=='vibration'||window.ShadowNative?.vibrate).map(([key,title,desc])=>settingToggle(title,desc,`data-visual-effect="${key}"`,effectOn(key))).join('');
+const effectSettings=()=>VISUAL_EFFECTS.filter(([key])=>key!=='vibration'||window.ShadowNative?.vibrate).map(([key,title,desc])=>settingToggle(title,desc,`data-visual-effect="${key}"`,effectChosen(key))).join('');// the player's choice, not a Destiny Duel's Performance mode
 const duelThemeSetting=()=>`<div class="set-row set-looks"><span class="set-text"><b>Duel Look</b></span><div class="duel-looks" role="radiogroup" aria-label="Duel Look">${DUEL_THEMES.map(([id,name])=>`<label class="duel-look"><input type="radio" name="duel-theme" value="${id}" ${id===(state.settings.duelTheme||'')?'checked':''}><img src="assets/ui/duel-looks/${id||'default'}.webp" alt="" loading="lazy"><span>${name}</span></label>`).join('')}</div></div>`;
 // Card sleeves (2026-11-12, sleeves.js): duelist sleeves (Challenge Level 6 wins) and card-art sleeves (their own
 // conditions). Standard first, then every unlocked sleeve, then the locked ones greyed out; pressing a locked one
@@ -1701,7 +1701,7 @@ async function startSandbox(setup){
   if(sandbox||lesson||tagUI)return;
   if(!engine||engine.tagFacade)engine=await new MobileDuel([...content.cards,...content.tokenCards]).init();else engine.destroy();prepareEngine(engine);
   const run={character:seat(player),opponent:seat(opponent),encore_active:opponent<0,first_player:first,pool:[...setup.decks[0].main,...setup.decks[0].extra],selected:[],artifacts:relics.relics[0],opponent_relics:relics.relics[1],curses:[],challenge_level:0,round:0,loop:0,lp:8000,gold:0,stats:{},stage:'duel',sandbox:true};
-  sandbox={saved,run,setup};state={...saved,run};
+  sandbox={saved,run,setup};state={...saved,run};syncDestinyPerf();
   coinMilestones.delete(engine);coinProgress.delete(engine);duelAnimations.delete(engine);summonMusic.delete(engine);
   const main=shuffleCPUMainDecks(setup.decks,seed);
   const lps=setup.destiny?.lp||[8000,8000];engine.humanSeats=[0];snapshot=engine.start(main[0],main[1],lps[0],lps[1],relics.draw,seed,setup.decks[0].extra,setup.decks[1].extra,relics.passives+(setup.destiny?.passives?'\n'+setup.destiny.passives:''),relics.enemyDraw);
@@ -1724,7 +1724,7 @@ async function finishSandbox(winner){
 }
 // Puts the real state back; next is 'leave' (main menu), 'setup' or 'rematch'.
 async function leaveSandbox(next='leave'){
- const s=sandbox;if(!s)return;sandbox=null;clearTimeout(aiTimer);removeActions();
+ const s=sandbox;if(!s)return;sandbox=null;syncDestinyPerf();clearTimeout(aiTimer);removeActions();
  document.querySelectorAll('.float-lp,.moving-card,.attack-beam,.duel-cue,.coin-toss,.dice-toss,.action-pop').forEach(el=>el.remove());
  state=s.saved;try{engine?.destroy()}catch{}snapshot=null;duelEnding=false;busy=false;preview=0;previewLocation=null;
  clearInterval(backgroundAnimationTimer);backgroundAnimationTimer=null;
@@ -1929,7 +1929,11 @@ function chooseTarget(n){const m=engine.pending,c=selectionEntries(m).find(x=>x.
 
 
 
-function selectionControls(m){const status=materialStatus(m,pickSet,engine,M);return `<div class="selection-status" role="status">${esc(status.text)}</div>`+(m.type===M.SELECT_UNSELECT_CARD?`${m.can_finish||m.can_cancel?(m.can_finish?duelConfirm('Confirm materials','unselect-done'):duelCancel('Cancel','unselect-done')):''}`:`${duelConfirm('Confirm selection','confirm-target',status.valid?'':'disabled')}${m.can_cancel?duelCancel('Cancel','cancel-target'):''}`)}
+// Ghost Destruction's banish can be left to chance (Discord; developer, 2026-12-01: "add a 'random' button to it").
+const RANDOM_PICK_RELICS=new Set(['ghost_destruction']);
+function randomPickAllowed(m){return m?.player===0&&m.type===M.SELECT_CARD&&RANDOM_PICK_RELICS.has(m.relic)&&m.max>=1&&m.selects?.length>0}
+function randomTarget(){const m=engine.pending;if(!randomPickAllowed(m))return;return respond({type:R.SELECT_CARD,indicies:[Math.floor(Math.random()*m.selects.length)]})}
+function selectionControls(m){const status=materialStatus(m,pickSet,engine,M);return `<div class="selection-status" role="status">${esc(status.text)}</div>`+(m.type===M.SELECT_UNSELECT_CARD?`${m.can_finish||m.can_cancel?(m.can_finish?duelConfirm('Confirm materials','unselect-done'):duelCancel('Cancel','unselect-done')):''}`:`${randomPickAllowed(m)?btn('Random','random-target','aria-label="Choose one at random" title="Choose one at random"','random-pick'):''}${duelConfirm('Confirm selection','confirm-target',status.valid?'':'disabled')}${m.can_cancel?duelCancel('Cancel','cancel-target'):''}`)}
 
 function levelChangeMarkup(c){
 
@@ -2010,6 +2014,20 @@ function guardBattleAfterCancel(){battleBlockedUntil=performance.now()+500;clear
 document.addEventListener('click',e=>{if(screen==='duel'&&e.target.closest('.duel-cancel,.reaction-decline'))guardBattleAfterCancel()},true);
 
 function phaseAction(phase){if(phase===8&&performance.now()<battleBlockedUntil)return null;const m=engine.pending;if(m?.player!==0)return null;return engine.choices().find(a=>!a.code&&((phase===8&&a.response.type===R.SELECT_IDLECMD&&a.response.action===I.TO_BP)||(phase===256&&a.response.type===R.SELECT_BATTLECMD&&a.response.action===B.TO_M2)||(phase===512&&((a.response.type===R.SELECT_IDLECMD&&a.response.action===I.TO_EP)||(a.response.type===R.SELECT_BATTLECMD&&a.response.action===B.TO_EP)))))}
+// Why the Battle Phase can't be entered (developer, 2026-12-01: only when the player taps Battle Phase, top right like an
+// error message). The lock's card comes from the core (prompt-sources.js: EFFECT_CANNOT_BP / EFFECT_SKIP_BP). A skipped
+// Battle Phase can still be tapped (the core then moves on to Main Phase 2), so that tap names the card too.
+function battlePhaseNotice(action){
+ if(screen!=='duel'||!engine||performance.now()<battleBlockedUntil)return;
+ const lock=engine.battleLock,m=engine.pending,name=lock?.code?(card(lock.code)?.name||engine.name(lock.code)):'';
+ if(action){if(lock?.kind==='skip')toast(name?`${name}: you skip this Battle Phase.`:'You skip this Battle Phase.',{replace:true});return}
+ if(snapshot?.finished)return;
+ if(engine.player!==0)return toast('You can only enter the Battle Phase during your turn.',{replace:true});
+ if(m?.player!==0||m.type!==M.SELECT_IDLECMD)return;
+ toast(engine.phase===256?'The Battle Phase is over for this turn.':engine.turn===1?'No Battle Phase on the first turn.':lock?.kind==='cannot'&&name?`${name}: you can't enter the Battle Phase this turn.`:"You can't enter the Battle Phase right now.",{replace:true});
+}
+// A disabled button gets no click, so the locked Battle Phase button lets taps through (mobile.css) to its row.
+document.addEventListener('click',e=>{if(screen!=='duel'||e.target.closest('button'))return;const row=e.target.closest('.phases'),bp=row?.querySelector('[data-phase="8"]:disabled');if(!bp)return;const r=bp.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)battlePhaseNotice(null)});
 
 function normalTributeSelection(m){return !!m&&m.player===0&&m.type===M.SELECT_TRIBUTE&&!!engine.materialSubject&&m.selects.length>0&&m.selects.every(c=>c.location===L.MZONE);}
 
@@ -2111,7 +2129,7 @@ async function playFusionSummonAnimation(cue,field,owner){
   materials.forEach((code,index)=>{
    const angle=360*index/materials.length-90,cardEl=document.createElement('img');
     cardEl.alt='Fusion material';cardEl.src=code?image(code):'assets/card-back.jpg';
-   Object.assign(cardEl.style,{position:'absolute',left:'50%',top:'50%',width:width+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid transparent',borderRadius:'5px',boxShadow:'0 8px 22px #000b',backfaceVisibility:'hidden',transformOrigin:'center'});
+   Object.assign(cardEl.style,{position:'absolute',left:'50%',top:'50%',width:width+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid #e2c77e',borderRadius:'5px',boxShadow:'0 8px 22px #000b',backfaceVisibility:'hidden',transformOrigin:'center'});
    overlay.append(cardEl);
     const anim=cardEl.animate(reduced?[
      {opacity:0,transform:materialTransform(angle,1),offset:0},
@@ -2135,7 +2153,7 @@ async function playFusionSummonAnimation(cue,field,owner){
    animations.push(flash.animate(reduced?[{opacity:0,offset:0},{opacity:0,offset:.48},{opacity:1,offset:.55},{opacity:.35,offset:.63},{opacity:0,offset:1}]:[{opacity:0,offset:0},{opacity:0,offset:.77},{opacity:1,offset:.80},{opacity:.42,offset:.84},{opacity:0,offset:1}],{duration:span,easing:'ease-out',fill:'both'}));
   const result=document.createElement('img');
   result.alt='Fusion Monster';result.src=image(cue.code);
-  Object.assign(result.style,{position:'absolute',left:'50%',top:'50%',width:Math.min(width*1.28,145)+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid transparent',borderRadius:'6px',boxShadow:'0 0 38px #83edffcc,0 12px 28px #000c',opacity:0,backfaceVisibility:'hidden',transformOrigin:'center'});
+  Object.assign(result.style,{position:'absolute',left:'50%',top:'50%',width:Math.min(width*1.28,145)+'px',aspectRatio:'421 / 614',objectFit:'cover',border:'2px solid #e2c77e',borderRadius:'6px',boxShadow:'0 0 38px #83edffcc,0 12px 28px #000c',opacity:0,backfaceVisibility:'hidden',transformOrigin:'center'});
   overlay.append(result);
    // Compatibility mode reveals the result flat: no 3D turn (Firefox flicker).
    const flip=deg=>compatibilityEnabled()?'':` rotateY(${deg}deg)`;
@@ -2220,10 +2238,13 @@ function legendaryCutIn(code,field,owner,reduced){
  if(!effectOn('cutins'))return Promise.resolve(false);
  return playLegendarySummon(code,{field,image,sound:duelSound,voice:juice.summonVoice,music:summonTrack,paused:inspectionPaused,active:()=>engine===owner&&screen==='duel'&&!(document.hidden&&!tagUI&&state.settings.pauseWhenHidden===false),reduced});
 }
+// Waits for the turn and phase banners (they fade on their own clock, about a second) so the card is not hidden behind
+// "YOUR TURN" when the Standby Phase asks at once. Never holds up the presentation or the prompt.
+async function showForcedSource(code,reduced){const owner=engine;for(let i=0;i<30&&document.querySelector('.field-wrap .duel-cue');i++)await new Promise(r=>setTimeout(r,60));if(engine!==owner||screen!=='duel')return;forcedSourceArt({field:document.querySelector('.field-wrap'),src:image(code),name:card(code)?.name||engine.name(code),reduced})}
 async function playDuelCue(cue,{field,playerAction,quick=false,owner,legendaryShown,next=[],merged=new Set()}){
  const motion=motionPreferences(),reduced=motion.reduced;
  // Any other board action takes the centre stage back from the chain panel.
- if(chainPanel&&!['chain','effect-action','flip-reveal','flip-hide','relic','relic-ask'].includes(cue.kind)&&!cue.excavation)retireChainPanel();
+ if(chainPanel&&!['chain','effect-action','flip-reveal','flip-hide','relic','relic-ask','forced-source'].includes(cue.kind)&&!cue.excavation)retireChainPanel();
  // A Fusion Summon's own summon cue is skipped for this cut-in, so a legendary Fusion Monster (Blue-Eyes Ultimate
  // Dragon, every Fusion with 3000+ ATK: user, 2026-11-23) gets its legendary summon right after it.
  if(cue.kind==='fusion-summon'){duelSfx.cue(cue);await playFusionSummonAnimation(cue,field,owner);if(!legendaryShown.has(cue.code)&&await legendaryCutIn(cue.code,field,owner,reduced))legendaryShown.add(cue.code);return true}
@@ -2257,6 +2278,8 @@ async function playDuelCue(cue,{field,playerAction,quick=false,owner,legendarySh
  // Secret (time-wizard-growth.js): the shopkeeper's giggle, on the device of the player it happened to.
  if(cue.kind==='giggle'){if(cue.player===0)playUISound('shopkeeper-laugh.mp3',{spoken:true});return true}
  if(cue.kind==='relic'){if(onceRelic(cue.relic)&&!relicUsed(cue.relic)){markRelicUsed(cue.relic);const info=content.artifactInfo?.[cue.relic];if(info&&!relicUsedSet().has('ask:'+cue.relic))await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}pulseRelic(app,cue.relic);return true}
+ // A mandatory effect's card choice: its card pops up for 2 seconds without holding up the prompt (selection-feedback.js).
+ if(cue.kind==='forced-source'){if(cue.player===0&&cue.code)void showForcedSource(cue.code,reduced);return true}
  if(cue.kind==='relic-ask'){relicUsedSet().add('ask:'+cue.relic);const info=content.artifactInfo?.[cue.relic];if(info)await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced});return true}
  if(cue.kind==='chain')return playChainCue(cue,{field,owner,motion});
  if(cue.kind==='effect-action'||cue.excavation){
@@ -2376,7 +2399,7 @@ async function playBoardCue(cue,{field,playerAction,quick,owner,motion}){
    const a=pageRect(source),b=pageRect(target),x=a.x+a.width/2,y=a.y+a.height/2,dx=b.x+b.width/2-x,dy=b.y+b.height/2-y,strike=Math.min(650,pace);
    // The streak now spans the attack window instead of being cut at its brightest.
    beam=document.createElement('div');beam.className='attack-beam';Object.assign(beam.style,{left:x+'px',top:y+'px',width:Math.hypot(dx,dy)+'px',transform:`rotate(${Math.atan2(dy,dx)}rad)`,animationDuration:strike+'ms'});document.body.append(beam);
-   cueAnimations.push(source.animate(compatibilityEnabled()?[{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 26px #2fd0ff'},{boxShadow:'0 0 0 transparent'}]:[{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],strike),target.animate([{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 35px #ff593b'},{boxShadow:'0 0 0 transparent'}],Math.min(750,pace)));
+   cueAnimations.push(source.animate(compatibilityEnabled()?[{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 26px #ffd06b'},{boxShadow:'0 0 0 transparent'}]:[{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],strike),target.animate([{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 35px #ff593b'},{boxShadow:'0 0 0 transparent'}],Math.min(750,pace)));
    trackMotion(owner,attackStrike(source,target,{duration:strike,...motion}));
   }
  }
@@ -2603,6 +2626,7 @@ function promptMarkup(m){if(promptHidden&&hiddenPrompt!==m){promptHidden=false;h
 // Unstable DNA opens on last Duel's Type and Attribute (itch.io, user 2026-11-22): one tap confirms. Per device, best effort.
 const DNA_PICKS='ygo-unstable-dna',DNA_RELICS=['unstable_dna','genetic_override'];
 function lastDnaPick(kind){try{return JSON.parse(localStorage.getItem(DNA_PICKS)||'{}')[kind]}catch{return null}}
+function confirmAnnounce(){const m=engine.pending;if(![M.ANNOUNCE_RACE,M.ANNOUNCE_ATTRIB].includes(m?.type))return;const values=[...announcePicks].map(bit=>1n<<BigInt(bit));if(values.length!==m.count)return toast('Choose '+m.count+' options.');if(DNA_RELICS.includes(m.relic)&&announcePicks.size===1)rememberDnaPick(m.type===M.ANNOUNCE_RACE?'race':'attribute',[...announcePicks][0]);return respond(m.type===M.ANNOUNCE_RACE?{type:R.ANNOUNCE_RACE,races:values}:{type:R.ANNOUNCE_ATTRIB,attributes:values.map(Number)})}
 function rememberDnaPick(kind,bit){try{const all=JSON.parse(localStorage.getItem(DNA_PICKS)||'{}');all[kind]=bit;localStorage.setItem(DNA_PICKS,JSON.stringify(all))}catch{}}
 function advancedMarkup(m){if(m.type===M.SELECT_COUNTER)return `${m.cards.map((c,i)=>`<label>${esc(engine.name(c.code))}: <input data-counter="${i}" type="number" min="0" max="${c.count}" value="0"></label>`).join('')}`;const kind=m.type===M.ANNOUNCE_RACE?'race':'attribute';if(announcePrompt!==m){announcePrompt=m;announcePicks=new Set();const last=DNA_RELICS.includes(m.relic)&&m.count===1?lastDnaPick(kind):null;if(Number.isInteger(last)&&(BigInt(m.available)>>BigInt(last))&1n)announcePicks.add(last)}return iconChoiceGrid(iconChoices(kind,content.cards,m.available,m.count),kind,x=>`data-do="announce-pick" data-announce="${x.bit}" aria-pressed="${announcePicks.has(x.bit)}"`)}
 
@@ -2887,7 +2911,7 @@ document.addEventListener('click',async e=>{if(e.detail>0&&e.target.closest('[da
 
  if(el.dataset.pile){const [p,k]=el.dataset.pile.split(',');if(k==='deck'&&+p===0)showDeckActions(el);else if(k==='grave')showGraveActions(el,+p);else showPile(+p,k);return}
 
- if(el.dataset.phase){const a=phaseAction(+el.dataset.phase);if(a)respond(a.response);return}
+ if(el.dataset.phase){const n=+el.dataset.phase,a=phaseAction(n);if(n===8)battlePhaseNotice(a);if(a)respond(a.response);return}
 
  if(el.dataset.target!==undefined){chooseTarget(+el.dataset.target);return}
 
@@ -3260,11 +3284,13 @@ if(a==='difficulty-level'){levelMenu({start:true});return}
 
  if(a==='unselect-done')return respond({type:R.SELECT_UNSELECT_CARD,index:null});
 
- if(a==='confirm-target')return confirmTargets();if(a==='cancel-target'){const m=engine.pending,type=m?.type===M.SELECT_TRIBUTE?R.SELECT_TRIBUTE:m?.type===M.SELECT_SUM?R.SELECT_SUM:m?.type===M.SELECT_UNSELECT_CARD?R.SELECT_UNSELECT_CARD:R.SELECT_CARD;return respond(type===R.SELECT_UNSELECT_CARD?{type,index:null}:{type,indicies:null})}
+ if(a==='random-target')return randomTarget();if(a==='confirm-target')return confirmTargets();if(a==='cancel-target'){const m=engine.pending,type=m?.type===M.SELECT_TRIBUTE?R.SELECT_TRIBUTE:m?.type===M.SELECT_SUM?R.SELECT_SUM:m?.type===M.SELECT_UNSELECT_CARD?R.SELECT_UNSELECT_CARD:R.SELECT_CARD;return respond(type===R.SELECT_UNSELECT_CARD?{type,index:null}:{type,indicies:null})}
 
- if(a==='announce-pick'){const bit=+el.dataset.announce,one=engine.pending?.count===1;if(announcePicks.has(bit)){if(!one)announcePicks.delete(bit)}else{if(one)announcePicks.clear();announcePicks.add(bit)}document.querySelectorAll('.prompt [data-announce]').forEach(b=>b.setAttribute('aria-pressed',announcePicks.has(+b.dataset.announce)));return}
+ // flag Dec 1 (f4a2dcf018): a player stuck on Genetic Override's Attribute prompt never found the ✓ (the short Attribute grid
+ // leaves it over the board). Tapping the chosen icon of a one-pick Type/Attribute prompt again now confirms it.
+ if(a==='announce-pick'){const bit=+el.dataset.announce,one=engine.pending?.count===1;if(one&&announcePicks.size===1&&announcePicks.has(bit)&&el.getAttribute('aria-pressed')==='true')return confirmAnnounce();if(announcePicks.has(bit)){if(!one)announcePicks.delete(bit)}else{if(one)announcePicks.clear();announcePicks.add(bit)}document.querySelectorAll('.prompt [data-announce]').forEach(b=>b.setAttribute('aria-pressed',announcePicks.has(+b.dataset.announce)));return}
 
- if(a==='announce'){const m=engine.pending,values=[...announcePicks].map(bit=>1n<<BigInt(bit));if(values.length!==m.count)return toast('Choose '+m.count+' options.');if(DNA_RELICS.includes(m.relic)&&announcePicks.size===1)rememberDnaPick(m.type===M.ANNOUNCE_RACE?'race':'attribute',[...announcePicks][0]);return respond(m.type===M.ANNOUNCE_RACE?{type:R.ANNOUNCE_RACE,races:values}:{type:R.ANNOUNCE_ATTRIB,attributes:values.map(Number)})}
+ if(a==='announce')return confirmAnnounce();
 
  if(a==='counters'){const counters=[...document.querySelectorAll('[data-counter]')].map(x=>+x.value);if(counters.reduce((a,b)=>a+b,0)!==engine.pending.count)return toast('Select the required counter total.');return respond({type:R.SELECT_COUNTER,counters})}
 
@@ -3609,7 +3635,15 @@ function duelBetsAudio(){let saveTimer=0;const save=()=>{clearTimeout(saveTimer)
 function duelBetsCloud(){void persist(true).then(()=>deviceBackup.saveNow()).catch(()=>{});void sbLinkSync({adopt:null})}
 // Destiny Duels in the Free Duel screen (user, 2026-11-30 hotfix): Shadow Betting hands over its two duelists, their decks for
 // that tier and their upgrades; when the duel ends Shadow Betting reopens and settles the bet (idle-bets.js settleDestiny).
-function startDestinyDuel({characters,decks,passives='',lp=[8000,8000],record}){duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;return startSandbox({characters,decks,relics:[[],[]],destiny:{passives,lp,record}})}
+function startDestinyDuel({characters,decks,passives='',lp=[8000,8000],record,perf=false,fps=0}){duelBets=null;clearTimeout(duelBetsFrenzyStop);duelBetsFrenzy=false;return startSandbox({characters,decks,relics:[[],[]],destiny:{passives,lp,record,perf:!!perf,fps:Number(fps)||0}})}
+// Shadow Betting's Performance mode (its own setting, user 2026-12-01) in a Destiny Duel: like the game's Performance Mode
+// (lite motion, simple background) with every visual effect off, for that duel only. Nothing is written to the game's settings
+// (state.settings.performanceMode and effectsOff stay as they are); leaving the duel puts the player's own choices back. Kept:
+// the attack arrow (drawPendingAttack) and the activated card's cue, which are not optional effects.
+function destinyPerfOn(){try{return !!sandbox?.setup?.destiny?.perf}catch{return false}}
+function syncDestinyPerf(){setForcedEffectsOff(destinyPerfOn()?PERFORMANCE_OFF:null);document.dispatchEvent(new Event('duel-background-change'));
+ // Shadow Betting's FPS Cap (its own setting) holds for its Destiny Duel; otherwise the game's own cap (Settings › Display).
+ let fps=0;try{fps=Number(sandbox?.setup?.destiny?.fps)||0}catch{}globalThis.frameCap?.set?.(fps||state?.settings?.fpsCap||120)}
 async function openDuelBets(extra={}){
  if(duelBets&&screen==='duel-bets')return;
  screen='duel-bets';clearTimeout(aiTimer);duelBetsFrenzy=false;track(screenMusic());
@@ -3802,7 +3836,10 @@ function cardCountersMarkup(c){
 
  const spell=entries.reduce((sum,x)=>sum+((x.type??x.counter_type??x[0])===1?Number(x.count??x.counter_count??x[1]??0):0),0);
 
- return turns+(spell?`<span class="card-counter spell-counter" data-counter-kind="spell" data-count="${spell}" title="${spell} Spell Counters" aria-label="${spell} Spell Counters">✦ ${spell}</span>`:'');
+ // flag Dec 1 (a0d7af0fd6): every other counter kind (Balloon Lizard's, A-Counters, Wedge Counters...) showed nothing.
+ const other=entries.reduce((sum,x)=>sum+((x.type??x.counter_type??x[0])!==1?Number(x.count??x.counter_count??x[1]??0):0),0);
+
+ return turns+(spell?`<span class="card-counter spell-counter" data-counter-kind="spell" data-count="${spell}" title="${spell} Spell Counters" aria-label="${spell} Spell Counters">✦ ${spell}</span>`:'')+(other?`<span class="card-counter other-counter" data-counter-kind="other" data-count="${other}" title="${other} Counters" aria-label="${other} Counters">● ${other}</span>`:'');
 
 }
 

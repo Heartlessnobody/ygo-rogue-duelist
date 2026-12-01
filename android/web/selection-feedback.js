@@ -38,7 +38,7 @@ function feedbackAnimation(el,frames,options){
  a.finished.catch(()=>{}).finally(()=>{if(feedbackAnimations.get(el)===a)feedbackAnimations.delete(el)});return a;
 }
 export function pulseRelic(root,id){
- for(const el of root.querySelectorAll('[data-relic]'))if(el.dataset.relic===id)feedbackAnimation(el,compatibility()?[{scale:'1'},{scale:'1.12',offset:.35},{scale:'1'}]:[{filter:'brightness(1)',scale:'1'},{filter:'brightness(1.8) drop-shadow(0 0 8px #2fd0ff)',scale:'1.12',offset:.35},{filter:'brightness(1)',scale:'1'}],{duration:500});
+ for(const el of root.querySelectorAll('[data-relic]'))if(el.dataset.relic===id)feedbackAnimation(el,compatibility()?[{scale:'1'},{scale:'1.12',offset:.35},{scale:'1'}]:[{filter:'brightness(1)',scale:'1'},{filter:'brightness(1.8) drop-shadow(0 0 8px #ffd86b)',scale:'1.12',offset:.35},{filter:'brightness(1)',scale:'1'}],{duration:500});
 }
 // A relic that needs an answer shows its art over the board first, so the prompt has a visible cause.
 export async function relicAskArt(field,{src,name,reduced=false}){
@@ -48,6 +48,23 @@ export async function relicAskArt(field,{src,name,reduced=false}){
   if(!reduced)el.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'scale(1)',offset:.25},{opacity:1,offset:.8},{opacity:0}],{duration:wallMs(500),fill:'both'});
   await new Promise(resolve=>setTimeout(resolve,500));
  }finally{el.remove()}
+}
+// A mandatory effect that makes the player choose cards (The Unfriendly Amazon's Standby Phase Tribute...) shows its card
+// for about a second in the centre of the board, the same way relics show their art (relicAskArt above; developer,
+// 2026-12-01: "only show the card art for a second in the center of the board like it already works with some relics";
+// mandatory triggers only). Never in the way: no pointer events, the prompt under it stays usable, and it goes away on
+// its own. Reduced motion shows it without animation, still briefly.
+let forcedPopup=null;
+export function forcedSourceArt({field,src,name,reduced=false,duration=1000}){
+ forcedPopup?.remove();
+ const host=field||document.querySelector('.field-wrap')||document.body;
+ const el=document.createElement('div');el.className='relic-ask forced-ask';el.setAttribute('role','status');el.setAttribute('aria-label',name);
+ const art=new Image();art.alt='';art.decoding='async';art.src=src;
+ const label=document.createElement('strong');label.textContent=name;
+ el.append(art,label);host.append(el);forcedPopup=el;
+ if(!reduced)el.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'scale(1)',offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:wallMs(duration),fill:'both'});
+ setTimeout(()=>{el.remove();if(forcedPopup===el)forcedPopup=null},duration);
+ return el;
 }
 export function negateCard(el,reduced=false){
  if(!el)return Promise.resolve();
@@ -59,5 +76,7 @@ export function deckReadyFeedback(root,count,minimum,owner=root){
  const was=deckCounts.get(owner);deckCounts.set(owner,count);
  if(was===undefined||was>=minimum||count<minimum||count>60)return;
  const el=root.querySelector('.deck-count-arrow,.draft-count');if(!el)return;
- feedbackAnimation(el,[{filter:'brightness(1)'},{filter:'brightness(1.7) drop-shadow(0 0 10px #2fd0ff)',offset:.4},{filter:'brightness(1)'}],{duration:650});
+ // The Duel Look's accent (--ui-accent in mobile.css: pastel blue, gold Millennium Stone, cyan Kaiba Hologram...).
+ let accent='#bcdff6';try{accent=getComputedStyle(document.documentElement).getPropertyValue('--ui-accent').trim()||accent}catch{}
+ feedbackAnimation(el,[{filter:'brightness(1)'},{filter:`brightness(1.7) drop-shadow(0 0 10px ${accent})`,offset:.4},{filter:'brightness(1)'}],{duration:650});
 }

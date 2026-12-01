@@ -1,6 +1,6 @@
 // Shared card-specific CPU policy; opposing hidden cards remain opaque.
 export function deckPolicy(x){
-  const {e,p,L,q,name,data,atk,face,own,enemy,hand,grave,back,theirBack,lvl,race,attr,hasAttribute,same,threat,ownPower,enemyPower,danger,targetValue,backValue,attackBlocked,effectsEnabled,removalAffects,exodiaPieces,projectedAttack,battleDamage,prompt,planLethal=()=>false,freeSummon=()=>[],battleProof=c=>/cannot be destroyed by battle/i.test(e.cards.get(c.code)?.desc||'')}=x;
+  const {e,p,L,q,name,data,atk,face,own,enemy,hand,grave,back,theirBack,lvl,race,attr,hasAttribute,same,threat,ownPower,enemyPower,danger,targetValue,backValue,attackBlocked,effectsEnabled,removalAffects,exodiaPieces,projectedAttack,battleDamage,prompt,planLethal=()=>false,freeSummon=()=>[],reservedForRemoval=()=>false,battleProof=c=>/cannot be destroyed by battle/i.test(e.cards.get(c.code)?.desc||'')}=x;
  const targetDies=c=>face(c)&&!c.is_disabled&&effectsEnabled(c.controller??p)&&['Spirit Reaper','Reaper on the Nightmare'].includes(name(c));
  const has=(a,n)=>a.some(c=>name(c)===n),live=a=>a.filter(face),monster=c=>!!(data(c).type&1),spirit=c=>!!(data(c).type&0x200),water=c=>hasAttribute(c,'WATER'),sea=c=>['Fish','Sea Serpent','Aqua'].includes(race(c));
  const enemyCards=[...enemy,...theirBack],value=c=>c.location===L.SZONE?backValue(c):targetValue(c),best=a=>Math.max(0,...a.map(value)),free=5-own.length;
@@ -758,8 +758,9 @@ export function deckPolicy(x){
    return mainPhase&&e.normalSummonTurn?.[p]===e.turn&&e.lp[p]>2000&&free>0&&summonable?80:-1;
   }
   if(n==='Shadow Spell'){
-   if(chain&&incoming&&attacker&&face(attacker)&&atk(attacker)>=1400)return 90;
-   return mainPhase&&live(enemy).some(x=>monster(x)&&atk(x)>=1900)?80:-1;
+   // flag Dec 1 (7e553dacf0): never on a monster our own chain link is already removing (our Fissure on their only monster).
+   if(chain&&incoming&&attacker&&face(attacker)&&atk(attacker)>=1400&&!reservedForRemoval(attacker))return 90;
+   return mainPhase&&live(enemy).some(x=>monster(x)&&atk(x)>=1900&&!reservedForRemoval(x))?80:-1;
   }
   if(n==='Micro Ray')return ourTurn&&(e.phase===4||e.phase===8)&&live(own).filter(battleReady).some(a=>live(enemy).some(t=>!(t.position&1)&&defense(t)>=atk(a)&&atk(a)>0))?80:-1;
   if(n==='Curse of Aging'){

@@ -41,6 +41,8 @@ def player_rule(code,value):
  return f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD){condition} e:SetCode({code}) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) e:SetValue({value}) Duel.RegisterEffect(e,0) end'''
 
 STRONGHOLD=13955608 # Stronghold the Moving Fortress
+HARPIE_LADY=76812113 # Harpie Lady (Harpie's Call, Harpie Lady Sisters' Nest)
+HARPIES_PET_DRAGON=52040216 # Harpie's Pet Dragon (Harpie Lady Sisters' Nest)
 
 def effect(kind):
  if not kind.startswith('approved_'):return None
@@ -273,6 +275,12 @@ e:SetOperation(function(e) e:Reset() local g=Duel.GetMatchingGroup(function(c) r
   # Like Metal Coating: the Duel adds a copy to the Deck when it holds none (campaign_expansion).
   out.append(f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
 e:SetOperation(function(e) e:Reset() if Duel.IsExistingMatchingCard(Card.IsCode,0,LOCATION_HAND,0,1,nil,{STRONGHOLD}) then return end local g=Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_DECK,0,nil,{STRONGHOLD}) if #g>0 then Duel.SendtoHand(g:GetFirst(),0,REASON_RULE) end end) Duel.RegisterEffect(e,0) end''')
+ elif key=='harpies_call':
+  # The user's relic (2026-12-01), started like Armory Aid: up to 3 random cards from the Deck whose name is "Harpie Lady"
+  # or always treated as it (Card.IsCode reads the alias: Harpie Lady 1/2/3, Cyber Harpie Lady; not Harpie Lady Sisters).
+  # Copies of one name may come together: the effect names "Harpie Lady", not different names.
+  out.append(f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
+e:SetOperation(function(e) e:Reset() local g=Duel.GetMatchingGroup(function(c) return c:IsCode({HARPIE_LADY}) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil) if #g==0 then return end --[[relic-hint]] Duel.SendtoHand(g:RandomSelect(0,math.min(3,#g)),0,REASON_RULE) Duel.ShuffleDeck(0) end) Duel.RegisterEffect(e,0) end''')
  # 2026-11-14 Discord relics. Player arguments: literal 0 for the Duel functions passives.multiplayer_script wraps or rewrites;
  # tp (the owner) for card methods, for SpecialSummon / GetLocationCountFromEx, which it leaves alone, and through D (the
  # unwrapped Duel) for lookups the wrapper would flip back to the other player.
@@ -456,8 +464,10 @@ if not RogueAlmighty then for c in Duel.GetMatchingGroup(Card.IsFaceup,0,LOCATIO
   # 10K survey shadow relic (user, 2026-11-25). Registered after battle_rules, so Battle Proficiency and Duelist's Wager
   # scale the battle damage first; then it is halved and dealt at the end of the Damage Step as effect damage, where
   # Burn Proficiency, Damage Echo and Scorched Hourglass apply. Damage already prevented (0) stays 0.
+  # flag Dec 1 (ad3082d1c7; user decision 2026-11-27): the converted damage carries REASON_RRECOVER, so Reversed Remedy and
+  # the Effect Reverser curse never turn it into LP gain (both skip that reason). Direct attacks healed the CPU to 92,374 LP.
   out.append('do local pending=0 '+event('EVENT_PRE_BATTLE_DAMAGE','pending=pending+math.floor(Duel.GetBattleDamage(1)/2) Duel.ChangeBattleDamage(1,0)','ep==1 and Duel.GetBattleDamage(1)>0')
-   +' '+event('EVENT_DAMAGE_STEP_END','local d=pending pending=0 Duel.Damage(1,d,REASON_EFFECT)','pending>0')+' end')
+   +' '+event('EVENT_DAMAGE_STEP_END','local d=pending pending=0 Duel.Damage(1,d,REASON_EFFECT|REASON_RRECOVER)','pending>0')+' end')
  elif key=='poison_of_the_old_man':
   # A real coin toss, so coin relics and cards that change or redo tosses apply. "Lose" LP is not damage. Recover and SetLP
   # are called through locals so the relic is shown once, before the toss.

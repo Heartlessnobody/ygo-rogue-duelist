@@ -1,7 +1,7 @@
 import {lpText} from './lp-cap.js';
 import {statText} from './stat-cap.js';
 import {displayCardText} from './card-inspection.js';
-import {CPUDeckEditor,loadSavedCPUDecks} from './cpu-deck-editor.js';
+import {CPUDeckEditor,loadSavedCPUDecks,deleteSavedCPUDeck} from './cpu-deck-editor.js';
 import {cpuMatchDecks,shuffleCPUMainDecks} from './cpu-deck-model.js';
 import {genreIcons,typeIcon} from './card-search.js';
 import {loadDuelResources} from './engine.js';
@@ -43,7 +43,18 @@ export class CPUViewer {
  ownDeckTileList(list){
   const monster=deck=>deck.main.find(i=>this.content.cards.find(c=>c.id===i)?.data?.type&1)??deck.main[0];
   return list.map(o=>{const picture=o.character?this.content.characters[o.character].sprite:monster(o.deck)!=null?`cards/${monster(o.deck)}.jpg`:'',seat=this.ownDecks.findIndex(x=>x?.key===o.key);
-   return `<button class="portrait cpu-own-deck ${o.character?'':'cpu-own-custom'} ${seat===this.editSide?'selected':''}" data-cpu="own" data-key="${esc(o.key)}" aria-label="Choose ${esc(o.title)}" ${o.deck.main.length?'':'disabled'}>${picture?`<img loading="lazy" decoding="async" src="assets/${esc(picture)}" alt="">`:''}<span>${esc(o.title)}</span><small>${esc(o.label)}</small>${seat>=0?`<b class="cpu-seat">${this.seatLabel(seat)}</b>`:''}</button>`}).join('')}
+   // Discord Dec 1: a × on every saved deck deletes it (after a confirm). An empty deck is greyed instead of disabled,
+   // so its × still takes taps; choosing it still does nothing.
+   const remove=`<b class="cpu-own-delete" role="button" tabindex="0" data-cpu="delete-own" data-key="${esc(o.key)}" aria-label="Delete ${esc(o.title)}" title="Delete">×</b>`;
+   return `<button class="portrait cpu-own-deck ${o.character?'':'cpu-own-custom'} ${seat===this.editSide?'selected':''}${o.deck.main.length?'':' cpu-own-unplayable'}" data-cpu="own" data-key="${esc(o.key)}" aria-label="Choose ${esc(o.title)}" ${o.deck.main.length?'':'aria-disabled="true"'}>${picture?`<img loading="lazy" decoding="async" src="assets/${esc(picture)}" alt="">`:''}<span>${esc(o.title)}</span><small>${esc(o.label)}</small>${seat>=0?`<b class="cpu-seat">${this.seatLabel(seat)}</b>`:''}${remove}</button>`}).join('')}
+ // Asks first; deleting also clears any seat that was using that deck.
+ deleteOwnDeck(key){const o=this.ownDeckList().find(x=>x.key===key);if(!o)return;
+  const d=document.createElement('dialog');d.className='cpu-own-delete-confirm';
+  d.innerHTML=`<p>${esc(`Delete "${o.title}"? This can't be undone.`)}</p><div class="cpu-own-delete-buttons"><button type="button" data-no>Cancel</button><button type="button" class="primary" data-yes>Delete</button></div>`;
+  d.querySelector('[data-no]').onclick=()=>d.close();
+  d.querySelector('[data-yes]').onclick=()=>{d.close();try{deleteSavedCPUDeck(key)}catch{this.dialog('My decks','<p>Storage is full or unavailable.</p>');return}
+   for(let p=0;p<2;p++)if(this.ownDecks?.[p]?.key===key)this.ownDecks[p]=null;this.remember?.();this.setup()};
+  d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
  chooseTestOpponent(deck,title,label=''){
   const side=this.editSide,opponentSide=1-side,ownCharacter=this.characters[side];
   const options=this.ids.filter(id=>id!==ownCharacter).flatMap(id=>this.content.cpuDecks[id].map((record,tier)=>({id,tier,record,character:this.content.characters[id]})));
@@ -115,6 +126,7 @@ export class CPUViewer {
    // Next, pick the opponent for the other seat.
    this.editSide=other;this.category=this.ownDecks[other]?'mine':this.content.characters[this.characters[other]].ultimate_collector?'uc':'regular';return this.setup()}
   if(action==='clear-own'){this.ownDecks[this.editSide]=null;return this.setup()}
+  if(action==='delete-own')return this.deleteOwnDeck(button.dataset.key);
   if(action==='character'){const id=Number(button.dataset.id),other=1-this.editSide;this.ownDecks[this.editSide]=null;if(this.characters[other]===id)this.characters[other]=this.characters[this.editSide];this.characters[this.editSide]=id;return this.setup()}
   if(action==='tier'){this.ownDecks[this.editSide]=null;this.tiers[this.editSide]=Number(button.dataset.tier);return this.setup()}
   if(action==='deck'){const p=this.editSide,own=this.ownDecks?.[p],deck=own?.deck||this.content.cpuDecks[this.characters[p]][this.tiers[p]];return this.dialog('CPU '+(p+1)+' · '+(own?own.title:deck.label||'Deck '+(this.tiers[p]+1)),`<div class="cardgrid">${[...deck.main,...deck.extra].map(id=>`<button class="cardbtn" data-inspect="${id}"><img src="assets/cards/${id}.jpg" alt=""><span>${esc(this.content.cards.find(c=>c.id===id)?.name||id)}</span></button>`).join('')}</div>`)}

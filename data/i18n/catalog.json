@@ -30490,5 +30490,227 @@
   "en": "Boss duels play the boss's own theme.",
   "kind": "exact",
   "ctx": "effect-options.js Boss Duel Music (2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Hide Extra Deck",
+  "kind": "exact",
+  "ctx": "Split deck editor Extra Deck fold, My decks delete (card-search.js, cpu-viewer.js), Discord 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Show Extra Deck",
+  "kind": "exact",
+  "ctx": "Split deck editor Extra Deck fold, My decks delete (card-search.js, cpu-viewer.js), Discord 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Delete {0}",
+  "kind": "pattern",
+  "ctx": "Split deck editor Extra Deck fold, My decks delete (card-search.js, cpu-viewer.js), Discord 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Storage is full or unavailable.",
+  "kind": "exact",
+  "ctx": "Split deck editor Extra Deck fold, My decks delete (card-search.js, cpu-viewer.js), Discord 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "{0} Counters",
+  "kind": "pattern",
+  "ctx": "hover text (title) of a card's non-Spell counters in the duel, 2026-12-01"
+ },
+ {
+  "group": "relic",
+  "en": "Battle damage your opponent would take is inflicted as effect damage instead. Halve that damage (rounded down). Effects that change damage into LP gain do not apply to that damage.",
+  "kind": "exact",
+  "ctx": "shadow relic effect (cursed_scorching_strikes), 2026-12-01"
+ },
+ {
+  "group": "relic",
+  "en": "Effects that change damage into LP gain do not apply to that damage.",
+  "kind": "exact",
+  "ctx": "shadow relic effect (cursed_scorching_strikes), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Coin sounds",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (coin sounds, Fair Fight, Champion's Stage, win range)"
+ },
+ {
+  "group": "ui",
+  "en": "Fair Fight",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (coin sounds, Fair Fight, Champion's Stage, win range)"
+ },
+ {
+  "group": "ui",
+  "en": "In a duel you bet on, the duelist you did not back plays without their character upgrades.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (coin sounds, Fair Fight, Champion's Stage, win range)"
+ },
+ {
+  "group": "ui",
+  "en": "Champion's Stage",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (coin sounds, Fair Fight, Champion's Stage, win range)"
+ },
+ {
+  "group": "ui",
+  "en": "In a bracket with a champion bet, only your champion pick plays with their character upgrades.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (coin sounds, Fair Fight, Champion's Stage, win range)"
+ },
+ {
+  "group": "ui",
+  "en": "Bet {0} · win {1}–{2}",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (coin sounds, Fair Fight, Champion's Stage, win range)"
+ },
+ {
+  "group": "ui",
+  "en": "Performance mode",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (Settings › Display › Performance mode)"
+ },
+ {
+  "group": "ui",
+  "en": "Only attack arrows and activated cards move. Easier on slower phones.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (Settings › Display › Performance mode)"
+ },
+ {
+  "group": "ui",
+  "en": "Sleeve",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (card sleeves for roster characters)"
+ },
+ {
+  "group": "ui",
+  "en": "Normal card back",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (card sleeves for roster characters)"
+ },
+ {
+  "group": "ui",
+  "en": "In use",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (card sleeves for roster characters)"
+ },
+ {
+  "group": "ui",
+  "en": "Choose the card sleeve for {0}.",
+  "kind": "pattern",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (card sleeves for roster characters)"
+ },
+ {
+  "group": "ui",
+  "en": "A bought sleeve is yours for good: every roster duelist can use it, even after a Regress.",
+  "kind": "exact",
+  "ctx": "idle-bets.js Shadow Betting Dec 1 (card sleeves for roster characters)"
+ },
+ {
+  "group": "relic",
+  "en": "Harpie's Call",
+  "kind": "exact",
+  "ctx": "relic name (approved_relics.py harpies_call), 2026-12-01"
+ },
+ {
+  "group": "relic",
+  "en": "Add up to 3 random \"Harpie Lady\" from your Deck to your starting hand.",
+  "kind": "exact",
+  "ctx": "relic text (approved_relics.py harpies_call), 2026-12-01"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of the Duel: Special Summon 1 \"Harpie's Pet Dragon\" from your Deck in Attack Position.",
+  "kind": "exact",
+  "ctx": "Harpie Lady Sisters' Nest sentence (relic_fusions.py), 2026-12-01"
+ },
+ {
+  "group": "relic",
+  "en": "Add up to 3 random \"Harpie Lady\" from your Deck to your starting hand. At the start of the Duel: Special Summon 1 \"Harpie's Pet Dragon\" from your Deck in Attack Position. Your Harpie monsters gain 800 ATK. The first time each turn that one or more of your Harpie monsters would be destroyed by battle or card effect, they are not destroyed.",
+  "kind": "exact",
+  "ctx": "relic_fusions.py Harpie Lady Sisters' Nest text (Harpie's Call joined, 2026-12-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Mandatory effect",
+  "kind": "exact",
+  "ctx": "mandatory effect card pop-up (selection-feedback.js), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Random",
+  "kind": "exact",
+  "ctx": "Ghost Destruction's Random button (mobile.js), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "Choose one at random",
+  "kind": "exact",
+  "ctx": "Ghost Destruction's Random button (mobile.js), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "You can't enter the Battle Phase right now.",
+  "kind": "exact",
+  "ctx": "Battle Phase lock toast when the Battle Phase button is tapped (mobile.js battlePhaseNotice), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "No Battle Phase on the first turn.",
+  "kind": "exact",
+  "ctx": "Battle Phase lock toast when the Battle Phase button is tapped (mobile.js battlePhaseNotice), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "The Battle Phase is over for this turn.",
+  "kind": "exact",
+  "ctx": "Battle Phase lock toast when the Battle Phase button is tapped (mobile.js battlePhaseNotice), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "You can only enter the Battle Phase during your turn.",
+  "kind": "exact",
+  "ctx": "Battle Phase lock toast when the Battle Phase button is tapped (mobile.js battlePhaseNotice), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "You skip this Battle Phase.",
+  "kind": "exact",
+  "ctx": "Battle Phase lock toast when the Battle Phase button is tapped (mobile.js battlePhaseNotice), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "{0}: you can't enter the Battle Phase this turn.",
+  "kind": "pattern",
+  "ctx": "Battle Phase lock toast when the Battle Phase button is tapped (mobile.js battlePhaseNotice), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "{0}: you skip this Battle Phase.",
+  "kind": "pattern",
+  "ctx": "Battle Phase lock toast when the Battle Phase button is tapped (mobile.js battlePhaseNotice), 2026-12-01"
+ },
+ {
+  "group": "ui",
+  "en": "A WATER deck whose Levia-Dragon - Daedalus sends A Legendary Ocean to wipe the field, while Fenrir, Aqua Spirit and Dimension Fusion bring it back.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-01 (new Tier 3 opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "A Beast OTK deck: Rescue Cat calls Milus Radiant and Gyaku-Gire Panda, and Last Will brings a second Rescue Cat for the finishing blow.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-01 (new Tier 3 opponents)"
+ },
+ {
+  "group": "ui",
+  "en": "A Sphinx deck: Pyramid of Light calls Andro Sphinx and Sphinx Teleia, Skill Drain lets them attack at once, and A Cat of Ill Omen digs out the Pyramid.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-01 (new Tier 3 opponents)"
  }
 ]

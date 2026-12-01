@@ -33,6 +33,9 @@ async function applyUpdate(latest){
   return await switched?reload(latest):false;
  }finally{navigator.serviceWorker.removeEventListener('message',progress);}
 }
+// Discord Dec 1: no top-level await (older Chromium engines, such as the itch.io desktop app's, reject the whole script
+// with "Unexpected reserved word").
+(async()=>{
 try{
  const latest=window.ShadowNative?null:await liveVersion();
  // One reload per version and tab, so a deployment still propagating never causes a reload loop.
@@ -41,3 +44,4 @@ try{
 }catch{/* Booting the current copy always beats blocking the game. */}
 say('Preparing the offline campaign…','Checking game files…');
 await Promise.all([import('./mobile.js'),import('./pwa.js')]);
+})();

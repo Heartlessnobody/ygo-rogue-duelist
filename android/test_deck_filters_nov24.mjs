@@ -16,7 +16,7 @@ const byId=new Map(content.cards.map(c=>[c.id,c])),byName=n=>{const c=content.ca
 let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++},eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++};
 
 // --- 1. Extra Deck pane in the split view ---
-const pane=(html,kind)=>{const m=new RegExp(`<section class="deck-split-pane ${kind}"><h3>[^<]*<span>(\\d+)</span></h3>([\\s\\S]*?)</section>`).exec(html);return m?{count:+m[1],ids:[...m[2].matchAll(/data-i="(\d+)"/g)].map(x=>+x[1]),body:m[2]}:null};
+const pane=(html,kind)=>{const m=new RegExp(`<section class="deck-split-pane ${kind}"><h3>[^<]*<span>(\\d+)</span>(?:<button[^>]*>[^<]*</button>)?</h3>([\\s\\S]*?)</section>`).exec(html);return m?{count:+m[1],ids:[...m[2].matchAll(/data-i="(\d+)"/g)].map(x=>+x[1]),body:m[2]}:null};
 const pool=['Blue-Eyes White Dragon','Dark Magician','Polymerization','Blue-Eyes Ultimate Dragon','Flame Swordsman','Kuriboh'].map(n=>byName(n).id);
 const extra=i=>isExtraDeckCard(byId.get(pool[i])),tile=i=>`<b data-i="${i}"></b>`;
 ok(extra(3)&&extra(4)&&!extra(0)&&!extra(2),'Fusion Monsters are Extra Deck cards; Polymerization is not');

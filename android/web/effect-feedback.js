@@ -53,7 +53,7 @@ export async function playEffectFeedback(cue,{field,image,esc,reduced=false,fast
   if(!reduced)img.animate([{transform:cue.excavation?'translateY(-20px) rotateY(90deg)':'scale(.8)',opacity:0},{transform:'none',opacity:1}],{duration:180});
   if(cue.excavation){img.title=`${i+1} from the top`;if(rack.children.length>6)rack.firstElementChild.remove();await wait(pause);}
   const zone=field.querySelector(`[data-zone="${c.controller},${c.location},${c.sequence}"]`);
-  if(!reduced&&zone&&cue.increase!==false){if(/selected/i.test(cue.text))targetLock(zone);else landingPulse(zone,{color:'#2fd0ff'})}
+  if(!reduced&&zone&&cue.increase!==false){if(/selected/i.test(cue.text))targetLock(zone);else landingPulse(zone,{color:'#ffe185'})}
  }
  // Equip cards point at the monster they now belong to.
  if(cue.text==='Equipped'&&cards.length===2){const [a,b]=cards.map(c=>field.querySelector(`[data-zone="${c.controller},${c.location},${c.sequence}"]`));if(a&&b)linkBeam(a,b,{reduced})}

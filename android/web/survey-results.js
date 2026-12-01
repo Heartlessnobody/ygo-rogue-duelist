@@ -144,7 +144,7 @@ function finish(){
 }
 
 // ---- Score image (1080 × 1350, like the run card) ----
-const W=1080,H=1350,GOLD='#2fd0ff',INK='#f4f8ff',SOFT='#a9bde0',DISPLAY='Impact,"YGO Display","Arial Black",sans-serif',UI='Arial,"Helvetica Neue",sans-serif';
+const W=1080,H=1350,GOLD='#bcdff6',INK='#f4f8ff',SOFT='#a9bde0',DISPLAY='Impact,"YGO Display","Arial Black",sans-serif',UI='Arial,"Helvetica Neue",sans-serif';
 const loadImage=src=>new Promise(resolve=>{if(!src)return resolve(null);const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=src});
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function fit(c,text,max,size,font){let s=size;do{c.font=font.replace('{s}',s)}while(c.measureText(text).width>max&&--s>12);return s}
@@ -178,7 +178,7 @@ export async function drawShareImage(canvas,{score,best,title,picks}){
   c.fillStyle=INK;fit(c,t(p.name),W-430,30,`700 {s}px ${UI}`);c.fillText(t(p.name),150,y+55);
   c.textAlign='center';
   if(!p.onBoard){c.fillStyle='#ff5a5a';c.font=`48px ${DISPLAY}`;c.fillText('✕',W-212,y+50)}
-  c.fillStyle=p.onBoard?'#ffffff':'#d7deef';rr(c,W-170,y+8,86,rowH-24,10);c.fillStyle=p.onBoard?'#1f9fd6':'#3b4a72';c.fill();c.fillStyle='#fff';c.font=`40px ${DISPLAY}`;c.fillText(String(p.pts),W-127,y+48);
+  c.fillStyle=p.onBoard?'#ffffff':'#d7deef';rr(c,W-170,y+8,86,rowH-24,10);c.fillStyle=p.onBoard?'#2b76ab':'#3b4a72';c.fill();c.fillStyle='#fff';c.font=`40px ${DISPLAY}`;c.fillText(String(p.pts),W-127,y+48);
  });
  c.textAlign='center';c.fillStyle=SOFT;c.font=`24px ${UI}`;c.fillText(`YGO Rogue Duelist · v${replayVersion} · ${t(`${num(data.players)} players answered`)}`,W/2,H-52);
  canvas.dataset.ready='1';

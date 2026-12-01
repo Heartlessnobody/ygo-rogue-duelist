@@ -30,11 +30,11 @@ function ensureStyles(){
 .tw-arrow{position:absolute;left:49.8%;top:47.8%;width:0;height:0;transform:rotate(var(--angle,40deg));will-change:transform}
 .tw-arrow svg{position:absolute;width:calc(var(--w)*.1148);height:calc(var(--w)*.451);left:calc(var(--w)*-.0574);top:calc(var(--w)*-.41);overflow:visible;filter:drop-shadow(0 2px 2px #0008)}
 .tw-legend{display:flex;justify-content:center;gap:22px}
-.tw-legend span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:bold;color:#ffffff;letter-spacing:.04em;transition:opacity .25s,transform .25s}
+.tw-legend span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:bold;color:#fff0c2;letter-spacing:.04em;transition:opacity .25s,transform .25s}
 .tw-legend .tw-icon{width:34px;height:34px;object-fit:contain}
 .tw-toss.landed .tw-legend span:not(.won){opacity:.35}
 .tw-toss.landed .tw-legend .won{transform:scale(1.25)}
-.tw-toss.landed .tw-legend .won .tw-icon{filter:drop-shadow(0 0 6px #2fd0ff)}
+.tw-toss.landed .tw-legend .won .tw-icon{filter:drop-shadow(0 0 6px #ffe58a)}
 .toss-start .tw-wheel{--w:min(190px,40vmin)}
 .toss-start .tw-legend .tw-icon{width:26px;height:26px}
 .tw-calls{display:flex!important;justify-content:center;gap:12px}

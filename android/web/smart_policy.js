@@ -390,6 +390,13 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Dark Hole'||n==='Torrential Tribute')return c.location===L.MZONE;
   if(n==='Mirror Force')return c.controller!==p&&c.location===L.MZONE&&!!(c.position&1);
   // Bottomless does not target. Reserve the summoned monsters it will destroy.
+  // flag Dec 1 (7e553dacf0): Fissure and Smashing Ground do not target either: they take their lowest-ATK / highest-DEF
+  // face-up monster (any tied one may go). Shadow Spell was chained onto the only monster our own Fissure was destroying.
+  if((n==='Fissure'||n==='Smashing Ground')&&c.controller!==p&&c.location===L.MZONE){
+   const live=enemy.find(x=>same(x,c));if(!live||!face(live))return false;
+   const up=enemy.filter(face),stat=n==='Fissure'?atk:def;
+   return stat(live)===(n==='Fissure'?Math.min(...up.map(atk)):Math.max(...up.map(def)));
+  }
   if(e.cpuReviewRules?.duplicateRemoval!==false&&n==='Bottomless Trap Hole')return c.controller!==p&&c.location===L.MZONE&&face(c)&&atk(c)>=1500&&(e.lastSummoned||[]).some(t=>same(t,c));
   return (isRemoval(n)||['Mystical Space Typhoon','Dust Tornado','Breaker the Magical Warrior','De-Spell','Remove Trap'].includes(n))&&(link.targets||[]).some(t=>t.controller===c.controller&&t.location===c.location&&t.sequence===c.sequence);
  })}
@@ -437,8 +444,14 @@ export function smartContext(e,p,L,prompt=null){
    // Necrovalley Throne: "Your Field Spell cannot be destroyed" (flag Nov 30, 7f61d67c: Breaker aimed at Mystic Plasma Zone
    // twice while Royal Decree was beside it).
    if(relic(c.controller,'necrovalley_throne')&&(data(c).type&0x80000))return true;
-   if(!enabled(c))return false;
+   // flag Dec 1 (29270e1e4d): Ocean Dominion (fused relic) keeps Field Spells from card-effect destruction as well.
+   if(relic(c.controller,'ocean_dominion')&&(data(c).type&0x80000))return true;
    const text=e.cards.get(c.code)?.desc||'';
+   // flag Dec 1 (29270e1e4d): a destroy effect aimed at this face-up card already resolved and left it where it is (a relic
+   // or effect the CPU cannot read keeps it): aim nothing else at it while it stays. Two Mystical Space Typhoons went into
+   // a Mountain that a relic kept, one after the other.
+   if(!onceShieldText.test(text)&&e.effectShieldUsed?.has?.(`${c.controller}:${c.location}:${c.sequence}`))return true;
+   if(!enabled(c))return false;
    if(onceShieldText.test(text))return !effectShieldSpent(c);
    return /this card (?:cannot|can't) be destroyed by (?:battle (?:or|and) )?(?:card effects|(?:your opponent's|your opponent’s) card effects)/i.test(text);
   }
@@ -890,6 +903,27 @@ export function smartContext(e,p,L,prompt=null){
   return [...enemy.filter(x=>removalAffects(source,x,'Snipe Hunter',{destroy:true,targeting:true})&&!beaten(x)),...theirBack].filter(x=>!reservedForRemoval(x));
  }
  const snipeValue=x=>x.location===L.MZONE?targetValue(x):backValue(x);
+ // A target's worth to Snipe Hunter: a monster also opens the direct damage its removal frees. flag Dec 1 (391bf92680): a Set
+ // monster whose DEF we only guess at (900) was all that stood between five attackers and lethal; the guess already counted
+ // the lethal, so the removal looked worth 1,100 damage and Royal Decree was shot instead. Removing it makes lethal certain.
+ // flag Dec 1 (44e1a542fb): their Spell/Trap removal that can reach no card of ours but this negator costs us nothing to let
+ // resolve: the negator leaves the field either way (Giant Trunade even hands it back, Heavy Storm also takes their own back
+ // row), so negating it only pays the negator's cost. Solemn Judgment paid half the CPU's LP against Harpie's Feather Duster.
+ const backOnlyRemoval=new Set(['Mystical Space Typhoon','Dust Tornado','Twister','Remove Trap','De-Spell','Night Beam','Heavy Storm',"Harpie's Feather Duster",'Giant Trunade']);
+ function removesOnlyNegator(c){
+  const link=(e.activeChain||[]).filter(x=>!x.inactive).at(-1);
+  if(!link||link.player!==1-p||!backOnlyRemoval.has(e.name(link.code)))return false;
+  const targets=link.targets||[];
+  if(targets.length)return targets.every(x=>same(x,c));
+  // Unknown targets of a targeted removal are never assumed to be the negator (test_magic_jammer); only the mass removals
+  // (Heavy Storm, Harpie's Feather Duster, Giant Trunade) are judged by our whole back row.
+  return ['Heavy Storm',"Harpie's Feather Duster",'Giant Trunade'].includes(e.name(link.code))&&!back.some(x=>!same(x,c));
+ }
+ function snipeWorth(t,extra=[],base=planDamage(extra)){
+  if(t.location!==L.MZONE)return backValue(t);
+  const open=planDamage(extra,[t]);
+  return targetValue(t)+Math.max(0,open-base)+(!face(t)&&!e.knownFieldCard?.(p,t)&&open>=e.lp[1-p]?3000:0);
+ }
  // Snipe Hunter's expected gain (2 in 3 rolls) and the cheapest discard, or null. A monster target also opens the
  // direct damage its removal frees (replay review 2026-11-18: players sniped a lone Set wall, then attacked directly).
  // extra: ATK of a Snipe Hunter still in the hand (cpu-combos snipeLine), so the line and the activation agree.
@@ -898,7 +932,7 @@ export function smartContext(e,p,L,prompt=null){
   const spare=hand.filter(x=>!keptPieces.has(x.code)&&!same(x,source)),discard=spare.some(x=>name(x)!=='Juragedo')?spare.filter(x=>name(x)!=='Juragedo'):spare;
   const targets=snipeTargets(source);
   if(!discard.length||!targets.length)return null;
-  const base=planDamage(extra),value=t=>snipeValue(t)+(t.location===L.MZONE?Math.max(0,planDamage(extra,[t])-base):0);
+  const base=planDamage(extra),value=t=>snipeWorth(t,extra,base);
   // With Snipe Hunter still in the hand, a Level 5+ monster may become summonable once it is out: never count it as cheap.
   const loss=x=>extra.length&&(data(x).type&1)&&effectiveLevel(x,true)>4?Math.max(handLoss(x),2000):handLoss(x);
   const best=Math.max(...targets.map(snipeValue)),cost=Math.min(...discard.map(loss));
@@ -1099,7 +1133,7 @@ export function smartContext(e,p,L,prompt=null){
   if(cheaper)return -1;
   return 95+Math.min(20,(target.value-threshold)/200);
  }
- const deck=deckPolicy({e,p,L,q,name,data,atk,face,own,enemy,hand,grave,back,theirBack,lvl,race,attr,hasAttribute,same,threat,ownPower,enemyPower,danger,targetValue,backValue,attackBlocked,effectsEnabled,removalAffects,exodiaPieces:keptPieces,projectedAttack,battleDamage,prompt,planLethal,freeSummon,battleProof});
+ const deck=deckPolicy({e,p,L,q,name,data,atk,face,own,enemy,hand,grave,back,theirBack,lvl,race,attr,hasAttribute,same,threat,ownPower,enemyPower,danger,targetValue,backValue,attackBlocked,effectsEnabled,removalAffects,exodiaPieces:keptPieces,projectedAttack,battleDamage,prompt,planLethal,freeSummon,battleProof,reservedForRemoval});
  const combos=comboPlanner({lethalCost,e,p,L,q,name,data,atk,face,own,enemy,hand,back,theirBack,lvl,race,same,prompt,targetValue,effectsEnabled,spellsOk:!spellNegated,exodiaPieces,specialOk,projectedAttack,planDamage,snipeNet,contactMaterials:deck.contactMaterials,contactUseful:deck.contactFusionUseful,hexPlans:deck.hexPlans,hexScore:deck.hexScore,fusionPlan:deck.fusionPlan,resilient,attackBackfires,matchesRitual,ritualMaterialReady,removalAffects,battleDamage,battleProof,combatPower,attackLocked,incomingDamage,burnDamage});
  // Spend Waboku for a threatened monster, meaningful damage, or survival.
  // Count the declared attack plus other attackers that have not attacked yet.
@@ -1437,6 +1471,12 @@ export function smartContext(e,p,L,prompt=null){
  // Standby Phases in a row. Better board: its strongest monster beats every monster the opponent shows. The streak is
  // kept on the engine, counted once per turn, and only reset while Fairy Box asks.
  function releaseUpkeep(code){
+  // flag Dec 1 (Discord): a "pay LP or destroy this card" upkeep is not paid when the card only helps the opponent. Our Mask
+  // of Brutality stayed on a monster the player had taken (Snatch Steal), and the CPU paid 1000 LP every Standby Phase for
+  // their +1000 ATK. An Equip that boosts the monster it is on is let go once the opponent controls that monster.
+  // Messenger of Peace is always paid (user, 2026-12-01): decks that run it are built around stalling.
+  const mine=back.filter(x=>x.code===code&&face(x));
+  if(mine.length&&/equipped monster gains/i.test(e.cards.get(code)?.desc||'')&&mine.every(x=>{const h=x.equipCard||x.equip_card;return !!h&&h.controller===1-p}))return true;
   if(name({code})!=='Fairy Box')return false;
   const ahead=own.length>0&&Math.max(...own.map(atk))>Math.max(0,...enemy.map(power));
   const seen=e.fairyBoxStreak||{turn:-1,count:0};
@@ -1463,8 +1503,17 @@ export function smartContext(e,p,L,prompt=null){
   return hit;
  }
  const babelEscape=c=>['Heavy Storm','Giant Trunade'].includes(name(c))||name(c)==="Harpie's Feather Duster"&&!back.some(x=>face(x)&&name(x)==='Tower of Babel');
+ // flag Dec 1 (fa389fe6f7): a face-up King Tiger Wanghu (either side) destroys every 1400-or-less ATK monster as it is
+ // Summoned. Multiplication of Ants Tributed a Set Insect for two 500 ATK Army Ant Tokens that died at once. A Spell/Trap
+ // whose only job is to Special Summon such Tokens to our field is not activated then.
+ function wanghuTokens(c){
+  if(!(data(c).type&6)||![...own,...enemy].some(x=>enabled(x)&&name(x)==='King Tiger Wanghu'))return false;
+  const m=/Special Summon[^.]{0,40}?Tokens?"?\s*\(([^)]*)\)([^.]*)/i.exec(e.cards.get(c.code)?.desc||''),a=m&&/ATK\s*(\d+)/i.exec(m[1]);
+  return !!a&&Number(a[1])<=1400&&!/opponent's (?:field|side)/i.test(m[2]);
+ }
  function activation(c,chain=false){
   if(lethalCost(c))return -1;
+  if(wanghuTokens(c))return -1;
   // At most 3 activations of the same card per turn (user, 2026-11-23).
   // Not for a flip-loop monster turning itself face-down (Pacman deck review, 2026-11-30): its script allows it once per
   // turn per copy, so it cannot loop, but with three copies the Flip Summon triggers and re-Sets passed the cap and the
@@ -1792,7 +1841,8 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Obelisk the Tormentor'&&c.location===L.MZONE){
    if(chain||e.player!==p||e.phase!==4||c.attack_count>0)return -1;
    const tributeCandidates=own.filter(x=>!same(x,c)&&!x.cannot_be_released).sort((a,b)=>expendable(a)-expendable(b));
-   const targets=enemy.filter(x=>!x.is_immune&&!/cannot be destroyed by (?:card|monster) effects/i.test(e.cards.get(x.code)?.desc||''));
+   // hidden info Dec 1: a Set monster's text is unknown unless the CPU remembers the card.
+   const targets=enemy.filter(x=>!x.is_immune&&!(known(x)&&/cannot be destroyed by (?:card|monster) effects/i.test(e.cards.get(x.code)?.desc||'')));
    if(tributeCandidates.length<2||!targets.length)return -1;
    const tributes=tributeCandidates.slice(0,2),cost=tributes.reduce((sum,x)=>sum+Math.max(400,expendable(x)),0);
    const clearValue=targets.reduce((sum,x)=>sum+targetValue(x),0);
@@ -2560,7 +2610,7 @@ export function smartContext(e,p,L,prompt=null){
    // Re-Fusion pays 800 LP like Premature Burial and only brings back a Fusion Monster from our GY.
    const paid=n==='Premature Burial'||n==='Re-Fusion';
    const choices=n==='Monster Reborn'?[...grave,...q(1-p,L.GRAVE)]:n==='Re-Fusion'?grave.filter(x=>data(x).type&0x40):grave;
-   const elig=choices.filter(x=>(data(x).type&1)&&!exodiaPieces.has(x.code)&&reviveKeeps(n,x)&&!diesWithout(x));const best=Math.max(0,...elig.map(atk));
+   const elig=choices.filter(x=>(data(x).type&1)&&!exodiaPieces.has(x.code)&&reviveKeeps(n,x)&&!diesWithout(x)&&!selfReturning(x));const best=Math.max(0,...elig.map(atk));
    // Call of the Haunted on their turn waits for their End Phase: revived in their Draw Phase, the monster stood in Attack
    // Position through their Main and Battle Phases and was lost on their turn (Sergei Ivanoff review, 2026-11-28). It still
    // goes up against lethal damage (next line) and in answer to removal aimed at it or sweeping the back row.
@@ -2780,6 +2830,8 @@ export function smartContext(e,p,L,prompt=null){
   // Their card whose only target is this Solemn Judgment (Mystical Space Typhoon on it) costs us nothing but the Solemn,
   // which is spent either way: negating it would only pay half our LP (Pacman deck review, 2026-11-30: 8000 to 4000).
   if(n==='Solemn Judgment'&&chain&&(t=>t?.player===1-p&&t.targets?.length&&t.targets.every(x=>same(x,c)))((e.activeChain||[]).at(-1)))return -1;
+  // flag Dec 1 (44e1a542fb): the same for their back-row sweep when this negator is all it would hit (Harpie's Feather Duster).
+  if(['Solemn Judgment','Magic Jammer','Seven Tools of the Bandit'].includes(n)&&chain&&removesOnlyNegator(c))return -1;
   if(n==='Solemn Judgment')return chain&&(e.chainDepth?e.effect?.player===1-p:e.summoningPlayer===1-p)&&e.lp[p]>1500?100:-1;
   if(n==='Magic Jammer'){
    if(!chain||e.effect?.player!==1-p)return -1;
@@ -2985,7 +3037,8 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Catapult Turtle'&&c.location===L.MZONE)return own.some(x=>!same(x,c)&&burnDamage(Math.floor(atk(x)/2))>=e.lp[1-p])?95:-1;
   if(n==='Destiny Board')return back.length<=1?80:-1;
   if(n.startsWith('Spirit Message'))return -1;
-  if(n==='Gravity Bind')return own.every(x=>(e.cards.get(x.code)?.level||0)<4)&&enemy.some(x=>(e.cards.get(x.code)?.level||0)>=4)?75:-1;
+  // hidden info Dec 1: only their monsters it can see or remembers count; a Set monster's Level is not public.
+  if(n==='Gravity Bind')return own.every(x=>(e.cards.get(x.code)?.level||0)<4)&&enemy.some(x=>known(x)&&(e.cards.get(x.code)?.level||0)>=4)?75:-1;
   // Royal Decree clears the way for a lethal attack into set cards, unless we hold a set trap worth more.
   if(n==='Royal Decree'&&theirBack.some(x=>!face(x))&&!back.some(x=>!same(x,c)&&!face(x)&&(data(x).type&4))&&planLethal(freeSummon()))return 100;
   if(n==='Royal Decree')return theirBack.length>back.length?65:-1;
@@ -3715,7 +3768,10 @@ if(!effectsEnabled(p))return 0;
   const daedalus=hand.find(x=>name(x)==='Levia-Dragon - Daedalus');
   return !!daedalus&&e.normalSummonTurn?.[p]!==e.turn&&effectiveLevel(daedalus,true)>4&&effectiveLevel(daedalus,true)<=6&&!own.some(x=>!noTributeSummon(x));
  }
- function specialOk(c){if(exodiaPieces.has(c.code))return false;const n=name(c);if(!deck.specialOk(c))return false;if(wanghuDestroys(c))return false;
+ // flag Dec 1 (fbdc514f6a): a GY monster whose own effect already brings it back at its controller's next Standby Phase
+ // (Revival Jam, 1000 LP paid) is not revived first: Call of the Haunted went on the Jam in the Draw Phase before it.
+ function selfReturning(x){const until=x?.location===L.GRAVE&&e.selfReturns?.get(`${x.controller??p}:${x.code}`);return !!until&&(e.turn<until||e.turn===until&&e.phase<=2);}
+ function specialOk(c){if(exodiaPieces.has(c.code))return false;const n=name(c);if(!deck.specialOk(c))return false;if(wanghuDestroys(c))return false;if(selfReturning(c))return false;
   if(diesWithout(c))return false;
   if(n==='Mystical Beast of Serket'&&effectsEnabled(p)&&!back.some(x=>face(x)&&name(x)==='Temple of the Kings'))return false;
   // Lava Golem deck review, 2026-11-30: from the hand its own summon goes to their field, judged by lavaGolemTrade.
@@ -3741,7 +3797,7 @@ if(!effectsEnabled(p))return 0;
   const golem=hand.find(x=>name(x)==='Lava Golem');if(!golem)return null;
   // A Token costs them no card (deck trace game 07: 2 Sheep Tokens taken).
   const worth=x=>(data(x).type&0x4000)?200:targetValue(x);
-  const pool=enemy.filter(x=>(x.owner??1-p)!==p&&name(x)!=='Lava Golem').sort((a,b)=>worth(b)-worth(a));
+  const pool=enemy.filter(x=>(x.owner??1-p)!==p&&!(known(x)&&name(x)==='Lava Golem')).sort((a,b)=>worth(b)-worth(a)); // hidden info Dec 1
   if(pool.length<2)return null;
   const taken=pool.slice(0,2),takenValue=taken.reduce((v,x)=>v+worth(x),0);
   const body={...golem,controller:1-p,location:L.MZONE,position:1,sequence:9};
@@ -4196,7 +4252,7 @@ if(!effectsEnabled(p))return 0;
     if(alternative)return -100000;
    }
   const protectedByEffect=known&&!t.is_disabled&&effectsEnabled(t.controller??1-p)&&battleProof(known,a);
-  if(protectedByEffect&&dmg<=0&&!(pierce(a)&&t&&!(t.position&1)&&atk(a)>(t.defense??data(known).defense??0)))return -100000;
+  if(protectedByEffect&&dmg<=0&&!(pierce(a)&&t&&!(t.position&1)&&atk(a)>(face(t)?(t.defense??data(known).defense??0):hiddenDefense(t))))return -100000; // hidden info Dec 1: a remembered Set card by its printed DEF
   // Dreamsprite moves every attack aimed at it onto another monster its controller picks, with no once-per-turn limit.
   // The CPU kept attacking a 300 ATK Dreamsprite with 4 monsters and was bounced into the best defender each time
   // (Discord, 2026-11-18). Attack it only when this attacker safely beats every other monster they control.
@@ -4238,7 +4294,8 @@ if(!effectsEnabled(p))return 0;
   if(n==='Masked Sorcerer'&&dmg>0)s+=600;
   if(n==='White Magical Hat'&&dmg>0)s+=q(1-p,L.HAND).length>0?600:0;
   if(n==='Kycoo the Ghost Destroyer'&&dmg>0)s+=400;
-  if(n==='Dark Balter the Terrible'&&t&&(data(t).type&0x20))s+=500;
+  // hidden info Dec 1: only a monster the CPU can see or remembers counts as an Effect Monster here.
+  if(n==='Dark Balter the Terrible'&&known&&(data(known).type&0x20))s+=500;
   if(n==='Fiend Skull Dragon'&&t&&!face(t))s+=500;
   if(n==='Goblin Attack Force'&&dmg<=0&&!drawbackOff(a))s-=1500; // No Defense lock under Skill Drain (Sergei T3 deck review, 2026-11-30).
   if(n==='Panther Warrior'&&dmg<=0&&!drawbackOff(a))s-=2500;
@@ -4248,7 +4305,9 @@ if(!effectsEnabled(p))return 0;
    s+=deckOut?100000:-(discard?punish?300:800:1500);
   }
   if(n==='Slate Warrior'&&dmg<=0&&threat>=2500)s+=10;
-  if(pierce(a)&&t&&!(t.position&1))s+=Math.max(0,atk(a)-((t.defense??e.data[t.code]?.defense)??0));
+  // hidden info Dec 1 (Discord, Miles Parker): a Set monster's real DEF is not public. A piercing attacker read it here and
+  // always picked the Set monster with the lowest DEF; it now uses the same guess as every other battle check.
+  if(pierce(a)&&t&&!(t.position&1))s+=Math.max(0,atk(a)-(face(t)?((t.defense??e.data[t.code]?.defense)??0):hiddenDefense(t)));
   if(n==='Newdoria'&&dmg<=0&&t&&power(t)>atk(a))s+=50;
   return s;}
  // The CPU never attacks into a stronger monster to die on purpose (user, 2026-11-17): not Sangan or Witch of the
@@ -4364,7 +4423,8 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
    if(!live||live.location===L.MZONE&&!removalAffects(source,live,fxN,{destroy:true,targeting:true})||reservedForRemoval(live))return -1000000000;
    // Same pool as the decision to shoot: a monster we already beat in battle comes last.
    const hunter=own.find(x=>name(x)==='Snipe Hunter')||source;
-   return (snipeTargets(hunter).some(x=>same(x,live))?20000:1000)+snipeValue(live);
+   // flag Dec 1 (391bf92680): scored like the decision to shoot (snipeWorth), so the Set wall to lethal comes first.
+   return (snipeTargets(hunter).some(x=>same(x,live))?20000:1000)+snipeWorth(live);
   }
   // Catapult Turtle is only activated for lethal (activationValue): Tribute the monster with the most ATK, not ourselves.
   if(fxN==='Catapult Turtle'&&cand.location===L.MZONE&&cand.controller===p)return nm==='Catapult Turtle'?-100000:atk(own.find(x=>same(x,cand))||cand);
@@ -4591,6 +4651,8 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   if((backRemoval.has(fxN)||fxN==='Raigeki Break')&&cand.controller!==p&&cand.location===L.SZONE)return reservedForRemoval(cand)?-1000000000:20000+backValue(cand);
   if(isRemoval(fxN)&&fxN!=='Ring of Destruction'&&cand.controller!==p&&cand.location===L.MZONE){const live=enemy.find(x=>same(x,cand))||cand;return !removalAffects(source,live,fxN)?-1000000000:reservedForRemoval(live)?-1000000000:20000+targetValue(live)+remainingBattleDamage(live)+attackStake(live)+(emergency(fxN,[live])?100000:0);}
   if(['Mystical Space Typhoon','Dust Tornado','Breaker the Magical Warrior','De-Spell','Remove Trap'].includes(fxN)&&cand.controller!==p&&cand.location===L.SZONE&&LOCK.includes(nm))return 25000;
+  // flag Dec 1 (7e553dacf0): Shadow Spell never goes on a monster our own chain link is already removing.
+  if(fxN==='Shadow Spell'&&cand.location===L.MZONE&&cand.controller!==p){const live=enemy.find(x=>same(x,cand))||cand;return reservedForRemoval(live)?-1000000000:20000+atk(live);}
   if(fxN==='Spellbinding Circle'&&cand.location===L.MZONE&&cand.controller!==p){const live=enemy.find(x=>same(x,cand))||cand;return !removalAffects(source,live,fxN,{destroy:false,targeting:true})||reservedForRemoval(live)?-1000000000:20000+atk(live);}
    if(fxN==='Enemy Controller'&&cand.location===L.MZONE&&cand.controller===p)return null; // Its Tribute: the usual cheapest monster.
    if(fxN==='Enemy Controller'&&cand.location===L.MZONE&&e.player===p)return 20000+atk(cand)+(same(e.controllerChoice?.target,cand)?100000:0);
@@ -4662,7 +4724,7 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   function attackNowSummon(c){
    if(!c||e.player!==p||e.phase!==4||openingTurn||battleLocked||!attackAllowed(c,!enemy.length)||attackBlocked(c,p,true))return false;
    const v=projectedAttack(c);if(v<=0||enemy.some(t=>face(t)&&atk(t)>v))return false;
-   return !enemy.length||enemy.some(t=>clears(v,t)&&!resilient(t,c)&&!battleHazards.has(name(t)));
+   return !enemy.length||enemy.some(t=>clears(v,t)&&!resilient(t,c)&&!(known(t)&&battleHazards.has(name(t)))); // hidden info Dec 1: a Set card's name only when remembered
   }
   function position(n,c){/* Lava Golem deck review, 2026-11-30: Lava Golem's own summon (no effect resolving) puts it on their field: in Defense Position they must spend a position change before it attacks us. Attack Position in our Main Phase 1 with Owner's Seal in hand, to take it back and attack with it at once (it cannot change position the turn it is Summoned). */if(n==='Lava Golem'&&!e.effect?.code)return e.player===p&&e.phase===4&&!openingTurn&&!spellNegated&&e.lp[p]>2000&&hand.some(x=>name(x)==="Owner's Seal");if(c&&attackLocked({...c,position:1},true))return true;/* Rescue Cat's two Beasts are destroyed in the End Phase whatever their position, and the Cat is only used on our turn: Attack Position lets them hit (Rescue Cat OTK deck review, 2026-11-30: 11 went to Defense, a Milus Radiant of the OTK among them). */if(c&&e.player===p&&e.phase===4&&e.effect?.player===p&&e.name?.(e.effect.code)==='Rescue Cat'&&projectedAttack(c)>0)return true;if(c&&directLethalSummon(c))return true;if(n==='Relinquished'&&effectsEnabled(p)&&!openingTurn&&e.phase===4&&back.length<5&&!attackBlocked(c,p,true)){const target=enemy.filter(face).sort((a,b)=>atk(b)-atk(a))[0];if(target&&atk(target)>0&&atk(target)>Math.max(0,...enemy.filter(x=>!same(x,target)).map(power)))return true;}const safe=c&&saferPosition(c);if(safe!==null&&safe!==undefined)return safe;if(c&&(data(c).type&0x200000)&&atk(c)<1000)return false;if(n==='Spirit Reaper')return reaperDirectReady(c);if(n==='Reaper on the Nightmare'&&effectsEnabled(p))return directAttackNow(c);if(c&&attackBlocked(c,p,true)){const attackers=enemy.filter(x=>face(x)&&(x.position&1)).map(atk),attack=projectedAttack(c),defense=projectedDefense(c);return attack>=defense&&attackers.every(value=>value<=attack);}if(n==='Shining Angel')return true;if(n==="Queen's Double")return true;if(n==='Reflect Bounder')return true;return null;}
   const deckOutClock={myDeck,oppDeck,myExpectedDraws,oppExpectedDraws,myDeckOutTurns,oppDeckOutTurns,mode:deckOutMode};

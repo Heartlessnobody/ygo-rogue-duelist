@@ -55,17 +55,31 @@ export function deckSplitColumns(host,area,auto){
 }
 // The Deck side shows 5 per row (8 from 18) and the Collection side the rest, so cards are the same size in both panes.
 // Tablet splits under DECK_SPLIT_MIN share the row evenly, so the Collection side never shrinks to one card.
-export function splitStyle(total){const deck=total>=DECK_SPLIT_COLUMNS?8:total>=DECK_SPLIT_MIN?5:Math.max(2,Math.floor(total/2)),rest=Math.max(1,total-deck);return `style="grid-template-columns:minmax(0,${deck}fr) minmax(0,${rest}fr);--split-deck:${deck};--split-rest:${rest}"`}
+export function splitStyle(total){const deck=total>=DECK_SPLIT_COLUMNS?8:total>=DECK_SPLIT_MIN?5:Math.max(2,Math.floor(total/2)),rest=Math.max(1,total-deck);return `style="grid-template-columns:minmax(0,${deck}fr) minmax(0,${rest}fr);--split-deck:${deck};--split-rest:${rest}" data-split-deck="${deck}"`}
 // `page` ({id, key, after}) draws each pane in pages (deck-paging.js).
 // counts: the real card counts when stacks fold copies into one tile (Discord, 2026-11-17: "Deck 10" for 12 cards).
+// Discord Dec 1 (firehills; user: "only toggle on if your screen can show 3 or more columns"): the Extra Deck pane folds
+// to its heading so a phone sees another row of the Deck. Remembered per device. The Hide/Show button shows only while
+// the Deck side has 3 or more columns (data-split-deck from splitStyle; CSS hides it, and the fold, below that).
+const EXTRA_HIDDEN_KEY='ygo-deck-extra-hidden';
+export function extraPaneHidden(){try{return localStorage.getItem(EXTRA_HIDDEN_KEY)==='1'}catch{return false}}
+export function setExtraPaneHidden(on){try{localStorage.setItem(EXTRA_HIDDEN_KEY,on?'1':'0')}catch{}}
+export const extraToggle=hidden=>`<button type="button" class="deck-extra-toggle" data-extra-toggle aria-expanded="${!hidden}" aria-label="${hidden?'Show Extra Deck':'Hide Extra Deck'}">${hidden?'Show':'Hide'}</button>`;
+// One capture listener for every editor: folding needs no redraw, and the editors' own card taps never see the click.
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('click',e=>{
+ const b=e.target?.closest?.('[data-extra-toggle]');if(!b)return;e.preventDefault();e.stopPropagation();
+ const side=b.closest('.deck-split-side');if(!side)return;const hide=!side.classList.contains('extra-hidden');
+ side.classList.toggle('extra-hidden',hide);setExtraPaneHidden(hide);b.outerHTML=extraToggle(hide);
+},true);
 export function splitDeckMarkup(deck,rest,cardMarkup,extraTab,page=null,counts=null,isExtra=null){
  const tiles=(kind,list)=>page?pagedGrid(`${page.id}-${kind}`,page.key,list,cardMarkup,page.after):list.map(cardMarkup).join('');
- const pane=(kind,title,list,empty)=>`<section class="deck-split-pane ${kind}"><h3>${title} <span>${counts?.[kind]??list.length}</span></h3><div class="deck-split-scroll"><div class="cardgrid">${tiles(kind,list)||`<p class="muted">${empty}</p>`}</div></div></section>`;
+ const hidden=extraPaneHidden();
+ const pane=(kind,title,list,empty)=>`<section class="deck-split-pane ${kind}"><h3>${title} <span>${counts?.[kind]??list.length}</span>${kind==='deck-extra-pane'?extraToggle(hidden):''}</h3><div class="deck-split-scroll"><div class="cardgrid">${tiles(kind,list)||`<p class="muted">${empty}</p>`}</div></div></section>`;
  const collection=pane('collection-pane','Collection',rest,extraTab?'No Extra Deck cards to add.':'Every card is in your deck.');
  // The Extra Deck in its own pane under the Deck (Nori, user 2026-11-24), while any Extra Deck card is shown.
  const extra=isExtra?deck.filter(isExtra):[];
  if(!isExtra||!extra.length&&!rest.some(isExtra))return pane('deck-pane','Deck',deck,'Tap a card in your collection to add it.')+collection;
- return `<div class="deck-split-side">${pane('deck-pane','Deck',deck.filter(i=>!isExtra(i)),'Tap a card in your collection to add it.')}${pane('deck-extra-pane','Extra Deck',extra,'Tap a Fusion Monster in your collection to add it.')}</div>`+collection;
+ return `<div class="deck-split-side${hidden?' extra-hidden':''}">${pane('deck-pane','Deck',deck.filter(i=>!isExtra(i)),'Tap a card in your collection to add it.')}${pane('deck-extra-pane','Extra Deck',extra,'Tap a Fusion Monster in your collection to add it.')}</div>`+collection;
 }
 // Fusion, Synchro, Xyz and Link: the cards the split's Extra Deck pane holds.
 export const EXTRA_DECK_TYPES=0x40|0x2000|0x800000|0x4000000;

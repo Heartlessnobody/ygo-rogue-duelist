@@ -62,7 +62,7 @@ export function cardFlight(from,to,{src,duration,hold=0,turn=0,endScale=1,reduce
 }
 
 // A short settle where a card lands on a pile or zone.
-export function landingPulse(target,{reduced=false,color='#2fd0ff'}={}){
+export function landingPulse(target,{reduced=false,color='#fff1ae'}={}){
  const r=visible(target);if(!r||reduced)return null;
  const el=overlay(r,'land-ring');el.style.setProperty('--fx-color',color);
  return transient(el,[{opacity:.85,transform:'scale(.9)'},{opacity:0,transform:'scale(1.14)'}],{duration:260,easing:'ease-out'});
@@ -205,7 +205,7 @@ export function targetLock(anchor,{reduced=false}={}){
 }
 
 // Equip and similar links: a brief beam between two cards.
-export function linkBeam(from,to,{color='#2fd0ff',reduced=false}={}){
+export function linkBeam(from,to,{color='#ffe08a',reduced=false}={}){
  const a=visible(from),b=visible(to);if(!a||!b)return null;
  const p=point(a),q=point(b),dx=q.x-p.x,dy=q.y-p.y;
  // rotate and scale are separate properties, so the beam grows along its own axis.

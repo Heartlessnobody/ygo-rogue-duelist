@@ -444,7 +444,7 @@ CATEGORY_RELICS={
  'amazoness':('amazoness_standard','amazoness_hunters'),'archfiend':('archfiend_contract','demonic_pact','all_for_one_terrorking'),
  'darkmagician':('mage','counterweight','magicians_bond','master_and_apprentice','black_chaos_rite'),'darkscorpion':('scorpion_emblem','dark_scorpion_squad'),
  'exodia':('legendary_shackles','deep_pockets','eye'),'gravekeeper':('necrovalley_tablet','gravekeepers_union'),
- 'guardian':('guardian_arsenal','armory_crest','guardians_call'),'harpie':('harpie_feather','harpies_of_a_feather','wing'),
+ 'guardian':('guardian_arsenal','armory_crest','guardians_call'),'harpie':('harpie_feather','harpies_of_a_feather','harpies_call','wing'),
  'toon':('toon_world','toon_premiere','this_life_mine'),'union':('union_dock','union_hangar'),
  'fusion':('fusion_chamber','fusion_insignia','fusion_time','machine_foundry','soul_fusion','dragon_blood_fusion'),
  'ritual':('ritual_dagger','ritual_vestment','ritual_incense','ten_thousand_hands','corpse_ritual'),

@@ -11,7 +11,8 @@ import approved_relics as ar
 FUSED=[
  ('chaos_orb','Chaos Orb','LIGHT and DARK monsters you control gain 400 ATK.','Black Luster Soldier - Envoy of the Beginning',('light','dark')),
  ('four_elements','Four Elements','Monsters you control gain 200 ATK for each different Attribute among monsters you control.','Doriado',('ember','tide','gale','earth')),
- ('harpie_nest',"Harpie Lady Sisters' Nest",'Your Harpie monsters gain 800 ATK. The first time each turn that one or more of your Harpie monsters would be destroyed by battle or card effect, they are not destroyed.','Harpie Girl',('harpie_feather','harpies_of_a_feather')),
+ # Harpie's Call joined the set (user, 2026-12-01): its starting-hand Harpie Ladies plus a Harpie's Pet Dragon from the Deck.
+ ('harpie_nest',"Harpie Lady Sisters' Nest",'Add up to 3 random "Harpie Lady" from your Deck to your starting hand. At the start of the Duel: Special Summon 1 "Harpie\'s Pet Dragon" from your Deck in Attack Position. Your Harpie monsters gain 800 ATK. The first time each turn that one or more of your Harpie monsters would be destroyed by battle or card effect, they are not destroyed.','Harpie Girl',('harpie_feather','harpies_of_a_feather','harpies_call')),
  ('zaloog_hideout',"Don Zaloog's Hideout",'Your Dark Scorpion monsters and Don Zaloog gain 800 ATK and can attack your opponent directly.','Don Zaloog',('scorpion_emblem','dark_scorpion_squad')),
  ('amazoness_village','Amazoness Village','Your Amazoness monsters gain 800 ATK and inflict piercing battle damage.','Amazoness Village',('amazoness_standard','amazoness_hunters')),
  ('necrovalley_throne','Necrovalley Throne',"Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.",'Necrovalley',('necrovalley_tablet','gravekeepers_union')),
@@ -220,7 +221,7 @@ local function harpie(c) return c:IsControler(0) and c:IsLocation(LOCATION_MZONE
 local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EFFECT_DESTROY_REPLACE)
 e:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return Duel.GetFlagEffect(0,7101201)==0 and eg:IsExists(harpie,1,nil) end
  Duel.RegisterFlagEffect(0,7101201,RESET_PHASE|PHASE_END,0,1) return true end)
-e:SetValue(function(e,c) return harpie(c) end) Duel.RegisterEffect(e,0) end'''
+e:SetValue(function(e,c) return harpie(c) end) Duel.RegisterEffect(e,0) end'''+_harpie_call_and_dragon()
  if key=='union_buster':
   # Equipped monsters count by printed type. The equip follows the Union's own rules: its listed names
   # (Card.ListsCode), one Union per monster (aux.CheckUnionEquip), then union status so it can unequip later.
@@ -537,6 +538,21 @@ for i=1,math.min(2,Duel.GetLocationCount(p,LOCATION_MZONE)) do local pool=g:Filt
 local s=Duel.GetMatchingGroup(function(c) return c:IsCode({STRONGHOLD}) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil):GetFirst() if s then Duel.SendtoHand(s,nil,REASON_EFFECT) Duel.ConfirmCards(1,s) end''',
    'eg:IsExists(function(c) return c:IsControler(0) and c:IsFaceup() and c:IsSetCard(SET_GADGET) end,1,nil)')
  return None
+
+def _harpie_call_and_dragon():
+ """Harpie Lady Sisters' Nest's start (user, 2026-12-01): Harpie's Call's own startup effect (up to 3 random "Harpie Lady" from
+ the Deck to the starting hand), then 1 "Harpie's Pet Dragon" from the Deck, as My Pride and Soul summons its "Blue-Eyes": a
+ Special Summon by effect in face-up Attack Position that the card's own rules allow (it has no Summoning condition, so it
+ counts as properly summoned); with none in the Deck, or no free zone, nothing is summoned. EVENT_STARTUP happens once, and
+ the effect is not reset before it summons (My Pride and Soul, Dark Lotus: a reset effect cannot summon)."""
+ from approved_relic_effects import effect as approved,HARPIES_PET_DRAGON
+ return '\n'+approved('approved_harpies_call')+f'''
+do local s=Effect.GlobalEffect() s:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) s:SetCode(EVENT_STARTUP)
+s:SetOperation(function(e,tp)
+ local tc=Duel.GetMatchingGroup(function(c) return c:IsCode({HARPIES_PET_DRAGON}) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_ATTACK) end,0,LOCATION_DECK,0,nil):GetFirst()
+ if not tc or Duel.GetLocationCount(0,LOCATION_MZONE)<=0 then return end
+ --[[relic-hint]] Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_ATTACK) Duel.ShuffleDeck(0) end)
+Duel.RegisterEffect(s,0) end'''
 
 def _metalmorph_monsters():
  """Monsters whose text mentions "Metalmorph" (Machine King's Coating): Zoa, Metalzoa, Red-Eyes Black Metal Dragon."""

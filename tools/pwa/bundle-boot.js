@@ -1,6 +1,8 @@
 const EXPECTED='__BUNDLE_VERSION__';
 const status=()=>new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error('An update is ready. Close all game windows and reopen to finish updating.')),8000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};navigator.serviceWorker.controller.postMessage({type:'BUNDLE_STATUS'},[channel.port2]);});
-try{
+// Discord Dec 1 (Galadorn): no top-level await. The itch.io desktop app's older Chromium rejects it ("Unexpected reserved
+// word") before any line runs, so the message below never showed and the loading screen stayed on "Checking game files".
+(async()=>{try{
  // The itch.io desktop app serves games from itch-cave://, where no service worker can run (Discord, 2026-11-16).
  // The Windows app is the one desktop version (user, 2026-11-16), so this points there.
  if(!/^https?:$/.test(location.protocol))throw Error('The itch.io desktop app cannot run this game. Play it in your web browser on itch.io, or get the Windows app, which runs fully offline: github.com/Thronior/ygo-rogue-duelist/releases/latest/download/YGO-Rogue-Windows-Setup.exe');
@@ -16,5 +18,5 @@ try{
  document.querySelector('#loading-count').textContent=error.message;
  const actions=document.createElement('p');
  const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>location.reload();actions.append(retry,' ');
- const link=document.createElement('a');link.href='https://ygo-rogue.pages.dev/';link.target='_blank';link.rel='noopener';link.textContent='Open game directly';link.style.color='#ffe3a6';actions.append(link);document.querySelector('.loading').append(actions);
-}
+ const link=document.createElement('a');link.href='https://ygo-rogue.pages.dev/';link.target='_blank';link.rel='noopener';link.textContent='Open game directly';link.style.color='#bcdff6';actions.append(link);document.querySelector('.loading').append(actions);
+}})();

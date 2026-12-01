@@ -1,10 +1,15 @@
 package com.shadowrun.game;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.audiofx.LoudnessEnhancer;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -24,6 +29,13 @@ import java.util.*;
  *  voice pools rotate files), and released after IDLE_MS. */
 final class NativeAudio {
     private static final int MAX_PLAYERS = 12;
+    /** Discord Dec 1 (random beeping when many sounds overlap): at most this many one-shot sounds play at once; a new
+     *  one stops the oldest. Every playing MediaPlayer is its own AudioTrack, and with a LoudnessEnhancer on several of
+     *  them a low-end phone's mixer ran out of tracks/time and glitched. Music (looping, or LONG_MS or longer) does not count. */
+    private static final int MAX_SOUNDS = 6;
+    /** Discord Dec 1: the phone's silent and vibrate modes silence the game's sounds (USAGE_GAME plays on the media
+     *  stream, which Android does not mute with the ringer). Music keeps its place at volume 0. */
+    private static final boolean QUIET_IN_SILENT_MODE = true;
     private static final long IDLE_MS = 30000;
     private final Context context;
     private final HandlerThread thread = new HandlerThread("Game-audio");
@@ -36,17 +48,47 @@ final class NativeAudio {
     private final List<Player> spare = new ArrayList<>();  // prepared, idle, belonging to no voice
     private float master = 1f;
     private boolean sweeping;
+    private boolean silent;  // audio thread only: the ringer is in silent or vibrate mode
+    private long starts;     // audio thread only: start order, for stopping the oldest sound
     private volatile WebView web;
+    private final AudioManager manager;
+    private final BroadcastReceiver ringer = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent intent) { readRinger(); }
+    };
 
     /** One page element. */
-    private static final class Voice { Player player; int token; boolean playing; float volume = 1f, rate = 1f; long used; }
+    private static final class Voice { Player player; int token; boolean playing, loop, waiting; float volume = 1f, rate = 1f; long used, started; }
     /** One prepared MediaPlayer for one file. */
-    private static final class Player { MediaPlayer media; String path; LoudnessEnhancer boost; int boostMb; float rate = 1f; long used; }
+    private static final class Player { MediaPlayer media; String path; LoudnessEnhancer boost; int boostMb; float rate = 1f; long used; boolean lng; }
+    /** A file at least this long is music (or a long voice line): never stopped by MAX_SOUNDS or silent mode. */
+    private static final int LONG_MS = 15000;
+    private static boolean shortSound(Voice v) { return !v.loop && (v.player == null || !v.player.lng); }
 
     NativeAudio(Context context, WebView web) {
         this.context = context.getApplicationContext(); this.web = web;
         thread.start(); audio = new Handler(thread.getLooper());
         audio.post(this::clearOldCopies);
+        manager = (AudioManager) this.context.getSystemService(Context.AUDIO_SERVICE);
+        if (QUIET_IN_SILENT_MODE && manager != null) {
+            IntentFilter filter = new IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION);
+            try {
+                if (Build.VERSION.SDK_INT >= 33) this.context.registerReceiver(ringer, filter, Context.RECEIVER_NOT_EXPORTED);
+                else this.context.registerReceiver(ringer, filter);
+            } catch (RuntimeException ignored) {}
+            readRinger();
+        }
+    }
+    private void readRinger() {
+        int mode; try { mode = manager.getRingerMode(); } catch (RuntimeException e) { return; }
+        final boolean quiet = mode != AudioManager.RINGER_MODE_NORMAL;
+        audio.post(() -> {
+            if (quiet == silent) return;
+            silent = quiet;
+            for (Map.Entry<Integer, Voice> e : new ArrayList<>(voices.entrySet())) {
+                Voice v = e.getValue(); apply(v);
+                if (quiet && v.playing && shortSound(v)) stopSound(e.getKey(), v);
+            }
+        });
     }
 
     /** The page's AndroidAudio object. Arguments are checked here; the work runs on the audio thread. */
@@ -79,7 +121,8 @@ final class NativeAudio {
     private void start(int id, int token, String path, boolean loop, float volume, float rate, int position) {
         Voice v = voices.get(id);
         if (v == null) { v = new Voice(); voices.put(id, v); }
-        v.token = token; v.volume = volume; v.rate = rate; v.used = SystemClock.uptimeMillis();
+        if (!loop) capSounds(id);
+        v.token = token; v.volume = volume; v.rate = rate; v.used = SystemClock.uptimeMillis(); v.loop = loop; v.waiting = false;
         boolean fresh = false;
         if (v.player == null || !path.equals(v.player.path)) {
             detach(v);
@@ -89,16 +132,52 @@ final class NativeAudio {
             attach(id, v, p);
             if (!fresh && position < 0) position = 0;  // another voice's player: never resume its position
         }
+        // Silent mode: a short sound is not played at all (it "ends" at once). Music runs on at volume 0: the menu music
+        // is a playlist of non-looping tracks that moves on at "ended", so it must not end early.
+        if (silent && !v.loop && !v.player.lng) { detach(v); voices.remove(id); event(id, token, "ended"); trim(); return; }
+        int seek = position > 0 || (position == 0 && !fresh) ? position : position < -1 && fresh ? -position - 1 : -1;
+        v.playing = true; v.started = ++starts;
         try {
             MediaPlayer m = v.player.media;
             m.setLooping(loop); apply(v);
-            if (position > 0 || (position == 0 && !fresh)) m.seekTo(position);
-            else if (position < -1 && fresh) m.seekTo(-position - 1);
-            m.start(); v.playing = true; applyRate(v);
+            if (seek >= 0) {
+                // Discord Dec 1: seekTo is asynchronous, and start() right after it could play a few milliseconds of
+                // where a reused player stopped (heard as a blip when sounds overlap). Start once the seek is done.
+                v.waiting = true;
+                final Voice mine = v; final Player owner = v.player; final int tok = token;
+                Runnable go = () -> { if (mine.waiting && mine.token == tok && mine.player == owner && voices.get(id) == mine) { mine.waiting = false; begin(id, mine); } };
+                m.setOnSeekCompleteListener(mp -> go.run());
+                m.seekTo(seek);
+                audio.postDelayed(go, 250);  // some players never report a seek to where they already are
+            } else begin(id, v);
         } catch (RuntimeException error) {
-            Player broken = v.player; v.player = null; release(broken); voices.remove(id); event(id, token, "error"); return;
+            Player broken = v.player; v.player = null; v.playing = v.waiting = false; release(broken); voices.remove(id); event(id, token, "error"); return;
         }
         trim();
+    }
+    private void begin(int id, Voice v) {
+        try { v.player.media.start(); applyRate(v); }
+        catch (RuntimeException error) { Player broken = v.player; v.player = null; v.playing = false; if (broken != null) { spare.remove(broken); release(broken); } voices.remove(id); event(id, v.token, "error"); }
+    }
+    /** Keeps fewer than MAX_SOUNDS one-shot sounds playing before another starts: the oldest stops and its page
+     *  element hears "ended", as if it had finished. */
+    private void capSounds(int except) {
+        while (true) {
+            int count = 0; Map.Entry<Integer, Voice> oldest = null;
+            for (Map.Entry<Integer, Voice> e : voices.entrySet()) {
+                Voice v = e.getValue();
+                if (e.getKey() == except || !v.playing || !shortSound(v)) continue;
+                count++; if (oldest == null || v.started < oldest.getValue().started) oldest = e;
+            }
+            if (count < MAX_SOUNDS || oldest == null) return;
+            stopSound(oldest.getKey(), oldest.getValue());
+        }
+    }
+    private void stopSound(int id, Voice v) {
+        v.waiting = false;
+        if (v.player != null) try { if (v.player.media.isPlaying()) v.player.media.pause(); } catch (RuntimeException ignored) {}
+        v.playing = false; v.used = SystemClock.uptimeMillis(); if (v.player != null) v.player.used = v.used;
+        event(id, v.token, "ended");
     }
 
     private Player open(String path) {
@@ -112,6 +191,7 @@ final class NativeAudio {
             else m.setDataSource(copy(path).getAbsolutePath());
             m.prepare();
             Player p = new Player(); p.media = m; p.path = path; p.used = SystemClock.uptimeMillis();
+            try { p.lng = m.getDuration() >= LONG_MS; } catch (RuntimeException ignored) {}
             scheduleSweep();
             return p;
         } catch (IOException | RuntimeException error) {
@@ -137,9 +217,9 @@ final class NativeAudio {
     }
     /** The voice lets go of its player; an idle prepared player waits for the next voice that plays the same file. */
     private void detach(Voice v) {
-        Player p = v.player; v.player = null; v.playing = false;
+        Player p = v.player; v.player = null; v.playing = false; v.waiting = false;
         if (p == null) return;
-        try { if (p.media.isPlaying()) p.media.pause(); p.media.setOnCompletionListener(null); p.media.setOnErrorListener(null); }
+        try { if (p.media.isPlaying()) p.media.pause(); p.media.setOnCompletionListener(null); p.media.setOnErrorListener(null); p.media.setOnSeekCompleteListener(null); }
         catch (RuntimeException error) { release(p); return; }
         p.used = SystemClock.uptimeMillis(); spare.add(p);
     }
@@ -173,7 +253,7 @@ final class NativeAudio {
     private void apply(Voice v) {
         Player p = v.player;
         if (p == null) return;
-        float level = v.volume * master, base = Math.min(1f, level);
+        float level = silent ? 0f : v.volume * master, base = Math.min(1f, level);
         try { p.media.setVolume(base, base); } catch (RuntimeException ignored) {}
         // Above full volume, a LoudnessEnhancer (it limits peaks, like the WebView's compressor) adds the rest.
         int mb = level > 1.01f ? Math.round(2000f * (float) Math.log10(level)) : 0;
@@ -193,7 +273,8 @@ final class NativeAudio {
     private void pauseVoice(int id, boolean tell) {
         Voice v = voices.get(id);
         if (v == null || !v.playing || v.player == null) return;
-        try { v.player.media.pause(); } catch (RuntimeException ignored) {}
+        v.waiting = false;
+        try { if (v.player.media.isPlaying()) v.player.media.pause(); } catch (RuntimeException ignored) {}
         v.playing = false; v.used = v.player.used = SystemClock.uptimeMillis();
         if (tell) event(id, v.token, "pause");
     }
@@ -238,6 +319,7 @@ final class NativeAudio {
     void pauseAll() { audio.post(() -> { for (Integer id : new ArrayList<>(voices.keySet())) pauseVoice(id, true); }); }
     void destroy() {
         web = null;
+        if (QUIET_IN_SILENT_MODE && manager != null) try { context.unregisterReceiver(ringer); } catch (RuntimeException ignored) {}
         audio.post(() -> {
             for (Voice v : voices.values()) if (v.player != null) release(v.player);
             for (Player p : spare) release(p);

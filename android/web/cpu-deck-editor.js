@@ -9,6 +9,8 @@ const KEY='cpu-deck-suggestions-v1';
 // Saved drafts (local only): custom decks under 'custom:<time>', edited character decks under '<character id>:<label>'.
 // Also read by the Watch CPU duel screen's "My decks" tab (Discord, Nori, 2026-11-22). Throws when storage is unreadable.
 export function loadSavedCPUDecks(){const saved={},raw=JSON.parse(localStorage.getItem(KEY)||'{}');for(const [k,v] of Object.entries(raw)){if(v&&typeof v.title==='string'&&v.deck&&['main','extra'].every(z=>Array.isArray(v.deck[z])&&v.deck[z].length<=10000&&v.deck[z].every(Number.isSafeInteger)))saved[k]=v}return saved}
+// Discord Dec 1 (Araw: how to delete decks from My decks in Free Duels): removes one saved draft. Throws when storage fails.
+export function deleteSavedCPUDeck(key){const raw=JSON.parse(localStorage.getItem(KEY)||'{}');if(!Object.hasOwn(raw,key))return false;delete raw[key];localStorage.setItem(KEY,JSON.stringify(raw));return true}
 const NAME_LIMIT=40;
 export class CPUDeckEditor{
  constructor({root,content,inspect,onBack,onExit,onTestDeck,testLabel}){

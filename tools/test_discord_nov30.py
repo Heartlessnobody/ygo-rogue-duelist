@@ -16,7 +16,8 @@ import content,relic_fusions
 from tag_campaign import TagCampaign
 
 # 1. The fusion itself with a None list, then the real Tag purchase.
-run={'artifacts':['harpie_feather','harpies_of_a_feather'],'fusion_events':None,'history_mode':'tag'}
+# Harpie's Call is the Nest's third piece since 2026-12-01 (user).
+run={'artifacts':['harpie_feather','harpies_call','harpies_of_a_feather'],'fusion_events':None,'history_mode':'tag'}
 made=relic_fusions.fuse(run)
 assert [m['relic'] for m in made]==['harpie_nest'] and run['fusion_events']==made and 'harpie_nest' in run['artifacts']
 
@@ -27,7 +28,7 @@ routes=s.players[0]['routes']
 for seat in (0,1):command(seat,'auto')
 command(0,'ready',{'opponent':routes[0],'selected':s.players[0]['selected']});command(1,'ready',{'opponent':routes[1],'selected':s.players[1]['selected']})
 s.finish(0,7000,[]);assert s.phase=='shop'
-s.shared['gold']=900;s.shared['artifacts']=['harpie_feather'];s.shared['fusion_events']=None
+s.shared['gold']=900;s.shared['artifacts']=['harpie_feather','harpies_call'];s.shared['fusion_events']=None
 s.shared['shop'][0]=dict(kind='artifact',id='harpies_of_a_feather',price=90,sold=False);s.sync()
 command(0,'shop-cart',{'items':[0]});rev=s.shopping['cart_rev']
 command(0,'shop-lock',{'intent':'buy','cartRev':rev});event=command(1,'shop-lock',{'intent':'buy','cartRev':rev})

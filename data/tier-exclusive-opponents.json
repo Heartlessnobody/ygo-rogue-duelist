@@ -1307,6 +1307,75 @@
       "source": "Player decklist (Araw, Discord \"Pacman\", 2026-11-30; CPU deck review 2026-11-30; deck sim 90.0% T1 / 89.3% T2 / 73.8% T3, too strong for Tier 3), placed by the user as Shadi Tier 4 (Endless), 2026-12-01; the playable Shadi's portrait and background, as PaniK's opponent identity 97 does",
       "fixed": true,
       "reward_pack": "WC4-23"
+    },
+    {
+      "character": 144,
+      "name": "Daedalus",
+      "tier": 3,
+      "deck": "opponent-144-tier-3",
+      "tier_decks": {
+        "3": "opponent-144-tier-3"
+      },
+      "sprite": "opponents/daedalus.png",
+      "background": "character-backgrounds/50.jpg",
+      "theme": "A WATER deck whose Levia-Dragon - Daedalus sends A Legendary Ocean to wipe the field, while Fenrir, Aqua Spirit and Dimension Fusion bring it back.",
+      "reward_themes": [
+        "WATER",
+        "Sea Serpent",
+        "field",
+        "destruction",
+        "banish",
+        "graveyard"
+      ],
+      "source": "Player decklist (Araw, Discord \"Deadalus Bomb\", 2026-11-30; CPU deck review 2026-11-30; deck sim 2026-11-30: 84.1% T1 / 76.3% T2 / 57.7% T3, rated Tier 3), placed by the user as Tier 3, 2026-12-01; portrait: the user's picture",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 145,
+      "name": "Rebecca Hawkins",
+      "tier": 3,
+      "deck": "opponent-145-tier-3",
+      "tier_decks": {
+        "3": "opponent-145-tier-3"
+      },
+      "sprite": "dm40.png",
+      "background": "character-backgrounds/25.jpg",
+      "theme": "A Beast OTK deck: Rescue Cat calls Milus Radiant and Gyaku-Gire Panda, and Last Will brings a second Rescue Cat for the finishing blow.",
+      "reward_themes": [
+        "Beast",
+        "EARTH",
+        "lowlevel",
+        "summon",
+        "battle",
+        "destruction"
+      ],
+      "source": "Player decklist (Araw, Discord \"Rescue Rabbits OTK\", 2026-11-30; CPU deck review 2026-11-30; deck sim 2026-11-30: 76.3% T1 / 65.1% T2 / 46.9% T3, rated Tier 3), placed by the user as Rebecca Hawkins Tier 3, 2026-12-01; the playable Rebecca Hawkins' portrait and Last Will background, as Shadi's opponent identity 143 does",
+      "fixed": true,
+      "reward_pack": "WC4-23"
+    },
+    {
+      "character": 146,
+      "name": "Anubis",
+      "tier": 3,
+      "deck": "opponent-146-tier-3",
+      "tier_decks": {
+        "3": "opponent-146-tier-3"
+      },
+      "sprite": "anubis.png",
+      "background": "character-backgrounds/31.jpg",
+      "theme": "A Sphinx deck: Pyramid of Light calls Andro Sphinx and Sphinx Teleia, Skill Drain lets them attack at once, and A Cat of Ill Omen digs out the Pyramid.",
+      "reward_themes": [
+        "Beast",
+        "Winged Beast",
+        "continuous",
+        "negation",
+        "summon",
+        "LIGHT"
+      ],
+      "source": "Player decklist (Araw, Discord \"Anubis copeium\", 2026-11-30; CPU deck review 2026-11-30; deck sim 2026-11-30: 83.0% T1 / 72.3% T2 / 46.9% T3, rated Tier 3), placed by the user as Anubis Tier 3, 2026-12-01; the playable Anubis' portrait and Guardian Sphinx background, as Shadi's opponent identity 143 does",
+      "fixed": true,
+      "reward_pack": "WC4-23"
     }
   ]
 }

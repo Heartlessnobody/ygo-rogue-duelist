@@ -132,6 +132,8 @@ export function deckStats(card,run,index,info){let c=modifiedCard(card,run,index
  else if(k==='approved_cracked_sword'){a+=300;d-=1000;}
 
  else if(k==='approved_ashen_nursery')a+=l<=3?700:l>=5?-700:0;
+ // Reckless Spear's -700 ATK on every monster you control (Discord Dec 1: the deck editor left it out).
+ else if(k==='approved_reckless_spear')a-=700;
 
  else if(k==='approved_giants_oath')a+=l>=5?800:l<=4?-300:0;
  else if(k==='approved_commoners_chain'){const v=t&16?300:t&32?-200:0;a+=v;d+=v;}

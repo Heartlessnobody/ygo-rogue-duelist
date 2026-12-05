@@ -47,7 +47,7 @@ run=g.new_run(0,random.Random(5));g.restock(run,random.Random(5))
 skipped={x['id'] for x in run['shop'] if x['kind']=='artifact'}
 g.restock(run,random.Random(6));assert all(run['relic_skips'].get(k)==2 for k in skipped),run['relic_skips']
 w=archetype_relics.offer_weights(list(skipped),run,shop=True)
-assert all(w[k][0]==archetype_relics.weight(k,run)*archetype_relics.RARITY.get(k,1)*archetype_relics.SKIPPED for k in skipped)
+assert all(w[k][0]==archetype_relics.weight(k,run)*archetype_relics.RARITY.get(k,1)*archetype_relics.SKIPPED for k in skipped if k not in archetype_relics.SHOP_RELICS) # shop relics (Dice Jar) have a flat weight, so which relics get stocked by the seed does not matter
 before={k for k,v in run['relic_skips'].items() if v==1}
 for x in run['shop']:x['sold']=True
 g.restock(run,random.Random(7));g.restock(run,random.Random(8))

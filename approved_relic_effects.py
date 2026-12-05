@@ -90,6 +90,32 @@ def effect(kind):
   # the hint tells finish_duel to carry this duel's summons over.
   out.append('do local n=RITUAL_SCAR_COUNT');atk('function() return 100*n-300 end')
   out.append(event('EVENT_SPSUMMON_SUCCESS','local g=eg:Filter(function(c) return c:IsControler(0) and c:IsSummonType(SUMMON_TYPE_RITUAL) end,nil) n=n+#g if #g>0 then --[[relic-hint]] end for c in g:Iter() do Duel.Hint(HINT_MESSAGE,c:GetControler(),1900000051) end'));out.append('end')
+ elif key=='heroic_union':
+  # Jaden Yuki's relic (custom build, 2026-12-05): any Elemental HEROs can be the Fusion Materials of an Elemental HERO Fusion
+  # Monster, as many as its recipe lists, whatever names or other conditions the recipe sets. Each of the Fusion Monster's own
+  # material effects gets the any-HERO recipe as an alternative; when the any-HERO recipe can be met it is the one that runs,
+  # so Polymerization, Miracle Fusion and the like all offer every HERO. The monster's own recipe still runs if it asks for
+  # something the any-HERO recipe cannot give. each_card: a Tag partner's Extra Deck is only reachable on their turn.
+  start,finish=each_card('fc','Duel.GetMatchingGroup(Card.IsType,0,LOCATION_EXTRA,0,nil,TYPE_FUSION)')
+  out.append('do '+start+'''
+  if fc:IsSetCard(0x3008) then
+   local mt=fc:GetMetatable()
+   local n=(mt and (mt.min_material_count or (mt.material and #mt.material))) or 2
+   local funs={}
+   for i=1,n do funs[i]=function(c) return c:IsSetCard(0x3008) end end
+   local cond=Fusion.ConditionMix(false,false,table.unpack(funs))
+   local oper=Fusion.OperationMix(false,false,table.unpack(funs))
+   for _,eff in ipairs({fc:GetCardEffect(EFFECT_FUSION_MATERIAL)}) do
+    local oc,oo=eff:GetCondition(),eff:GetOperation()
+    if oc and oo then
+     eff:SetCondition(function(e,g,gc,chkfnf,summonEff) return cond(e,g,gc,chkfnf,summonEff) or oc(e,g,gc,chkfnf,summonEff) end)
+     eff:SetOperation(function(e,tp,eg,ep,ev,re,r,rp,gc,chkfnf,summonEff)
+      if cond(e,eg,gc,chkfnf,summonEff) then return oper(e,tp,eg,ep,ev,re,r,rp,gc,chkfnf,summonEff) end
+      return oo(e,tp,eg,ep,ev,re,r,rp,gc,chkfnf,summonEff)
+     end)
+    end
+   end
+  end'''+finish+' end')
  elif key=='fusion_fever':
   atk(1000,'c:IsType(TYPE_FUSION)');out.append(stat('EFFECT_PIERCE',1,'c:IsType(TYPE_FUSION)'))
   for code in ('EFFECT_CANNOT_SUMMON','EFFECT_CANNOT_MSET'):out.append(f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode({code}) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) e:SetTarget(function(e,c) return c:GetTributeRequirement()>0 end) Duel.RegisterEffect(e,0) end')

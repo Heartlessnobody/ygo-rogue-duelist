@@ -1,6 +1,6 @@
 # Character unlocks and starting relics
 
-Yami Yugi and Seto Kaiba are available immediately. The other 34 characters split 17/17.
+Yami Yugi, Seto Kaiba and (custom build) Jaden Yuki are available immediately. The other 34 characters split 17/17.
 Paradox Brothers require six Level 5+ monsters; "6 or 7" is the displayed joke.
 
 | Character | Unlock | Starting relic |
@@ -41,3 +41,4 @@ Paradox Brothers require six Level 5+ monsters; "6 or 7" is the displayed joke.
 | Ryou Bakura | Win a duel with only Normal Monsters in your Main Deck (no Spells or Traps) | Blank Relic |
 | Copycat | Beat the World Champion | Echo Glass |
 | Dueling Engine | Buy a starter or structure deck from the shop | Broke Man's Rulebook |
+| Jaden Yuki | Available immediately (custom build) | Heroic Union |

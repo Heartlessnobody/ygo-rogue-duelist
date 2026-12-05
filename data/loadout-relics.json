@@ -71,5 +71,6 @@
  "37:0": ["magic_mirror", "mage", "light", "deck_spyglass", "eye"],
  "37:1": ["carbon_copy", "booster_shelf", "prospector_lens", "dna_rewrite", "dice_jar"],
  "38:0": ["satchel", "deck_spyglass", "urn", "interest", "bargain"],
- "38:1": ["deck_thinning", "satchel", "razor", "deck_spyglass", "urn"]
+ "38:1": ["deck_thinning", "satchel", "razor", "deck_spyglass", "urn"],
+ "151:0": ["heroic_union", "fusion_chamber", "fusion_insignia", "fusion_time", "soul_fusion"]
 }

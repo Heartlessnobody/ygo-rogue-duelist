@@ -193,5 +193,10 @@
     "character": "Dueling Engine",
     "card": "Jinzo",
     "card_id": 77585513
+  },
+  "151": {
+    "character": "Jaden Yuki",
+    "card": "Elemental HERO Flame Wingman",
+    "card_id": 35809262
   }
 }

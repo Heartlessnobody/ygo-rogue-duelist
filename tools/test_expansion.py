@@ -7,7 +7,7 @@ base=ROOT/'temp'/('tests-'+uuid.uuid4().hex);base.mkdir();storage.ROOT=base
 g.SAVE=base/'run.json';g.RUNTIME=base/'runtime';g.RUNTIME.mkdir()
 p=storage.profile();p['unlocked']=list(range(len(CHARACTERS)));storage.write(base/'profile.json',p)
 assert len(ARTIFACTS)>=36
-assert len(PLAYABLE_IDS)==36
+assert len(PLAYABLE_IDS)==37 # 36 original duelists plus Jaden Yuki (custom build)
 assert all(c.get('copycat') or c.get('random_packs') or c.get('engine_deck') or c['pack'] in PACK_BY_ID for c in CHARACTERS)
 for i in PLAYABLE_IDS:
  c=CHARACTERS[i]
@@ -18,7 +18,8 @@ for i in PLAYABLE_IDS:
 for pack in PACKS:
  # The card era was extended to May 29, 2005 in v0.1.61 (docs/CONTENT-EXPANSION-2005.md). Character
  # draft packs and merged collections (e.g. JP-LEC) carry no release date.
- assert (pack.get('date') or '')<='2005-05-29' and (pack.get('date') or pack['id'].startswith(('DRAFT-','CUSTOM-')) or pack['id'] in PACK_ALIASES.values()),pack['id']
+ # Custom build: Elemental Energy (2005-11-16) is the one booster released after the cutoff.
+ assert (pack.get('date') or '')<=('2005-11-16' if pack['id']=='EN-EEN' else '2005-05-29') and (pack.get('date') or pack['id'].startswith(('DRAFT-','CUSTOM-')) or pack['id'] in PACK_ALIASES.values()),pack['id']
  assert all(cid in g.BY_ID for cid in pack['common']+pack['rare'])
 for opponent in GAME_DECKS:
  for rd in [0,3,7,11]:

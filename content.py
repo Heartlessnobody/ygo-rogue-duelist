@@ -304,6 +304,9 @@ for i,character in enumerate(CHARACTERS):character['starting_relic']=STARTING_RE
 # Reload in-place so modules that imported these dictionaries see edits immediately.
 _tuning_path=Path(__file__).parent/'data/tuning.json'
 _tuning_stamp=None
+# Jaden Yuki's relic (custom build, 2026-12-05). Registered last so every existing relic keeps its place in ART_INFO, which
+# numbers the relic hints and the relic feedback list. The Lua is approved_relic_effects.py ('heroic_union').
+artifact('heroic_union','Heroic Union',150,'Elemental HERO Fusion Monsters can be Fusion Summoned using any Elemental HERO monsters as Fusion Material, as many as the Fusion Monster lists. Its other Fusion Material requirements are ignored.','Polymerization','approved_heroic_union',0,'offense')
 _BASE_ARTIFACTS=ARTIFACTS.copy()
 _BASE_INFO={k:dict(v) for k,v in ART_INFO.items()}
 def reload_tuning(force=False):
@@ -383,5 +386,15 @@ for _id in sorted(set(TIER_EXCLUSIVE_OPPONENTS)|set(UC_OPPONENTS)):
  else:
   _row=UC_OPPONENTS[_id];_avatar=CHARACTERS[_row['character']]
   CHARACTERS.append(dict(_avatar,name=_row['name'],opponent_only=True,ultimate_collector=True,avatar_character=_row['character']))
+
+# Jaden Yuki (custom build, 2026-12-05). Appended after every opponent identity so no existing character or opponent ID moves.
+# Playable from the start like Yami Yugi and Seto Kaiba: ALWAYS_UNLOCKED is what new and existing profiles are given.
+JADEN_YUKI=len(CHARACTERS)
+CHARACTERS.append(dict(name='Jaden Yuki',pack='DRAFT-JADEN-YUKI',sprite='jaden.png',race='Warrior',
+ cards=['Elemental HERO Avian','Elemental HERO Burstinatrix','Elemental HERO Clayman','Elemental HERO Sparkman','Polymerization','Winged Kuriboh'],
+ type=2,bonus='Shared rewards: summons, damage, powerful monsters and more.',color='#e5c58a',attribute='LIGHT',theme='Warrior / LIGHT',
+ starting_relic='heroic_union',starting_packs=['DRAFT-JADEN-YUKI','DRAFT-JADEN-YUKI','EN-EEN','EN-EEN']))
+PLAYABLE_IDS.append(JADEN_YUKI)
+ALWAYS_UNLOCKED=[0,1,JADEN_YUKI]
 
 normalize_pack_references(CHARACTERS)

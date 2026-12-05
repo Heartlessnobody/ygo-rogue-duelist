@@ -638,8 +638,8 @@ def install(g):
   if not had_variant and str(run['character']) in character_variants.VARIANTS and run['stage']=='complete' and (character_variants.unlocked(p,run['character']) or (run.get('challenge_level')==-1 and not run.get('secret_challenge') and run.get('round',0)>=9)):run['variant_unlocked']=True
   import character_progression
   character_progression.observe(p,run)
-  unlocked=set(p['unlocked'])|{0,1}
-  for i in PLAYABLE_IDS[2:]:
+  unlocked=set(p['unlocked'])|set(ALWAYS_UNLOCKED)
+  for i in [i for i in PLAYABLE_IDS[2:] if i not in ALWAYS_UNLOCKED]:
    metric,target=unlock_rule(i)
    value=(int(metric.split(':')[1]) in p['won_as']) if metric.startswith('won_as:') else p.get(metric,0)
    if value>=target:unlocked.add(i)
@@ -652,10 +652,11 @@ def install(g):
   p.setdefault('achievement_notices',[]).extend(notices)
   storage.write(storage.ROOT/'profile.json',p)
  def unlock_rule(i):
+  if i in ALWAYS_UNLOCKED:return 'always_unlocked',0
   rule=PROGRESSION['unlocks'][str(i)]
   return rule['metric'],rule['target']
  def unlock_text(i):
-  if i in (0,1):return 'Available from the beginning'
+  if i in ALWAYS_UNLOCKED:return 'Available from the beginning'
   return PROGRESSION['unlocks'][str(i)]['description']
  def finish_duel(run,result,rng=random):
   if result.get('protocol')!=1 or not run.get('duel') or result.get('id')!=run['duel']['id']:raise ValueError('Duel result does not belong to this run.')

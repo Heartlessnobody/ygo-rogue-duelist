@@ -27,9 +27,9 @@ assert M('Mirror Force','staple_trap') and M('Pot of Greed','staple_spell') and 
 assert M('Armed Dragon LV5','lv') and M('Level Up!','lv') and M('Zaborg the Thunder Monarch','tribute') and not M('Scapegoat','tribute')
 assert M('Royal Magical Library','spell_counter') and M('Scapegoat','token') and M('Sangan','search')
 assert M('Blue-Eyes White Dragon','blueeyes') and M('Armed Ninja','ninja') and M('Chaos Sorcerer','chaos') and M('Ojama Yellow','ojama')
-# Hand return and Discard are a little narrower.
+# Hand return and Discard are a little narrower. (Discard's upper bound is 115: Elemental Energy's Dark World cards add discard effects.)
 assert not M('Asura Priest','bounce') and M('Compulsory Evacuation Device','bounce') and 50<=size['bounce']<=58
-assert not M('Magic Jammer','discard') and M('Delinquent Duo','discard') and 90<=size['discard']<=101
+assert not M('Magic Jammer','discard') and M('Delinquent Duo','discard') and 90<=size['discard']<=115
 # Shelf weights: Type/Attribute support x1.5, weak Normal Monsters x0.5 except in Normal Monsters.
 assert s.focus_weight(N['Umi'],'Fish')==s.SUPPORT_WEIGHT and s.focus_weight(N['Umi'],'WATER')==s.SUPPORT_WEIGHT
 weak=next(c for c in themed if s.weak_normal(c) and c['race']=='Fish' and not s.supports(c,'Fish'))

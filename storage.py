@@ -35,6 +35,9 @@ def profile():
  p=read(ROOT/'profile.json',{})
  if not isinstance(p,dict): p={}
  for k,v in {'unlocked':[0,1],'wins':0,'runs':0,'victories':0,'won_as':[],'max_gold':0,'max_bought':0,'max_artifacts':0,'decks_bought':0}.items():p.setdefault(k,v)
+ # Duelists available from the start (content.ALWAYS_UNLOCKED), including ones added after an older profile was made.
+ import content
+ p['unlocked']=sorted(set(p['unlocked'])|set(content.ALWAYS_UNLOCKED))
  import challenge_levels
  challenge_levels.sync_engine_unlock(p)
  if 'achievement_notices' in p:p['achievement_notices']=[n for n in p['achievement_notices'] if not str(n.get('id','')).startswith(('card:','pack:'))]
@@ -134,7 +137,8 @@ migrate_previous_install()
 
 def reset_progress():
  """Called only after the settings screen's two explicit confirmations."""
- fresh={'unlocked':[0,1],'wins':0,'runs':0,'victories':0,'won_as':[],'max_gold':0,'max_bought':0,'max_artifacts':0}
+ import content
+ fresh={'unlocked':list(content.ALWAYS_UNLOCKED),'wins':0,'runs':0,'victories':0,'won_as':[],'max_gold':0,'max_bought':0,'max_artifacts':0}
  # Replace both current state and recovery backup so recovery cannot restore it.
  for name,value in [('profile.json',fresh),('registered-cards.json',{'cards':[]}),('run.json',None),('run-2.json',None),('run-3.json',None),('run-slots.json',{'active':1})]:
   write(ROOT/name,value)

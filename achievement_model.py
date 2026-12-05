@@ -1,5 +1,5 @@
 import campaign as game,storage,unlocks
-from content import CHARACTERS,PLAYABLE_IDS
+from content import CHARACTERS,PLAYABLE_IDS,ALWAYS_UNLOCKED
 
 SHADOW_BETTING='feature:shadow-betting'
 
@@ -14,7 +14,7 @@ def opening_duel_loss(run,won):
 
 def entries(profile=None):
  p=profile or storage.profile();rows=[]
- for i in PLAYABLE_IDS[2:]:
+ for i in [i for i in PLAYABLE_IDS[2:] if i not in ALWAYS_UNLOCKED]:
   metric,target=game.unlock_rule(i)
   value=int(int(metric.split(':')[1]) in p['won_as']) if metric.startswith('won_as:') else p.get(metric,0)
   if 'character:'+str(i) in p.get('synced_achievements',[]):value=max(value,target)

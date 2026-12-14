@@ -59,7 +59,7 @@ def duel_setup(value):
  run=draft_relics._base(value['characters'][0]);run.update(artifacts=sides[0][0],mirror_copy=sides[0][1],first_player=first)
  ai=passives.ai_modifiers(run)
  rival=[a for a in sides[1][0] if a!='magic_mirror']+([sides[1][1]] if sides[1][1] else [])
- ai['statRelics'][1]=[dict(content.ART_INFO[key],key=key) for key in rival]
+ ai['statRelics'][1]=[passives.ai_relic(key) for key in rival]
  ai['activeRelics'][1]=rival
  ai['firstPlayer']=first
  body=AI_LINE.sub('',setup['passives']).replace('-- SHADOW_RUN_RNG 2\n','',1).replace('-- SHADOW_RUN_RNG 2','',1)

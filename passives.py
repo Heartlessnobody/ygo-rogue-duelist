@@ -7,7 +7,29 @@ def _copycat_stats(run):
  # as Magic Mirror's copy (CPU sees the new relics, Dec 12).
  copy=run.get('mirror_copy');arts=run.get('artifacts',[])
  if 'copycat_mirror' not in arts or 'magic_mirror' in arts or copy not in ART_INFO or copy in ('magic_mirror','copycat_mirror'):return []
- return [dict(ART_INFO[copy],key='copycat_mirror')]
+ return [ai_relic('copycat_mirror',copy)]
+def ai_relic(key, source=None):
+ """Public semantics for the CPU. Include declarative rules, never executable mod code."""
+ from content import ARTIFACTS
+ source=source or key
+ row=dict(ART_INFO.get(source,{}),key=key)
+ if source in ARTIFACTS:row['rulesText']=ARTIFACTS[source][2]
+ import sys
+ blocks=getattr(sys.modules.get('mod_hooks'),'RELIC_BLOCKS',{}).get(source,[])
+ if blocks:
+  import mod_relic_blocks
+  def public(b):
+   item={k:b[k] for k in ('k','n','monster','side') if k in b}
+   m=item.get('monster','')
+   if m.startswith('set:'):item['setCode']=mod_relic_blocks.archetypes().get(m[4:],0)
+   return item
+  row['rules']=[]
+  for effect in mod_relic_blocks.normalize(blocks):
+   when=public(effect['when'])
+   row['rules'].append(dict(when,when=when.pop('k'),conditions=[public(b) for b in effect.get('if',[])],actions=[public(b) for b in effect['do']]))
+ return row
+
+
 def ai_modifiers(run):
  from approved_relics import duel_run
  run=duel_run(run)
@@ -18,7 +40,7 @@ def ai_modifiers(run):
  from approved_relics import mirror_view
  rivals=([enemy] if enemy else [])+mirror_view(run)['artifacts']
  # nameChanges: Name Changer's archetypes per side, for the client's stat forecasts (flag Dec 7, a9b1a82b74).
- return {'relicFeedback':list(ART_INFO),'ritualScar':run.get('ritual_scar_count',0),'expertOpponent':bool(run.get('encore_active') or run.get('secret_challenge')),'firstPlayer':run.get('first_player',0),'statRelics':[[dict(info,key=key) for key in run.get('artifacts',[]) for info in [ART_INFO.get(run.get('mirror_copy') if key=='magic_mirror' else key,{})]]+_copycat_stats(run),[dict(ART_INFO[key],key=key) for key in rivals]],'activeRelics':[run.get('artifacts',[])+([run['mirror_copy']] if run.get('mirror_copy') else []),rivals],'activeCurses':list(run.get('curses',[])),'nameChanges':[[int(x) for x in run.get('name_changes',[])[:run.get('artifacts',[]).count('name_changer')]],[]],'challengeLevel':run.get('challenge_level',0),'spellTrapZones':3 if has(run,'cursed_narrow_gate') else 5,'enemyAttack':(300 if has(run,'cursed_champions_burden') and __import__('run_timeline').is_boss(run) else 0)+int(run.get('loop',0))*LOOP['attack']+(200*(2 if run.get('challenge_level',0)>=2 else 1)*run.get('curses',[]).count('enemy_power'))}
+ return {'relicFeedback':list(ART_INFO),'ritualScar':run.get('ritual_scar_count',0),'expertOpponent':bool(run.get('encore_active') or run.get('secret_challenge')),'firstPlayer':run.get('first_player',0),'statRelics':[[ai_relic(key,run.get('mirror_copy') if key=='magic_mirror' else key) for key in run.get('artifacts',[])]+_copycat_stats(run),[ai_relic(key) for key in rivals]],'activeRelics':[run.get('artifacts',[])+([run['mirror_copy']] if run.get('mirror_copy') else []),rivals],'activeCurses':list(run.get('curses',[])),'nameChanges':[[int(x) for x in run.get('name_changes',[])[:run.get('artifacts',[]).count('name_changer')]],[]],'challengeLevel':run.get('challenge_level',0),'spellTrapZones':3 if has(run,'cursed_narrow_gate') else 5,'enemyAttack':(300 if has(run,'cursed_champions_burden') and __import__('run_timeline').is_boss(run) else 0)+int(run.get('loop',0))*LOOP['attack']+(200*(2 if run.get('challenge_level',0)>=2 else 1)*run.get('curses',[]).count('enemy_power'))}
 
 def script(run,telemetry=True):
  from approved_relics import duel_run

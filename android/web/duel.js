@@ -1,3 +1,4 @@
+import {advancedFor} from './ai-settings.js';
 import {observeShield,sequenceEffects,damagePriority,battleShield} from './rogue-policy.js';
 import {rankedDecision} from './cpu-ranking.js';
 import {tributeSelection} from './cpu-card-plans.js';
@@ -6,7 +7,7 @@ import {forcedSourceCode,battleLockState} from './prompt-sources.js';
 import {dnaSurgeryRace} from './dna-surgery-policy.js';
 import {warlordsKeep} from './warlords-policy.js';
 import {effectMessageCue,effectChoiceCue} from './effect-feedback.js';
-import {planBattle} from './battle-planner.js';
+import {planBattle,planAdvancedBattle} from './battle-planner.js';
 import {FieldKnowledge} from './field-knowledge.js';
 import {smartContext,exodiaPieces,egyptianGods,preferredSelectionCount,swapParity,diceJarOdds} from './smart_policy.js';
 import {DuelEngine,M,R,I,B,L,P} from './engine.js';
@@ -570,7 +571,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   this.decisionViewer=m?.player;m=this.promptView(m);
   try{
    let r=this.chooseDecision(m);
-   if(m?.type===M.SELECT_IDLECMD&&r)r=sequenceEffects(this,m,r,I,L,()=>smartContext(this,m.player,L,m));
+   if(m?.type===M.SELECT_IDLECMD&&r&&advancedFor(this,m.player))r=sequenceEffects(this,m,r,I,L,()=>smartContext(this,m.player,L,m));
    // Nuvia the Wicked and Boar Soldier destroy themselves when Normal Summoned; they can still be Set (behaviour flag 2026-11-06).
    // Except Boar Soldier summoned on purpose to turn on Last Will (cpu-combos boarWillLine, 2026-11-28).
    if(m?.type===M.SELECT_IDLECMD&&r?.action===I.SELECT_SUMMON&&this.destroyedOnNormalSummon(m.summons[r.index])&&smartContext(this,m.player,L,m).comboChoice(()=>true)?.id!=='boar-will'){
@@ -655,7 +656,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   this.fieldKnowledge.observe(m.player,(p,l)=>this.query(p,l),L);
   const p=m.player,own=this.query(p,L.MZONE).filter(Boolean),enemy=this.query(1-p,L.MZONE).filter(Boolean);
   const stat=c=>this.data[c.code]||{},live=c=>c.location===L.MZONE?this.query(c.controller??p,L.MZONE)[c.sequence]:null,swapOriginalStats=side=>swapParity(this.aiModifiers,side),atk=c=>{const current=live(c);if(current?.attack!==undefined)return current.attack;const value=c.attack??stat(c).attack??0;return (stat(c).type&1)&&c.location!==L.MZONE&&swapOriginalStats(c.controller??p)?(c.defense??stat(c).defense??value):value},def=c=>{const current=live(c);if(current?.defense!==undefined)return current.defense;const value=c.defense??stat(c).defense??0;return (stat(c).type&1)&&c.location!==L.MZONE&&swapOriginalStats(c.controller??p)?(c.attack??stat(c).attack??value):value};
-  const smart=smartContext(this,p,L,m);
+  const advanced=advancedFor(this,p),smart=smartContext(this,p,L,m);
   // Gambler of Legend's 1 head: destroy our cheapest card (smart.ownLossPick), before the generic selection below.
   if(m.type===M.SELECT_CARD&&this.name(this.resolvingChain)==='Gambler of Legend'&&m.selects.length&&m.selects.every(c=>c.controller===p&&(c.location===L.MZONE||c.location===L.SZONE))){const source=this.activeChain?.find(l=>l.code===this.resolvingChain&&(l.controller??l.player)===p);return {type:R.SELECT_CARD,indicies:[smart.ownLossPick(m.selects.map(c=>({...c,...(this.query(p,c.location)[c.sequence]||{})})),source)]}}
   const visible=c=>!!(c.position&5),strength=c=>visible(c)?(c.position&1?atk(c):def(c)):smart.hiddenDefense(c);
@@ -791,7 +792,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    return {type:R.SELECT_UNSELECT_CARD,index:choices[0].i};
   }
   // Choose among the legal Fusion materials supplied by the engine.
-  if(m.type===M.SELECT_UNSELECT_CARD&&this.selectionHint===511){
+  if(advanced&&m.type===M.SELECT_UNSELECT_CARD&&this.selectionHint===511){
    if(m.can_finish)return {type:R.SELECT_UNSELECT_CARD,index:null};
    const materials=m.select_cards.map((c,i)=>({i,cost:smart.materialCost(live(c)||c)}));
    if(materials.length)return {type:R.SELECT_UNSELECT_CARD,index:materials.sort((a,b)=>a.cost-b.cost)[0].i};
@@ -799,8 +800,9 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   // Equal positive ATK destroys both Attack Position monsters unless protected.
   const tradeTarget=(power,t,attacker=null)=>power>0&&visible(t)&&(t.position&1)&&!(stat(t).type&0x4000)&&
    power===(attacker?smart.combatPower(t,attacker):atk(t))&&!this.battleProtected?.[1-p]&&
-   (!smart.effectsEnabled(t.controller)||t.is_disabled||!smart.battleProof(t,attacker))&&
-   !smart.attackBackfires(attacker,t)&&!smart.attackLocked(t);
+   !smart.attackLocked(t)&&(advanced?
+    (!smart.effectsEnabled(t.controller)||t.is_disabled||!smart.battleProof(t,attacker))&&!smart.attackBackfires(attacker,t):
+    !smart.battleProof(t,attacker));
   const idle=(action,index=null)=>({type:R.SELECT_IDLECMD,action,index});
   if(m.type===M.SELECT_IDLECMD){
    const usefulAttacker=c=>!smart.attackBlocked(c,p,true)&&smart.projectedAttack(c)>0&&(!enemy.length||enemy[theyPickTargets?'every':'some'](t=>{const power=smart.projectedAttack(c),damage=smart.damageAgainst(t,visible(t)&&(t.position&1)?Math.max(0,power-strength(t)):smart.pierce(c)?Math.max(0,power-strength(t)):0);return power>strength(t)&&smart.attackScore(c,t,{dmg:damage})>-99999})||smart.clearedLane(c));
@@ -900,8 +902,8 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    });
    if(cyberJarFlip>=0)return idle(I.SELECT_POS_CHANGE,cyberJarFlip);
    const specialValue=c=>atk(c)+smart.summonBonus(c)*15;
-   const specialCandidates=ranked(m.special_summons).filter(x=>smart.specialOk(x.c)!==false)
-    .sort((a,b)=>specialValue(b.c)-specialValue(a.c));
+   const specialCandidates=ranked(m.special_summons).filter(x=>smart.specialOk(x.c)!==false);
+   if(advanced)specialCandidates.sort((a,b)=>specialValue(b.c)-specialValue(a.c));
    // Megarock Dragon's printed database ATK is a placeholder; compare its
    // graveyard-scaled value before allowing a lower-power special summon to
    // take priority just because the raw card data sorts it last.
@@ -992,11 +994,11 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   // An attacker whose best target cannot be attacked (The Legendary Fisherman under Umi) still attacks directly when the
   // engine offers it (云洛, Discord 2026-11-26: it went to Main Phase 2 instead).
   if(m.type===M.SELECT_BATTLECMD){const expert=!!this.aiModifiers?.expertOpponent,lethalReach=m.attacks.length>1&&smart.battleDamage(own.reduce((n,c)=>n+Math.max(0,atk(c))*(smart.attacksAll(c)?Math.max(1,enemy.length):smart.swings(c)),0))>=this.lp[1-p];
-   const shield=p===1&&battleShield(this,1-p);
-   const pressure=p===1&&!theyPickTargets&&m.attacks.length>0&&damagePriority(this,p,L,smart);
-   if(p===1&&(expert||lethalReach||pressure||shield)&&!theyPickTargets){
-    const plan=planBattle(this,p,L,m,smart,{pressure,shield});
-    const boost=plan&&!plan.lethal&&!expert&&(m.chains||[]).some(c=>smart.activation(c,true)>0);
+   const shield=advanced&&battleShield(this,1-p);
+   const pressure=advanced&&!theyPickTargets&&m.attacks.length>0&&damagePriority(this,p,L,smart);
+   if((advanced||p===1)&&(expert||lethalReach||pressure||shield)&&!theyPickTargets){
+    const plan=advanced?planAdvancedBattle(this,p,L,m,smart,{pressure,shield}):planBattle(this,p,L,m,smart);
+    const boost=advanced&&plan&&!plan.lethal&&!expert&&(m.chains||[]).some(c=>smart.activation(c,true)>0);
     if(plan&&!boost&&(expert||plan.lethal||((pressure||shield)&&plan.damage>0))&&!this.attackWasCancelled(p,m.attacks[plan.index])){this.expertTarget={...plan,turn:this.turn};return {type:R.SELECT_BATTLECMD,action:B.SELECT_BATTLE,index:plan.index}}}if((m.to_m2||m.to_ep)&&this.battleProtected?.[1-p]&&!enemy.some(t=>!visible(t)))return {type:R.SELECT_BATTLECMD,action:m.to_m2?B.TO_M2:B.TO_EP,index:null};const boosts=(m.chains||[]).map((c,index)=>({index,score:smart.activation(c,true)})).filter(x=>x.score!==null&&x.score>=0).sort((a,b)=>b.score-a.score);if(boosts.length)return {type:R.SELECT_BATTLECMD,action:B.SELECT_CHAIN,index:boosts[0].index};if(!theyPickTargets){const ready=m.attacks.map(c=>own.find(x=>x.sequence===c.sequence)).filter(Boolean),line=smart.battleLine(ready),index=line?m.attacks.findIndex(c=>c.sequence===line.card.sequence):-1;if(index>=0&&!this.attackWasCancelled(p,m.attacks[index])){this.expertTarget={attacker:line.card.sequence,target:line.target.sequence,turn:this.turn};return {type:R.SELECT_BATTLECMD,action:B.SELECT_BATTLE,index}}}let best=null;const oppDeck=this.query(1-p,L.DECK).length;for(let i=0;i<m.attacks.length;i++){const c=m.attacks[i];if((m.to_m2||m.to_ep)&&this.attackWasCancelled(p,c))continue;const a=own.find(x=>x.sequence===c.sequence)||this.query(p,L.MZONE)[c.sequence],power=smart.combatPower(a||c),an=a||c,nm=this.name(an.code);const direct=!this.battleProtected?.[1-p]&&(c.can_direct||!enemy.length);if(!smart.attackAllowed(an,direct))continue;/* flag/Discord Nov 30b (flag 06172016): a 0-ATK monster's direct attack deals nothing and only uses up its position change (Ojama Yellow stayed in Attack Position and took 1,500 for lethal); skip it unless the card does something when it attacks. */if(direct&&power<=0&&!/(declares an attack|this card attacks|attacks directly|when this card is attacking)/i.test(desc(an)))continue;const noPoke=(nm==='Goblin Attack Force'||nm==='Panther Warrior');let score=direct?smart.battleDamage(power)+(smart.battleDamage(power)>=this.lp[1-p]?100000000:0):-Infinity;let bt=null,bd=0,cands=[];if(direct)bd=smart.battleDamage(power);for(const t of enemy){if(this.battleProtected?.[1-p]&&visible(t))continue;const v=strength(t);if(!(power>v))continue;const atkPos=visible(t)&&(t.position&1);const over=atkPos?power-v:0;const edef=visible(t)?(t.defense??this.data[t.code]?.defense??0):v;const dmg=smart.damageAgainst(t,atkPos?over:((!atkPos&&smart.pierce(an))?Math.max(0,power-edef):0));if(dmg<=0&&noPoke)continue;const cand=2000+v+(atkPos?dmg:0)+(visible(t)&&dmg>0&&dmg>=this.lp[1-p]?100000000:0);cands.push({cand,t,dmg});if(cand>score){score=cand;bt=t;bd=dmg;}}if(theyPickTargets&&!direct){const open=enemy.filter(t=>!(this.battleProtected?.[1-p]&&visible(t)));if(cands.length<open.length||cands.some(x=>smart.attackScore(an,x.t,{dmg:x.dmg,deckOut:oppDeck<=2})<=-99999))continue;const worst=cands.reduce((w,x)=>x.cand<w.cand?x:w);score=worst.cand;bt=worst.t;bd=worst.dmg;}let fb=false;if(score===-Infinity&&(nm==='Goblin Attack Force'||nm==='Panther Warrior')){for(const t of enemy){if(this.battleProtected?.[1-p]&&visible(t))continue;const v2=strength(t);if(power>v2){const cand=2000+v2;if(cand>score){score=cand;bt=t;bd=0;fb=true;}}}}if(score>-Infinity){let adj=smart.attackScore(an,bt,{dmg:bd,deckOut:oppDeck<=2});if(adj<=-99999){cands.sort((a,b)=>b.cand-a.cand);let fixed=false;for(const q of cands){if(q.t===bt)continue;const a2=smart.attackScore(an,q.t,{dmg:q.dmg,deckOut:oppDeck<=2});if(a2<=-99999)continue;bt=q.t;bd=q.dmg;score=q.cand;adj=a2;fixed=true;break;}if(!fixed){if(!direct)continue;bt=null;bd=smart.battleDamage(power);score=bd+(bd>=this.lp[1-p]?100000000:0);adj=smart.attackScore(an,null,{dmg:bd,deckOut:oppDeck<=2});if(adj<=-99999)continue;}}score+=adj;const _pw=power,_bw=best?best.power:0;
     if(!best||score>best.score||(score===best.score&&((_pw>=1400)?(_bw<1400||_pw<_bw):(_bw<1400&&_pw>_bw))))best={score,i,power:_pw};}}
    // Only trade after exhausting every existing winning/direct attack option.

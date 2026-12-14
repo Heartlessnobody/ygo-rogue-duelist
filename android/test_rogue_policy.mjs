@@ -10,7 +10,8 @@ const d=await new MobileDuel(cards).init([load('engine-data'),load('scripts')]);
 const scripts=JSON.parse(execFileSync(process.argv[2]||'python',['-B','-c',
  "import json,passives; print(json.dumps({k:passives.script(dict(artifacts=[k] if k else [],curses=[],round=0,opponent=0)) for k in ['', 'solemn_relic','straw_doll','fire_extinguisher','royal_guard'] if not k or k in passives.ART_INFO}))"]));
 const dragon='Blue-Eyes White Dragon',weak='Kuriboh',mid='Battle Ox';
-function play({relic='',hand=[],enemy=[],own=[],lp=8000,target=8000}){
+function play({advancedAI=[false,true],relic='',hand=[],enemy=[],own=[],lp=8000,target=8000}){
+ d.advancedAI=advancedAI;
  const main=[[],[]],setup=[];
  for(const [p,zone,list] of [[0,'field',enemy],[1,'field',own],[1,'hand',hand]]){
   for(const name of list){
@@ -50,6 +51,11 @@ for(const relic of ['solemn_relic','royal_guard']){
  const x=play({...test,relic});
  assert.deepEqual(x.activations.slice(0,2),['Red Medicine','Raigeki']);
  assert.equal(x.spent,true);
+}
+// Only the acting seat opts in, even when both seats share an engine.
+for(const advancedAI of [[],[true,false]]){
+ const x=play({...test,relic:'solemn_relic',advancedAI});
+ assert.equal(x.activations[0],'Raigeki');
 }
 const normal=play(test);
 assert.equal(normal.activations[0],'Raigeki');assert.equal(normal.spent,false);

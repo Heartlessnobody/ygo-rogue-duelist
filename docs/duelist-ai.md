@@ -1,6 +1,14 @@
 # Duelist AI for Rogue Duelist 0.2.61
 
-This branch starts at [Thronior/main, 72dad293](https://github.com/Thronior/ygo-rogue-duelist/commit/72dad2936c42436d08a8a4bcbaca0cc8d24ab12f). It changes the shared CPU decision process. The card pool, decks, relic effects, save format and mod loader are unchanged. No mod or additional database is required.
+This branch starts at [Thronior/main, 72dad293](https://github.com/Thronior/ygo-rogue-duelist/commit/72dad2936c42436d08a8a4bcbaca0cc8d24ab12f). It changes the shared CPU decision process. The card pool, decks, relic effects and mod loader are unchanged. No mod or additional database is required.
+
+## Choosing a CPU policy
+
+Advanced AI is off by default. On the New Run character screen, enable it for the selected duelist’s opponents. The run stores the choice across saves and restarts. Older runs use standard AI.
+
+In Watch CPU Duel, select a CPU tab and use the switch beside the deck controls. Each seat keeps its own choice, independent of deck tier. In Free Duels the switch appears only for CPU seats, including the partner and both opponents in Tag Duel. For tournaments, set the switch in the slot picker before choosing the entrant. The choice follows that entrant through watched and skipped matches.
+
+## What changes with Advanced AI on
 
 | Decision | Upstream behaviour | Changes in this branch |
 | --- | --- | --- |
@@ -22,6 +30,7 @@ From the repository root with the normal web build dependencies and pinned submo
 
 ```sh
 python tools/build_android.py --sync-only
+node android/test_ai_seats.mjs
 node android/test_effect_model.mjs python
 node android/test_rogue_policy.mjs python
 node android/test_battle_trades.mjs
@@ -29,4 +38,4 @@ node android/test_attack_safety.mjs
 node android/test_flags_dec13_cpu.mjs
 ```
 
-The first two tests cover unfamiliar IDs, effect selection, conditional relics, negate bait, damage shields and winning lines. Replay checks in upstream suites require their separate local fixtures. A completed simulation checks stability and does not establish a win-rate improvement.
+The first three tests cover seat settings, tag rotation, unfamiliar IDs, effect selection, conditional relics, negate bait, damage shields and winning lines. Replay checks in upstream suites require their separate local fixtures. A completed simulation checks stability and does not establish a win-rate improvement.

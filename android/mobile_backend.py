@@ -226,6 +226,7 @@ def dispatch(raw):
   easy=bool(value.get('easy'))
   # A mod mode (modes.json, mod_modes.py): value['mode'] is its id ("easy" is Easy).
   candidate=g.new_run(int(value['character']),level=int(value.get('level',0)),variant=int(value.get('variant',0)),easy=easy,mode=value.get('mode') or None);candidate['_save_slot']=slot
+  if value.get('advancedAI') is True:candidate['advanced_ai']=True
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate
@@ -237,6 +238,7 @@ def dispatch(raw):
   if not restartable(run):raise ValueError('The run can only be restarted before the end of its first duel.')
   slot=storage.active_slot()
   candidate=g.new_run(int(run['character']),level=int(run.get('challenge_level',0)),variant=int(run.get('variant',0)),easy=bool(run.get('easy')),mode=run.get('mode'));candidate['_save_slot']=slot
+  if run.get('advanced_ai') is True:candidate['advanced_ai']=True
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate

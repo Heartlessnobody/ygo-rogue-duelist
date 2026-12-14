@@ -38,6 +38,7 @@ export class SandboxSetup extends CPUViewer{
  get playerMode(){return true}
  get tournamentKey(){return FREE_SETTINGS_KEY}
  get text(){return this.tag?{title:'Free Duel',subtitle:'You and a CPU partner against two CPU opponents. Nothing here changes your progress.',footer:'8,000 LP per team · Nothing is saved',start:'Duel',testLabel:false,ownDeck:'Saved deck'}:{title:'Free Duel',subtitle:'Build any deck and duel any opponent. Nothing here changes your progress.',footer:'8,000 LP each · Nothing is saved',start:'Duel',testLabel:false,ownDeck:'Saved deck'}}
+ cpuSeat(side){return side!==0}
  seatLabel(p){return this.tag?['You','Opponent 1','Partner','Opponent 2'][p]:p===1?'Opponent':'You'}
  // Tag Duel (user, 2026-12-09): a switch beside Exit and Deck editor makes the Free Duel a Tag Duel (you and a CPU
  // partner against two CPU opponents, free-tag-duel.js). Random picks the opponent, and in a Tag Duel the partner and
@@ -56,7 +57,7 @@ export class SandboxSetup extends CPUViewer{
   super.setup();this.remember();
  }
  restore(v){
-  if(!v||typeof v!=='object')return;const allowed=new Set(this.allowed());this.tag=v.tag===true;
+  if(!v||typeof v!=='object')return;const allowed=new Set(this.allowed());this.tag=v.tag===true;this.advancedAI=this.advancedAI.map((_,p)=>p!==0&&v.advancedAI?.[p]===true);
   for(const p of [0,1,2,3]){
    const id=Number(v.characters?.[p]),tier=Number(v.tiers?.[p]);
    if(this.ids.includes(id)){this.characters[p]=id;if(Number.isInteger(tier)&&tier>=0&&tier<this.content.cpuDecks[id].length)this.tiers[p]=tier}
@@ -69,7 +70,7 @@ export class SandboxSetup extends CPUViewer{
   this.editSide=[1,2,3].includes(Number(v.side))?Number(v.side):0;if(!this.ids.includes(this.characters[this.editSide]))this.editSide=0;
   const own=this.ownDecks[this.editSide];this.category=own?'mine':this.content.characters[this.characters[this.editSide]].ultimate_collector?'uc':'regular';
  }
- remember(){try{localStorage.setItem(STORE,JSON.stringify({characters:this.characters,tiers:this.tiers,own:this.ownDecks.map(o=>o?.key||null),relics:this.relics,side:this.editSide,tag:!!this.tag}))}catch{}}
+ remember(){try{localStorage.setItem(STORE,JSON.stringify({advancedAI:this.advancedAI,characters:this.characters,tiers:this.tiers,own:this.ownDecks.map(o=>o?.key||null),relics:this.relics,side:this.editSide,tag:!!this.tag}))}catch{}}
  relicIcon(key){const a=this.content.artifacts[key],info=this.content.artifactInfo?.[key];return `<span class="sandbox-relic-icon" title="${esc(a?.[0]||key)}">${relicArtwork(relicImage(info?.art),'loading="lazy" decoding="async"')}</span>`}
  seatExtra(side){
   // In a Tag Duel the relics are the team's: yours count for your partner too.
@@ -116,14 +117,14 @@ export class SandboxSetup extends CPUViewer{
  async playMatch(){const t=this.tournament,n=t&&nextMatch(t),side=playerSide(n);if(side<0)return super.playMatch();
   t.note='';t.fresh=null;this.showTournament('',{intro:n});const token=this.generation;await new Promise(r=>setTimeout(r,2300));if(token!==this.generation||!this.tournamentOpen)return;
   const you=side?n.b:n.a,them=side?n.a:n.b,rules=settingsOf(t),deck=e=>{const d=e.deck||this.content.cpuDecks[e.id][e.tier];return {main:[...d.main],extra:[...(d.extra||[])]}};
-  return this.options.onDuel({characters:[you.id,them.id],decks:[deck(you),deck(them)],relics:[[],[]],allowed:[],lp:[rules.lp,rules.lp],draw:[rules.hand,rules.hand],tournament:{key:n.key,side,turnLimit:rules.turnLimit}});
+  return this.options.onDuel({advancedAI:[false,them.advancedAI===true],characters:[you.id,them.id],decks:[deck(you),deck(them)],relics:[[],[]],allowed:[],lp:[rules.lp,rules.lp],draw:[rules.hand,rules.hand],tournament:{key:n.key,side,turnLimit:rules.turnLimit}});
  }
  begin(){
   // A Tag Duel sends four seats in seat order: you, opponent 1, partner, opponent 2.
   const seats=this.tag?[0,1,2,3]:[0,1],decks=seats.map(p=>this.ownDecks[p]?.deck||this.content.cpuDecks[this.characters[p]][this.tiers[p]]);
   if(decks.some(d=>!d?.main?.length))return this.dialog('Free Duel',this.tag?'<p>Every deck needs at least one Main Deck card.</p>':'<p>Both decks need at least one Main Deck card.</p>');
   this.remember();
-  return this.options.onDuel({...(this.tag?{tag:true}:{}),characters:seats.map(p=>this.characters[p]),decks:decks.map(d=>({main:[...d.main],extra:[...(d.extra||[])]})),relics:this.relics.map(r=>[...r])});
+  return this.options.onDuel({advancedAI:seats.map(p=>this.advancedAI[p]),...(this.tag?{tag:true}:{}),characters:seats.map(p=>this.characters[p]),decks:decks.map(d=>({main:[...d.main],extra:[...(d.extra||[])]})),relics:this.relics.map(r=>[...r])});
  }
  // Tap a relic to add or remove it; the search matches the shown (translated) name and effect.
  chooseRelics(side){

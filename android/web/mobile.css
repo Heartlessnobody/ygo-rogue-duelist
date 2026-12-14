@@ -5342,3 +5342,10 @@ button.t-face:hover{border-color:#bcdff6;transform:scale(1.06)}
   .duel .duel-main>.prompt{max-height:calc(96% - 54px)}
  }
 }
+
+/* Keep the choice alongside the seat's other setup controls. */
+button.ai-switch{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:28px;padding:4px 10px;flex-shrink:0;font-size:12px}
+button.ai-switch strong{border-radius:1em;min-width:3em;padding:2px 5px;font-size:11px;background:#20323d;color:#d7e7ee}
+button.ai-switch[aria-checked="true"]{border-color:#5ddbc5;color:#a5ffed}
+button.ai-switch[aria-checked="true"] strong{background:#67ebd0;color:#072126}
+button.ai-switch:focus-visible{outline:2px solid #ffd67b;outline-offset:2px}

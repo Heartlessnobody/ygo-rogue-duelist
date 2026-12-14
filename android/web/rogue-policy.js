@@ -21,15 +21,15 @@ export function battleShield(e,side){
 // clock, a large LP gap with a weak board, or impending deck-out switches
 // the objective for non-winning lines. Re-evaluate after each decision.
 export function damagePriority(e,p,L,smart){
- if(p!==1||e.lp[0]<=0||e.lp[1]<=0)return false;
- const mine=e.lp[1],theirs=e.lp[0];
- if(e.deckCount?.(0)===0)return false; // Their next draw already loses.
- if(e.deckCount?.(1)<=1)return true;
+ if(e.lp[0]<=0||e.lp[1]<=0)return false;
+ const mine=e.lp[p],theirs=e.lp[1-p];
+ if(e.deckCount?.(1-p)===0)return false; // Their next draw already loses.
+ if(e.deckCount?.(p)<=1)return true;
  const trailing=theirs-mine>=2500&&mine*2<=theirs;
  const power=side=>e.query(side,L.MZONE).reduce((n,c)=>n+(c?.position&1?Math.max(0,c.attack||0):0),0);
- if(trailing&&power(1)<=power(0)+1000)return true;
+ if(trailing&&power(p)<=power(1-p)+1000)return true;
  // Avoid running a full counterattack search on a harmless board.
- if(!e.query(0,L.MZONE).some(c=>c?.position&5))return false;
+ if(!e.query(1-p,L.MZONE).some(c=>c?.position&5))return false;
  return smart.incomingDamage(null,false)>=mine;
 }
 
@@ -48,7 +48,7 @@ export function sequenceEffects(e,m,r,I,L,context){
  const bait=r.action===I.SELECT_ACTIVATE&&m.activates.length>1&&!e.negateSpent?.[foe]&&(rules.some(r=>r.negate)||negates.some(k=>keys.includes(k)));
  const burnShield=rules.some(r=>r.burnShield)||keys.includes('fire_extinguisher')||keys.includes('doomsday_clock');
  const chosen=r.action===I.SELECT_ACTIVATE?m.activates[r.index]:null;
- const passing=p===1&&[I.TO_BP,I.TO_EP,I.SELECT_SPELL_SET].includes(r.action);
+ const passing=[I.TO_BP,I.TO_EP,I.SELECT_SPELL_SET].includes(r.action);
  if(!bait&&!passing&&!(burnShield&&chosen&&m.activates.length>1))return r;
  const text=c=>e.cards.get(c.code)?.desc||'';
  const plainBurn=c=>{

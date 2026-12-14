@@ -9,14 +9,14 @@ export function tributeSelection(candidates,need){
   }plans=next;
  }return plans.get(need)?.indices;
 }
-export function ritualMatches(spell,monster){
+export function ritualMatches(spell,monster,advanced=false){
  if(!spell||!monster||!(monster.data?.type&1)||!(monster.data?.type&128))return false;
  if(spell.name==='Contract with the Abyss')return monster.attribute==='DARK';
  if(spell.name==='Earth Chant')return monster.attribute==='EARTH';
  if(spell.name==='Advanced Ritual Art')return true;
  // Some Ritual Spells name an entire family, e.g. "Cyber Angel".
  const family=/Ritual Summon any "([^"]+)" Ritual Monster/i.exec(spell.desc||'');
- if(family)return monster.name.includes(family[1]);
+ if(advanced&&family)return monster.name.includes(family[1]);
  return (spell.desc||'').includes('"'+monster.name+'"');
 }
 export function ritualLevelsReady(levels,target,exact=false){

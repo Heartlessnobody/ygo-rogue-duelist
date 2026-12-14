@@ -24,7 +24,7 @@ const rules=build?JSON.parse(execFileSync(python,['-B','-c',[
  "print(json.dumps([passives.script(dict(artifacts=[key],curses=[],round=0,opponent=0)),randomizer.card_script(spell)]))"
 ].join('\n')])):null;
 const d=new MobileDuel(cards);
-Object.assign(d,{data,scripts,turn:5,phase:4,player:1,lp:[2100,4600],activeChain:[],events:[],visuals:[],peak:{}});
+Object.assign(d,{advancedAI:[true,true],data,scripts,turn:5,phase:4,player:1,lp:[2100,4600],activeChain:[],events:[],visuals:[],peak:{}});
 const rows=rules?JSON.parse(rules[0].match(/^-- SHADOW_RUN_AI (.+)$/m)[1]).statRelics[0]:[
  {key:'xyz9999',rules:[{when:'always',conditions:[],actions:[{k:'boost_atk',n:650,monster:'Dragon'},{k:'pierce',monster:'Dragon'},{k:'indestructible_battle',monster:'Dragon'}]},
  {when:'always',conditions:[{k:'lp_at_most',n:2500}],actions:[{k:'halve_battle_damage'},{k:'no_effect_damage'}]}]}];
@@ -70,6 +70,7 @@ const passive={id:191009307,effects:[{kind:'continuous',acts:[{k:'self_indes'},{
 assert.ok(cardProfile(passive,{type:33}).wall&&cardProfile(passive,{type:33}).noDamage);
 if(build){
  const engine=await new MobileDuel([...d.cards.values()]).init([data,{...scripts,['c'+major.code+'.lua']:rules[1]}]);
+ engine.advancedAI=[true,false];
  const spare=Array(25).fill(id('Dark Magician'));
  try{
   let state=engine.start(Array(25).fill(major.code),spare,8000,8000,5,375,[],[],rules[0]),steps=0;

@@ -1,3 +1,4 @@
+import {aiSwitch} from './ai-settings.js';
 // Watch CPU duel tournaments (user, 2026-12-10: "add a tournament mode in watch cpu duel ... a 4 people, 8 people, 16
 // people, or 32 people bracket. It's single elimination best of 1 duels, it shows the bracket with each empty duelist
 // slot and on tap the player gets a grid of duelist (with tabs for different tiers, and UC being it's own tier) ...
@@ -166,7 +167,7 @@ export function loadTournament(valid,store=globalThis.localStorage){
  if(!raw||!TOURNAMENT_SIZES.includes(raw.size)||!Array.isArray(raw.slots)||raw.slots.length!==raw.size)return null;
  const t=newTournament(raw.size,raw.settings);
  const entry=e=>{if(!e||typeof e!=='object')return null;const id=Number(e.id),tier=Number(e.tier);if(!Number.isInteger(id)||!Number.isInteger(tier))return null;
-  const out={id,tier};if(e.you){out.you=true;out.title=String(e.title||'');if(e.deck&&Array.isArray(e.deck.main))out.deck={main:e.deck.main.map(Number),extra:(Array.isArray(e.deck.extra)?e.deck.extra:[]).map(Number)}}
+  const out={id,tier};if(e.advancedAI===true&&!e.you)out.advancedAI=true;if(e.you){out.you=true;out.title=String(e.title||'');if(e.deck&&Array.isArray(e.deck.main))out.deck={main:e.deck.main.map(Number),extra:(Array.isArray(e.deck.extra)?e.deck.extra:[]).map(Number)}}
   return valid(out)?out:null};
  t.slots=raw.slots.map(entry);
  if(t.slots.filter(isYou).length!==1)return null;
@@ -322,5 +323,5 @@ export function drawBracketLines(tree,t){
 function pickerMarkup(t,content){
  const tabs=tierTabs(content,content.watchIds||[]);if(!tabs.length)return '';
  const tab=tabs.find(x=>x.label===t.tab)||tabs[0],current=t.slots[t.picking];
- return `<div class="t-picker" role="dialog" aria-label="Choose a duelist"><div class="t-picker-box"><header><h3>Slot ${t.picking+1}</h3>${current?'<button type="button" data-cpu="t-empty">Empty this slot</button>':''}<button type="button" data-cpu="t-cancel">Cancel</button></header><nav class="cpu-category-tabs t-tabs">${tabs.map(x=>`<button type="button" data-cpu="t-tab" data-tab="${esc(x.label)}" class="${x===tab?'active':''}" aria-pressed="${x===tab}">${esc(x.label)}</button>`).join('')}</nav><div class="t-picker-grid">${tab.entries.map(({id,tier})=>{const ch=content.characters[id],chosen=current&&current.id===id&&current.tier===tier;return `<button type="button" class="t-pick${chosen?' selected':''}" data-cpu="t-pick" data-id="${id}" data-tier="${tier}" aria-label="${esc(ch?.name)}"><img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt=""><span>${esc(ch?.name)}</span></button>`}).join('')}</div></div></div>`;
+ return `<div class="t-picker" role="dialog" aria-label="Choose a duelist"><div class="t-picker-box"><header><h3>Slot ${t.picking+1}</h3>${aiSwitch(t.pickAI,'data-cpu="t-ai"','slot '+(t.picking+1))}${current?'<button type="button" data-cpu="t-empty">Empty this slot</button>':''}<button type="button" data-cpu="t-cancel">Cancel</button></header><nav class="cpu-category-tabs t-tabs">${tabs.map(x=>`<button type="button" data-cpu="t-tab" data-tab="${esc(x.label)}" class="${x===tab?'active':''}" aria-pressed="${x===tab}">${esc(x.label)}</button>`).join('')}</nav><div class="t-picker-grid">${tab.entries.map(({id,tier})=>{const ch=content.characters[id],chosen=current&&current.id===id&&current.tier===tier;return `<button type="button" class="t-pick${chosen?' selected':''}" data-cpu="t-pick" data-id="${id}" data-tier="${tier}" aria-label="${esc(ch?.name)}"><img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt=""><span>${esc(ch?.name)}</span></button>`}).join('')}</div></div></div>`;
 }
